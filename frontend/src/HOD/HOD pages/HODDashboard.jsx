@@ -27,25 +27,15 @@ import {
 
 import "../HOD styles/HODDashboard.css";
 
-const API_URL = "http://localhost:5000";
-
-// =====================================
-// AUTH HEADERS
-// =====================================
-
 const getHodAuthHeaders = () => {
   const token =
     localStorage.getItem("token") ||
     sessionStorage.getItem("token");
 
-  return token
-    ? { Authorization: `Bearer ${token}` }
-    : {};
+  return {
+    Authorization: `Bearer ${token}`
+  };
 };
-
-// =====================================
-// LOGIN REDIRECT
-// =====================================
 
 const redirectToLogin = () => {
   localStorage.removeItem("token");
@@ -56,98 +46,12 @@ const redirectToLogin = () => {
   window.location.replace("/login");
 };
 
-// =====================================
-// COMMON HELPERS
-// =====================================
-
-const normalize = (value) => {
-  const normalizedValue =
-    value && typeof value === "object"
-      ? value.project_name ||
-        value.projectName ||
-        value.name ||
-        value.project_id ||
-        value.id
-      : value;
-
-  return String(normalizedValue || "")
-    .trim()
-    .toLowerCase();
-};
-
-const getMeetingId = (meeting) =>
-  meeting.meeting_id ||
-  meeting.meetingId ||
-  meeting.id;
-
-const getProjectLeadApproval = (meeting) =>
-  meeting.project_lead_approval_status ||
-  meeting.projectLeadApprovalStatus ||
-  meeting.project_lead_status ||
-  meeting.projectLeadStatus ||
-  meeting.project_lead_approval ||
-  meeting.projectLeadApproval ||
-  "";
-
-const hasProjectLeadApproved = (meeting) => {
-  const leadStatus = normalize(getProjectLeadApproval(meeting)).replace(/[\s-]+/g, "_");
-  if (leadStatus) return ["approved", "accepted", "project_lead_approved"].includes(leadStatus);
-  const status = normalize(meeting.status).replace(/[\s-]+/g, "_");
-  return ["approved", "fixed", "confirmed", "pending_hod", "awaiting_hod", "project_lead_approved", "approved_by_project_lead"].includes(status);
-};
-
-const isAwaitingHodDecision = (meeting) => {
-  const status = normalize(meeting.status).replace(/[\s-]+/g, "_");
-  if (!hasProjectLeadApproved(meeting)) return false;
-  const hodStatus = normalize(
-    meeting.hod_approval_status || meeting.hodApprovalStatus || meeting.hod_status
-  ).replace(/[\s-]+/g, "_");
-
-  if (hodStatus) return ["pending", "pending_hod", "awaiting_hod"].includes(hodStatus);
-  return ["pending", "pending_hod", "awaiting_hod", "project_lead_approved", "approved_by_project_lead"].includes(status);
-};
-
-const getHodStatusLabel = (meeting) => {
-  const status = normalize(meeting.status);
-  if (!hasProjectLeadApproved(meeting)) return "Awaiting Project Lead";
-  if (isAwaitingHodDecision(meeting)) return "Pending";
-  if (["approved", "fixed", "confirmed"].includes(status)) return "Fixed";
-  if (status === "rejected") return "Rejected";
-  return meeting.status || "Pending";
-};
-
-const getMeetingStartTime = (meeting) =>
-  meeting.startTime ||
-  meeting.start_time ||
-  meeting.meeting_start_time ||
-  meeting.from_time ||
-  "";
-
-const getMeetingEndTime = (meeting) =>
-  meeting.endTime ||
-  meeting.end_time ||
-  meeting.meeting_end_time ||
-  meeting.to_time ||
-  "";
-
-const getMeetingRawDate = (meeting) =>
-  meeting.date ||
-  meeting.meetingDate ||
-  meeting.meeting_date ||
-  meeting.scheduledDate ||
-  meeting.scheduled_date ||
-  meeting.meeting_datetime ||
-  "";
-
-// =====================================
-// DASHBOARD
-// =====================================
-
 function HODDashboard() {
   const [activePage, setActivePage] = useState("Dashboard");
   const [sidebarOpen, setSidebarOpen] = useState(true);
-
   const [openCreateMeeting, setOpenCreateMeeting] = useState(false);
+
+  // Remembers which Meetings section should open
   const [meetingInitialSection, setMeetingInitialSection] =
     useState("today");
 
@@ -164,7 +68,7 @@ function HODDashboard() {
   const [projectsLoading, setProjectsLoading] = useState(true);
 
   // =====================================
-  // DATE HELPERS
+  // DATE AND TIME HELPERS
   // =====================================
 
   const getLocalDate = () => {
@@ -178,50 +82,39 @@ function HODDashboard() {
   };
 
   const getMeetingDate = (meeting) => {
-    const rawDate = getMeetingRawDate(meeting);
+    const rawDate =
+      meeting.date ||
+      meeting.meetingDate ||
+      meeting.meeting_date ||
+      meeting.scheduledDate ||
+      meeting.scheduled_date ||
+      "";
 
     if (!rawDate) return "";
 
     const value = String(rawDate).trim();
 
-    // ISO date: YYYY-MM-DD
     const isoMatch = value.match(/^(\d{4})-(\d{2})-(\d{2})/);
 
     if (isoMatch) {
       return `${isoMatch[1]}-${isoMatch[2]}-${isoMatch[3]}`;
     }
 
-    // DD/MM/YYYY or DD-MM-YYYY
     const otherMatch = value.match(
       /^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/
     );
 
     if (otherMatch) {
-      const day = String(otherMatch[1]).padStart(2, "0");
-      const month = String(otherMatch[2]).padStart(2, "0");
-      const year = otherMatch[3];
-
-      return `${year}-${month}-${day}`;
-    }
-
-    // Fallback for valid date strings
-    const parsedDate = new Date(value);
-
-    if (!Number.isNaN(parsedDate.getTime())) {
-      const year = parsedDate.getFullYear();
-      const month = String(parsedDate.getMonth() + 1).padStart(2, "0");
-      const day = String(parsedDate.getDate()).padStart(2, "0");
-
-      return `${year}-${month}-${day}`;
+      return `${otherMatch[3]}-${String(otherMatch[2]).padStart(
+        2,
+        "0"
+      )}-${String(otherMatch[1]).padStart(2, "0")}`;
     }
 
     return "";
   };
 
-  // =====================================
-  // TIME HELPERS
-  // =====================================
-
+  // Supports 24-hour and AM/PM formats
   const getTimeMinutes = (time) => {
     if (!time) return null;
 
@@ -254,6 +147,23 @@ function HODDashboard() {
     return hours * 60 + minutes;
   };
 
+  const normalize = (value) => {
+    const normalizedValue =
+      value && typeof value === "object"
+        ? value.project_name ||
+          value.projectName ||
+          value.name ||
+          value.project_id ||
+          value.id
+        : value;
+
+    return String(normalizedValue || "").trim().toLowerCase();
+  };
+
+  // =====================================
+  // FORMAT TIME
+  // =====================================
+
   const formatMinutes = (minutes) => {
     const hours = Math.floor(minutes / 60);
     const mins = minutes % 60;
@@ -269,45 +179,13 @@ function HODDashboard() {
 
     const minutes = getTimeMinutes(time);
 
-    if (minutes === null) return String(time);
+    if (minutes === null) return time;
 
     return formatMinutes(minutes);
   };
 
   // =====================================
-  // GET TEAM / PROJECT NAME
-  // =====================================
-
-  const getTeamName = (meeting) => {
-    if (!meeting) return "Team";
-
-    const relatedProject =
-      meeting.project ||
-      meeting.projectName ||
-      meeting.project_name ||
-      meeting.project_id ||
-      meeting.projectId;
-
-    const project =
-      relatedProject && typeof relatedProject === "object"
-        ? relatedProject.project_name ||
-          relatedProject.projectName ||
-          relatedProject.name ||
-          relatedProject.project_id
-        : relatedProject;
-
-    return (
-      meeting.team ||
-      meeting.team_name ||
-      meeting.projectName ||
-      meeting.project_name ||
-      project ||
-      "Team"
-    );
-  };
-
-  // =====================================
-  // GET TODAY'S MEETING TIME SLOTS
+  // DYNAMIC MEETING TIME SLOTS
   // =====================================
 
   const getTodayTimeBlocks = () => {
@@ -329,8 +207,8 @@ function HODDashboard() {
         return true;
       })
       .map((meeting) => {
-        const start = getTimeMinutes(getMeetingStartTime(meeting));
-        const end = getTimeMinutes(getMeetingEndTime(meeting));
+        const start = getTimeMinutes(meeting.startTime);
+        const end = getTimeMinutes(meeting.endTime);
 
         if (
           start === null ||
@@ -395,7 +273,7 @@ function HODDashboard() {
   const fetchHODProjects = useCallback(async () => {
     try {
       const response = await fetch(
-        `${API_URL}/api/hod/projects`,
+        "http://localhost:5000/api/hod/projects",
         {
           headers: getHodAuthHeaders()
         }
@@ -412,48 +290,42 @@ function HODDashboard() {
         throw new Error(data.message || "Failed to fetch projects");
       }
 
-      const projectList = Array.isArray(data)
-        ? data
-        : data.projects || [];
+      const formattedProjects = (data.projects || []).map(
+        (project) => {
+          const name = project.project_name || "Unnamed Project";
 
-      const formattedProjects = projectList.map((project) => {
-        const name =
-          project.project_name ||
-          project.projectName ||
-          project.name ||
-          "Unnamed Project";
+          let icon = <Bot />;
 
-        let icon = <Bot />;
+          if (name.toLowerCase().includes("qr")) {
+            icon = <ShieldCheck />;
+          } else if (name.toLowerCase().includes("erp")) {
+            icon = <Cpu />;
+          }
 
-        if (name.toLowerCase().includes("qr")) {
-          icon = <ShieldCheck />;
-        } else if (name.toLowerCase().includes("erp")) {
-          icon = <Cpu />;
+          const status = project.status || "Not available";
+          const projectPhases = project.phases || [];
+
+          const phases =
+            projectPhases.length > 0
+              ? projectPhases
+              : Array.from({ length: 5 }, (_, index) => ({
+                  phase_id: `placeholder-${project.project_id}-${index + 1}`,
+                  phase_name: `Phase ${index + 1}`,
+                  is_completed: status.toLowerCase() === "completed",
+                  is_current:
+                    status.toLowerCase() === "active" && index === 0,
+                  is_placeholder: true
+                }));
+
+          return {
+            ...project,
+            name,
+            status,
+            phases,
+            icon
+          };
         }
-
-        const status = project.status || "Not available";
-        const projectPhases = project.phases || [];
-
-        const phases =
-          projectPhases.length > 0
-            ? projectPhases
-            : Array.from({ length: 5 }, (_, index) => ({
-                phase_id: `placeholder-${project.project_id}-${index + 1}`,
-                phase_name: `Phase ${index + 1}`,
-                is_completed: status.toLowerCase() === "completed",
-                is_current:
-                  status.toLowerCase() === "active" && index === 0,
-                is_placeholder: true
-              }));
-
-        return {
-          ...project,
-          name,
-          status,
-          phases,
-          icon
-        };
-      });
+      );
 
       setProjects(formattedProjects);
     } catch (error) {
@@ -470,7 +342,7 @@ function HODDashboard() {
   const fetchHODMeetings = useCallback(async () => {
     try {
       const response = await fetch(
-        `${API_URL}/api/hod/meetings`,
+        "http://localhost:5000/api/hod/meetings",
         {
           headers: getHodAuthHeaders()
         }
@@ -487,18 +359,7 @@ function HODDashboard() {
         throw new Error(data.message || "Failed to fetch meetings");
       }
 
-      // Supports both array responses and { meetings: [...] }
-      const meetingList = Array.isArray(data)
-        ? data
-        : Array.isArray(data.meetings)
-          ? data.meetings
-          : Array.isArray(data.data)
-            ? data.data
-            : [];
-
-      console.log("HOD meetings received:", meetingList);
-
-      setMeetings(meetingList);
+      setMeetings(data.meetings || []);
     } catch (error) {
       console.error("HOD meetings error:", error);
     }
@@ -514,9 +375,7 @@ function HODDashboard() {
       fetchHODMeetings();
     };
 
-    const refreshMeetings = () => {
-      fetchHODMeetings();
-    };
+    const refreshMeetings = () => fetchHODMeetings();
 
     refreshDashboardData();
 
@@ -562,14 +421,9 @@ function HODDashboard() {
   // =====================================
 
   const updateMeetingStatus = async (meetingId, newStatus) => {
-    if (!meetingId) {
-      window.alert("Meeting ID is missing.");
-      return;
-    }
-
     try {
       const response = await fetch(
-        `${API_URL}/api/hod/meetings/${meetingId}/status`,
+        `http://localhost:5000/api/hod/meetings/${meetingId}/status`,
         {
           method: "PATCH",
           headers: {
@@ -583,11 +437,6 @@ function HODDashboard() {
       );
 
       const data = await response.json();
-
-      if (response.status === 401 || response.status === 403) {
-        redirectToLogin();
-        return;
-      }
 
       if (!response.ok) {
         throw new Error(
@@ -678,27 +527,20 @@ function HODDashboard() {
       .filter((meeting) => {
         if (!meeting.normalizedDate) return false;
 
-        if (!hasProjectLeadApproved(meeting)) return false;
-
         if (normalize(meeting.status) === "rejected") {
           return false;
         }
 
-        // All future-date meetings
         if (meeting.normalizedDate > today) {
           return true;
         }
 
-        // Today's meeting remains upcoming until its end time
         if (meeting.normalizedDate === today) {
-          const end = getTimeMinutes(
-            getMeetingEndTime(meeting)
-          );
+          const end = getTimeMinutes(meeting.endTime);
 
           return end !== null && end > currentMinutes;
         }
 
-        // Hide meetings from previous dates
         return false;
       })
       .sort((a, b) => {
@@ -706,11 +548,8 @@ function HODDashboard() {
           return a.normalizedDate.localeCompare(b.normalizedDate);
         }
 
-        const firstTime =
-          getTimeMinutes(getMeetingStartTime(a)) ?? 0;
-
-        const secondTime =
-          getTimeMinutes(getMeetingStartTime(b)) ?? 0;
+        const firstTime = getTimeMinutes(a.startTime) ?? 0;
+        const secondTime = getTimeMinutes(b.startTime) ?? 0;
 
         return firstTime - secondTime;
       });
@@ -718,16 +557,64 @@ function HODDashboard() {
 
   const upcomingMeetings = getUpcomingMeetings();
 
-  // Banner shows the next meeting that has not started yet.
-  const currentDate = getLocalDate();
-  const bannerNow = new Date();
-  const bannerCurrentMinutes = bannerNow.getHours() * 60 + bannerNow.getMinutes();
-  const nextMeeting = upcomingMeetings.find((meeting) => {
-    if (meeting.normalizedDate > currentDate) return true;
-    if (meeting.normalizedDate !== currentDate) return false;
-    const start = getTimeMinutes(getMeetingStartTime(meeting));
-    return start !== null && start > bannerCurrentMinutes;
-  }) || null;
+  // =====================================
+  // GET NEXT MEETING FOR THE BANNER
+  // SKIP ONGOING MEETINGS
+  // =====================================
+
+  const getNextMeeting = () => {
+    const today = getLocalDate();
+
+    const now = new Date();
+
+    const currentMinutes =
+      now.getHours() * 60 + now.getMinutes();
+
+    return (
+      upcomingMeetings.find((meeting) => {
+        // A meeting on a future date is eligible
+        if (meeting.normalizedDate > today) {
+          return true;
+        }
+
+        // Today's meeting must not have started yet.
+        // Using >= includes a meeting starting at exactly
+        // the current meeting's end time.
+        if (meeting.normalizedDate === today) {
+          const start = getTimeMinutes(meeting.startTime);
+
+          return start !== null && start >= currentMinutes;
+        }
+
+        return false;
+      }) || null
+    );
+  };
+
+  const nextMeeting = getNextMeeting();
+
+  // =====================================
+  // GET TEAM NAME
+  // =====================================
+
+  const getTeamName = (meeting) => {
+    const relatedProject = meeting.project;
+
+    const project =
+      relatedProject && typeof relatedProject === "object"
+        ? relatedProject.project_name ||
+          relatedProject.name ||
+          relatedProject.project_id
+        : relatedProject;
+
+    return (
+      meeting.team ||
+      meeting.projectName ||
+      meeting.project_name ||
+      project ||
+      "Team"
+    );
+  };
 
   // =====================================
   // FORMAT MEETING DATE
@@ -797,17 +684,17 @@ function HODDashboard() {
 
             <p>
               <strong>Start Time:</strong>{" "}
-              {formatTime(getMeetingStartTime(meeting)) || "Not available"}
+              {formatTime(meeting.startTime) || "Not available"}
             </p>
 
             <p>
               <strong>End Time:</strong>{" "}
-              {formatTime(getMeetingEndTime(meeting)) || "Not available"}
+              {formatTime(meeting.endTime) || "Not available"}
             </p>
 
             <p>
               <strong>Venue:</strong>{" "}
-              {meeting.venue || meeting.location || "Not available"}
+              {meeting.venue || "Not available"}
             </p>
 
             <p>
@@ -857,7 +744,7 @@ function HODDashboard() {
               projectMeetings.map((meeting, index) => (
                 <div
                   className="project-meeting-detail"
-                  key={getMeetingId(meeting) || index}
+                  key={meeting.meeting_id || index}
                 >
                   <h3>{meeting.title || "Untitled Meeting"}</h3>
 
@@ -873,17 +760,16 @@ function HODDashboard() {
 
                   <p>
                     <strong>Start Time:</strong>{" "}
-                    {formatTime(getMeetingStartTime(meeting))}
+                    {formatTime(meeting.startTime)}
                   </p>
 
                   <p>
                     <strong>End Time:</strong>{" "}
-                    {formatTime(getMeetingEndTime(meeting))}
+                    {formatTime(meeting.endTime)}
                   </p>
 
                   <p>
-                    <strong>Venue:</strong>{" "}
-                    {meeting.venue || meeting.location || "Not available"}
+                    <strong>Venue:</strong> {meeting.venue}
                   </p>
 
                   <p>
@@ -919,7 +805,7 @@ function HODDashboard() {
     if (activePage === "Meetings") {
       return (
         <HODMeetings
-          key={`${openCreateMeeting ? "create-meeting" : "meetings-list"}-${meetingInitialSection}`}
+          key={openCreateMeeting ? "create-meeting" : "meetings-list"}
           initialShowForm={openCreateMeeting}
           initialSection={meetingInitialSection}
         />
@@ -990,17 +876,17 @@ function HODDashboard() {
                     ? `${getTeamName(nextMeeting)} - ${
                         nextMeeting.title || "Meeting"
                       }`
-                    : "No meetings scheduled"}
+                    : "No upcoming meetings"}
                 </h2>
 
                 {nextMeeting && (
                   <span className="banner-date">
                     {formatMeetingDate(nextMeeting)} •{" "}
-                    {formatTime(getMeetingStartTime(nextMeeting))}
+                    {formatTime(nextMeeting.startTime)} -{" "}
+                    {formatTime(nextMeeting.endTime)}
                   </span>
                 )}
               </div>
-
             </div>
 
             <button
@@ -1134,11 +1020,10 @@ function HODDashboard() {
                       </tr>
                     ) : (
                       upcomingMeetings.map((meeting, index) => {
-                        const status = getHodStatusLabel(meeting);
-                        const canReview = isAwaitingHodDecision(meeting);
+                        const status = meeting.status || "Pending";
 
                         return (
-                          <tr key={getMeetingId(meeting) || index}>
+                          <tr key={meeting.meeting_id || index}>
                             <td>{index + 1}</td>
 
                             <td className="meeting-project-name">
@@ -1148,7 +1033,7 @@ function HODDashboard() {
                             <td>
                               {formatMeetingDate(meeting)}
                               {" • "}
-                              {formatTime(getMeetingStartTime(meeting)) ||
+                              {formatTime(meeting.startTime) ||
                                 "Time not set"}
                             </td>
 
@@ -1164,12 +1049,12 @@ function HODDashboard() {
 
                             <td>
                               <div className="meeting-action-buttons">
-                                {canReview ? <>
                                 <button
                                   className="approve-button"
+                                  disabled={normalize(status) !== "pending"}
                                   onClick={() =>
                                     updateMeetingStatus(
-                                      getMeetingId(meeting),
+                                      meeting.meeting_id,
                                       "Approved"
                                     )
                                   }
@@ -1179,18 +1064,16 @@ function HODDashboard() {
 
                                 <button
                                   className="reject-button"
+                                  disabled={normalize(status) !== "pending"}
                                   onClick={() =>
                                     updateMeetingStatus(
-                                      getMeetingId(meeting),
+                                      meeting.meeting_id,
                                       "Rejected"
                                     )
                                   }
                                 >
                                   Reject
                                 </button>
-                                </> : <span className={`dashboard-status ${normalize(status)}`}>
-                                  {status}
-                                </span>}
                               </div>
                             </td>
                           </tr>
@@ -1270,7 +1153,7 @@ function HODDashboard() {
 
                     <button
                       className="view-details-button"
-                      onClick={() => setSelectedProject(project)}
+                      onClick={() => setActivePage("Projects")}
                     >
                       View Details
                     </button>
@@ -1340,7 +1223,7 @@ function HODDashboard() {
               }`}
               onClick={() => {
                 if (item.name === "Meetings") {
-                  openMeetingsPage(false, "today");
+                  openMeetingsPage(false);
                 } else {
                   setActivePage(item.name);
                 }
