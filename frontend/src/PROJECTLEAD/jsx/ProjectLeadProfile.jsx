@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import "../css/ProjectLeadProfile.css";
-const API_URL = "http://localhost:5000";
+import { API_URL } from "../../api.js";
 export default function ProjectLeadProfile() {
   const navigate = useNavigate();
   const [profile, setProfile] = useState({
@@ -21,7 +21,7 @@ export default function ProjectLeadProfile() {
   useEffect(() => {
     const storedUser = localStorage.getItem("user");
     if (!storedUser) {
-      navigate("/login");
+      navigate("/login", { replace: true });
       return;
     }
     try {
@@ -45,7 +45,7 @@ export default function ProjectLeadProfile() {
     try {
       const token = localStorage.getItem("token") || sessionStorage.getItem("token");
       if (!token) {
-        navigate("/login");
+        navigate("/login", { replace: true });
         return;
       }
       const response = await fetch(`${API_URL}/api/project-lead/profile`, {
@@ -217,34 +217,6 @@ export default function ProjectLeadProfile() {
               <div className="pl-profile-field">
                 <label>USN / Employee ID</label>
                 <input type="text" value={profile.usn || profile.employee_id} disabled placeholder="Not available" />
-              </div>
-
-            </div>
-
-          </section>
-
-          <div className="pl-profile-divider"></div>
-
-          {/* PROFESSIONAL INFORMATION */}
-          <section className="pl-profile-section">
-
-            <h3>Professional Information</h3>
-
-            <div className="pl-profile-grid">
-
-              <div className="pl-profile-field">
-                <label>Designation</label>
-                <input type="text" value="Project Lead" disabled />
-              </div>
-
-              <div className="pl-profile-field">
-                <label>Department</label>
-                <input type="text" name="department" value={profile.department} onChange={handleChange} disabled={!editMode} placeholder="Enter department" />
-              </div>
-
-              <div className="pl-profile-field">
-                <label>Employee ID</label>
-                <input type="text" value={profile.employee_id} disabled placeholder="Not available" />
               </div>
 
             </div>

@@ -2,11 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import ProjectLeadHorizon from "./ProjectLeadHorizon.jsx";
 import "../css/ProjectLeadDashboard.css";
-
-const API_URL =
-  window.location.hostname === "127.0.0.1"
-    ? "http://127.0.0.1:5000"
-    : "http://localhost:5000";
+import { API_URL } from "../../api.js";
 
 export default function ProjectLeadDashboard() {
   const [user, setUser] = useState(null);
@@ -27,7 +23,7 @@ export default function ProjectLeadDashboard() {
       localStorage.getItem("token") || sessionStorage.getItem("token");
 
     if (!token) {
-      navigate("/login");
+      navigate("/login", { replace: true });
       return;
     }
 
@@ -60,13 +56,6 @@ export default function ProjectLeadDashboard() {
     loadProjects();
   }, [navigate]);
 
-  const members = new Set();
-  projects.forEach((project) => {
-    (project.members || []).forEach((member) => {
-      members.add(member.user_id);
-    });
-  });
-
   const activeProjects = projects.filter(
     (project) => String(project.status).toLowerCase() === "active"
   ).length;
@@ -96,10 +85,6 @@ export default function ProjectLeadDashboard() {
           <div>
             <strong>{projects.length}</strong>
             <span>Projects</span>
-          </div>
-          <div>
-            <strong>{members.size}</strong>
-            <span>Team members</span>
           </div>
         </div>
       </section>
@@ -138,17 +123,9 @@ export default function ProjectLeadDashboard() {
               </div>
             </article>
 
-            <article className="pl-stat-card">
-              <span className="pl-stat-icon indigo">♧</span>
-              <div>
-                <span>Team members</span>
-                <strong>{members.size}</strong>
-                <small>Across your projects</small>
-              </div>
-            </article>
           </section>
 
-          <section className="pl-dashboard-actions">
+          <section className="pl-quick-actions">
             <button
               className="pl-action-card"
               onClick={() => navigate("/project-lead/projects")}
@@ -161,17 +138,6 @@ export default function ProjectLeadDashboard() {
               <b>→</b>
             </button>
 
-            <button
-              className="pl-action-card"
-              onClick={() => navigate("/project-lead/team")}
-            >
-              <span className="pl-action-icon purple">♧</span>
-              <span className="pl-action-copy">
-                <strong>Manage your team</strong>
-                <small>See assigned users and roles</small>
-              </span>
-              <b>→</b>
-            </button>
           </section>
         </>
       )}

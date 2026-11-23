@@ -1,6 +1,7 @@
 import "dotenv/config";
 import express from "express";
 import cors from "cors";
+import os from "node:os";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import crypto from "crypto";
@@ -29,9 +30,32 @@ if (!JWT_SECRET) {
 }
 
 // Middleware
+const allowedFrontendOrigins = new Set([
+  "http://localhost:5173",
+  "http://127.0.0.1:5173",
+  ...Object.values(os.networkInterfaces()).flatMap((interfaces) =>
+    (interfaces || [])
+      .filter((address) =>
+        (address.family === "IPv4" || address.family === 4) &&
+        !address.internal
+      )
+      .map((address) => `http://${address.address}:5173`)
+  ),
+  ...(process.env.FRONTEND_ORIGINS || "")
+    .split(",")
+    .map((origin) => origin.trim())
+    .filter(Boolean),
+]);
+
 app.use(
   cors({
-    origin: ["http://localhost:5173", "http://127.0.0.1:5173"],
+    origin(origin, callback) {
+      if (!origin || allowedFrontendOrigins.has(origin)) {
+        return callback(null, true);
+      }
+
+      return callback(new Error("Origin is not allowed by CORS"));
+    },
   })
 );
 
@@ -50,7 +74,7 @@ const prisma = new PrismaClient({
 
 // Generate JWT token
 async function findUserFromToken(decoded) {
-  const rawId = decoded?.user_id ?? decoded?.userId ?? decoded?.id ?? decoded?.sub;
+  const rawId = decoded?.user_id;
   const userId = Number(rawId);
 
   if (rawId !== undefined && rawId !== null && Number.isInteger(userId) && userId > 0) {
@@ -75,12 +99,26 @@ function generateToken(user) {
   return jwt.sign(
     {
       user_id: user.user_id,
+      role: user.role,
     },
     JWT_SECRET,
     {
       expiresIn: "1d",
     }
   );
+}
+
+async function resolveProjectLeadAccountId(auth) {
+  if (auth?.project_lead_account_id) return Number(auth.project_lead_account_id);
+  const userId = Number(auth?.user_id);
+  if (!Number.isInteger(userId) || userId < 1) return null;
+  const user = await prisma.user.findUnique({ where: { user_id: userId }, select: { role: true } });
+  if (user?.role === "PROJECT_LEAD") return userId;
+  if (user?.role !== "STUDENT") return null;
+  const assignment = await prisma.departmentProjectLeadAssignment.findUnique({ where: { id: 1 }, select: { assignedUserId: true } });
+  if (assignment?.assignedUserId !== userId) return null;
+  const permanentAccount = await prisma.user.findFirst({ where: { role: "PROJECT_LEAD", usn: null }, select: { user_id: true } });
+  return permanentAccount?.user_id ?? null;
 }
 
 function requireAuth(req, res, next) {
@@ -313,7 +351,25 @@ app.post("/api/auth/login", async (req, res) => {
       });
     }
 
-    const token = generateToken(user);
+    const assignment = user.role === "STUDENT"
+      ? await prisma.departmentProjectLeadAssignment.findUnique({ where: { id: 1 }, select: { assignedUserId: true } })
+      : null;
+    const isAssignedProjectLead = assignment?.assignedUserId === user.user_id;
+    const permanentLead = isAssignedProjectLead
+      ? await prisma.user.findFirst({ where: { role: "PROJECT_LEAD", usn: null }, select: { user_id: true } })
+      : null;
+    const loginUser = isAssignedProjectLead && permanentLead
+      ? { ...user, role: "PROJECT_LEAD" }
+      : user;
+    const token = jwt.sign(
+      {
+        user_id: user.user_id,
+        role: loginUser.role,
+        ...(permanentLead ? { project_lead_account_id: permanentLead.user_id } : {}),
+      },
+      JWT_SECRET,
+      { expiresIn: "1d" }
+    );
 
     return res.json({
       message: "Login successful",
@@ -323,7 +379,7 @@ app.post("/api/auth/login", async (req, res) => {
         name: user.name,
         usn: user.usn,
         email: user.email,
-        role: user.role,
+        role: loginUser.role,
       },
     });
 
@@ -486,7 +542,7 @@ app.get("/api/project-lead/profile", requireAuth, async (req, res) => {
   try {
     const user = await prisma.user.findUnique({ where: { user_id: Number(req.auth.user_id) } });
     if (!user) return res.status(404).json({ message: "User not found." });
-    res.json({ user: { user_id: user.user_id, name: user.name, email: user.email, usn: user.usn, phone: user.ph_no, department: user.dept_name, designation: user.role === "PROJECT_LEAD" ? "Project Lead" : user.role, employee_id: user.usn } });
+    res.json({ user: { user_id: user.user_id, name: user.name, email: user.email, usn: user.usn, phone: user.ph_no, department: user.dept_name, designation: req.auth.role === "PROJECT_LEAD" ? "Project Lead" : user.role, employee_id: user.usn } });
   } catch (error) {
     console.error("Load project lead profile:", error);
     res.status(500).json({ message: "Unable to load profile." });
@@ -498,7 +554,7 @@ app.put("/api/project-lead/profile", requireAuth, async (req, res) => {
     const { name, phone, department } = req.body;
     if (typeof name !== "string" || !name.trim()) return res.status(400).json({ message: "Name is required." });
     const user = await prisma.user.update({ where: { user_id: Number(req.auth.user_id) }, data: { name: name.trim(), ph_no: typeof phone === "string" ? phone.trim() || null : undefined, dept_name: typeof department === "string" ? department.trim() || null : undefined } });
-    res.json({ message: "Profile updated.", user: { user_id: user.user_id, name: user.name, email: user.email, usn: user.usn, phone: user.ph_no, department: user.dept_name, designation: user.role === "PROJECT_LEAD" ? "Project Lead" : user.role, employee_id: user.usn } });
+    res.json({ message: "Profile updated.", user: { user_id: user.user_id, name: user.name, email: user.email, usn: user.usn, phone: user.ph_no, department: user.dept_name, designation: req.auth.role === "PROJECT_LEAD" ? "Project Lead" : user.role, employee_id: user.usn } });
   } catch (error) {
     console.error("Update project lead profile:", error);
     res.status(500).json({ message: "Unable to update profile." });
@@ -536,8 +592,10 @@ app.get("/api/student/my-projects", requireAuth, async (req, res) => {
 /* PROJECT LEAD PROJECTS AND TEAM */
 app.get("/api/project-lead/my-projects", requireAuth, async (req, res) => {
   try {
+    const projectLeadAccountId = await resolveProjectLeadAccountId(req.auth);
+    if (!projectLeadAccountId) return res.status(403).json({ message: "An active Project Lead assignment is required." });
     const projects = await prisma.project.findMany({
-      where: { projectLeadId: Number(req.auth.user_id) },
+      where: { projectLeadId: projectLeadAccountId },
       orderBy: { created_at: "desc" },
       include: { members: { include: { user: { select: { user_id: true, name: true, usn: true, email: true } } } } },
     });
@@ -553,12 +611,14 @@ app.get("/api/project-lead/my-projects", requireAuth, async (req, res) => {
 
 app.post("/api/project-lead/projects", requireAuth, async (req, res) => {
   try {
+    const projectLeadAccountId = await resolveProjectLeadAccountId(req.auth);
+    if (!projectLeadAccountId) return res.status(403).json({ message: "An active Project Lead assignment is required." });
     const { name, projectId, deadline } = req.body;
     if (!name?.trim() || !projectId?.trim() || !deadline) return res.status(400).json({ message: "Project name, ID, and deadline are required." });
     const parsedDeadline = new Date(`${deadline}T00:00:00.000Z`);
     if (Number.isNaN(parsedDeadline.getTime())) return res.status(400).json({ message: "Enter a valid deadline." });
     const project = await prisma.project.create({
-      data: { project_id: projectId.trim(), project_name: name.trim(), deadline: parsedDeadline, projectLeadId: Number(req.auth.user_id) },
+      data: { project_id: projectId.trim(), project_name: name.trim(), deadline: parsedDeadline, projectLeadId: projectLeadAccountId },
     });
     res.status(201).json({ message: "Project created successfully.", project });
   } catch (error) {
@@ -570,12 +630,39 @@ app.post("/api/project-lead/projects", requireAuth, async (req, res) => {
 
 app.get("/api/project-lead/projects/:projectId", requireAuth, async (req, res) => {
   try {
+    const projectLeadAccountId = await resolveProjectLeadAccountId(req.auth);
+    if (!projectLeadAccountId) return res.status(403).json({ message: "An active Project Lead assignment is required." });
     const project = await prisma.project.findFirst({
-      where: { project_id: req.params.projectId, projectLeadId: Number(req.auth.user_id) },
-      include: { members: { orderBy: { added_at: "asc" }, include: { user: { select: { user_id: true, name: true, usn: true, email: true } } } } },
+      where: { project_id: req.params.projectId, projectLeadId: projectLeadAccountId },
+      include: {
+        members: {
+          orderBy: { added_at: "asc" },
+          include: {
+            user: { select: { user_id: true, name: true, usn: true, email: true } },
+          },
+        },
+        memberHistory: {
+          orderBy: { removed_at: "desc" },
+          include: {
+            user: { select: { user_id: true, name: true, usn: true, email: true } },
+          },
+        },
+      },
     });
     if (!project) return res.status(404).json({ message: "Project not found." });
-    res.json({ project: { ...project, members: project.members.map(({ user, role }) => ({ ...user, role })) } });
+    const { members, memberHistory, ...projectDetails } = project;
+    res.json({
+      project: {
+        ...projectDetails,
+        members: members.map(({ user, role }) => ({ ...user, role })),
+        previousMembers: memberHistory.map(({ user, role, added_at, removed_at }) => ({
+          ...user,
+          role,
+          added_at,
+          removed_at,
+        })),
+      },
+    });
   } catch (error) {
     console.error("Load project details:", error);
     res.status(500).json({ message: "Unable to load project details." });
@@ -584,12 +671,14 @@ app.get("/api/project-lead/projects/:projectId", requireAuth, async (req, res) =
 
 app.post("/api/project-lead/projects/:projectId/members", requireAuth, async (req, res) => {
   try {
+    const projectLeadAccountId = await resolveProjectLeadAccountId(req.auth);
+    if (!projectLeadAccountId) return res.status(403).json({ message: "An active Project Lead assignment is required." });
     const { usn, email, role } = req.body;
     const normalizedUsn = typeof usn === "string" ? usn.trim().toUpperCase() : "";
     const normalizedEmail = typeof email === "string" ? email.trim().toLowerCase() : "";
     const allowedRoles = ["TEAM_LEAD", "TECH_LEAD", "TEAM_MEMBER"];
     if (!normalizedUsn || !normalizedEmail || !allowedRoles.includes(role)) return res.status(400).json({ message: "Enter a USN, email, and valid role." });
-    const project = await prisma.project.findFirst({ where: { project_id: req.params.projectId, projectLeadId: Number(req.auth.user_id) }, select: { project_id: true } });
+    const project = await prisma.project.findFirst({ where: { project_id: req.params.projectId, projectLeadId: projectLeadAccountId }, select: { project_id: true } });
     if (!project) return res.status(404).json({ message: "Project not found." });
     const user = await prisma.user.findFirst({ where: { usn: normalizedUsn, email: normalizedEmail }, select: { user_id: true, name: true, usn: true, email: true } });
     if (!user) return res.status(404).json({ message: "No registered user matches both that USN and email." });
@@ -599,6 +688,50 @@ app.post("/api/project-lead/projects/:projectId/members", requireAuth, async (re
     console.error("Add project member:", error);
     if (error.code === "P2002") return res.status(409).json({ message: "This user is already assigned to the project." });
     res.status(500).json({ message: "Unable to add user to the project." });
+  }
+});
+
+app.delete("/api/project-lead/projects/:projectId/members/:userId", requireAuth, async (req, res) => {
+  try {
+    const projectLeadAccountId = await resolveProjectLeadAccountId(req.auth);
+    if (!projectLeadAccountId) return res.status(403).json({ message: "An active Project Lead assignment is required." });
+    const userId = Number(req.params.userId);
+    if (!Number.isInteger(userId) || userId < 1) {
+      return res.status(400).json({ message: "Invalid project member." });
+    }
+
+    const project = await prisma.project.findFirst({
+      where: {
+        project_id: req.params.projectId,
+        projectLeadId: projectLeadAccountId,
+      },
+      select: { project_id: true },
+    });
+    if (!project) return res.status(404).json({ message: "Project not found." });
+
+    const membership = await prisma.projectMember.findFirst({
+      where: { project_id: project.project_id, user_id: userId },
+    });
+    if (!membership) {
+      return res.status(404).json({ message: "This user is not assigned to the project." });
+    }
+
+    await prisma.$transaction(async (transaction) => {
+      await transaction.projectMemberHistory.create({
+        data: {
+          project_id: membership.project_id,
+          user_id: membership.user_id,
+          role: membership.role,
+          added_at: membership.added_at,
+        },
+      });
+      await transaction.projectMember.delete({ where: { id: membership.id } });
+    });
+
+    res.json({ message: "User removed from the project and added to Previous users." });
+  } catch (error) {
+    console.error("Remove project member:", error);
+    res.status(500).json({ message: "Unable to remove user from the project." });
   }
 });
 
@@ -613,6 +746,7 @@ app.get("/api/hod/projects", requireHod, async (req, res) => {
         name: true,
         email: true,
         dept_name: true,
+        usn: true,
       },
     },
     phases: {
@@ -648,6 +782,7 @@ app.get("/api/hod/project-leads", requireHod, async (req, res) => {
         name: true,
         email: true,
         dept_name: true,
+        usn: true,
       },
       orderBy: {
         name: "asc",
@@ -662,6 +797,20 @@ app.get("/api/hod/project-leads", requireHod, async (req, res) => {
     res.status(500).json({
       message: "Failed to fetch Project Leads",
     });
+  }
+});
+// Registered student accounts are eligible for department Project Lead assignment.
+app.get("/api/hod/registered-students", requireHod, async (req, res) => {
+  try {
+    const students = await prisma.user.findMany({
+      where: { role: "STUDENT" },
+      select: { user_id: true, name: true, email: true, dept_name: true, usn: true },
+      orderBy: { name: "asc" },
+    });
+    return res.json({ students });
+  } catch (error) {
+    console.error("Fetch Registered Students Error:", error);
+    return res.status(500).json({ message: "Failed to fetch registered students." });
   }
 });
 // GET CURRENT DEPARTMENT PROJECT LEAD ASSIGNMENT - HOD ONLY
@@ -786,9 +935,9 @@ app.put("/api/hod/department-assignment", async (req, res) => {
       },
     });
 
-    if (!student || !["STUDENT", "PROJECT_LEAD"].includes(student.role)) {
+    if (!student || student.role !== "STUDENT") {
       return res.status(404).json({
-        message: "Registered user account not found",
+        message: "Registered student account not found.",
       });
     }
 
@@ -816,14 +965,6 @@ app.put("/api/hod/department-assignment", async (req, res) => {
     await tx.departmentProjectLeadAssignment.findUnique({
       where: { id: 1 },
     });
-
-  // Grant the assigned student access to the Project Lead dashboard.
-  if (student.role === "STUDENT") {
-    await tx.user.update({
-      where: { user_id: student.user_id },
-      data: { role: "PROJECT_LEAD" },
-    });
-  }
 
   // Avoid duplicate history if the same student is assigned again
   if (currentAssignment?.assignedUserId === student.user_id) {
@@ -1092,6 +1233,40 @@ app.post("/api/hod/create-project-lead", async (req, res) => {
     res.status(500).json({
       message: "Failed to create permanent Project Lead account",
     });
+  }
+});
+
+// Reset the existing Project Lead password - HOD only.
+app.put("/api/hod/project-lead/reset-password", requireHod, async (req, res) => {
+  try {
+    const userId = Number(req.body.userId);
+    const temporaryPassword = req.body.temporaryPassword;
+
+    if (!Number.isInteger(userId) || userId < 1) {
+      return res.status(400).json({ message: "Select a valid Project Lead account." });
+    }
+    if (typeof temporaryPassword !== "string" || temporaryPassword.length < 8) {
+      return res.status(400).json({ message: "Temporary password must be at least 8 characters." });
+    }
+
+    const lead = await prisma.user.findFirst({
+      where: { user_id: userId, role: "PROJECT_LEAD", usn: null },
+      select: { user_id: true },
+    });
+    if (!lead) {
+      return res.status(404).json({ message: "Permanent Project Lead account not found." });
+    }
+
+    const passwordHash = await bcrypt.hash(temporaryPassword, 10);
+    await prisma.user.update({
+      where: { user_id: userId },
+      data: { passwordHash },
+    });
+
+    return res.json({ message: "Project Lead password reset successfully. They can now sign in with the new temporary password." });
+  } catch (error) {
+    console.error("Reset Project Lead Password Error:", error);
+    return res.status(500).json({ message: "Failed to reset Project Lead password." });
   }
 });
 
@@ -1507,7 +1682,7 @@ app.patch("/api/hod/profile/image", async (req, res) => {
    START SERVER
 ------------------------------------------------------- */
 
-app.listen(PORT, () => {
+app.listen(PORT, "0.0.0.0", () => {
   console.log(
     `Backend running at http://localhost:${PORT}`
   );

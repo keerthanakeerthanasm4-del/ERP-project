@@ -22,7 +22,8 @@ model User {
   leadProjects          Project[]                        @relation("ProjectLead")
   projectLeadAssignment DepartmentProjectLeadAssignment?
   projectLeadHistory    ProjectLeadAssignmentHistory[]
-  memberships  ProjectMember[]
+  memberships           ProjectMember[]
+  projectMemberHistory  ProjectMemberHistory[]
 }
 
 model Project {
@@ -37,9 +38,10 @@ model Project {
   projectLeadId Int?
   projectLead   User? @relation("ProjectLead", fields: [projectLeadId], references: [user_id], onDelete: SetNull)
 
-  phases   ProjectPhase[]
-  members  ProjectMember[]
-  meetings Meeting[]
+  phases        ProjectPhase[]
+  members       ProjectMember[]
+  memberHistory ProjectMemberHistory[]
+  meetings      Meeting[]
 }
 
 enum ProjectMemberRole {
@@ -59,6 +61,20 @@ model ProjectMember {
   user    User    @relation(fields: [user_id], references: [user_id], onDelete: Cascade)
 
   @@unique([project_id, user_id])
+}
+
+model ProjectMemberHistory {
+  id         Int               @id @default(autoincrement())
+  project_id String
+  user_id    Int
+  role       ProjectMemberRole
+  added_at   DateTime          @default(now())
+  removed_at DateTime          @default(now())
+
+  project Project @relation(fields: [project_id], references: [project_id], onDelete: Cascade)
+  user    User    @relation(fields: [user_id], references: [user_id], onDelete: Cascade)
+
+  @@index([project_id, removed_at])
 }
 
 model Meeting {
@@ -83,11 +99,15 @@ model Meeting {
 model ProjectPhase {
   phase_id     Int     @id @default(autoincrement())
   phase_name   String
+  description  String?
   phase_order  Int     @default(0)
   is_completed Boolean @default(false)
 
   project_id String
   project    Project @relation(fields: [project_id], references: [project_id], onDelete: Cascade)
+
+  start_date DateTime?
+  end_date   DateTime?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
