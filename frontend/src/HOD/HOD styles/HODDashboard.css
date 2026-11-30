@@ -1681,6 +1681,10 @@ td,
   min-width: 0;
 }
 
+.project-detail-item-wide {
+  grid-column: 1 / -1;
+}
+
 .project-detail-item label {
   display: block;
   font-size: 14px;

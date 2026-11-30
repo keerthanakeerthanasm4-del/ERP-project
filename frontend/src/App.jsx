@@ -2622,7 +2622,9 @@ function LoginPage() {
   const [rememberMe, setRememberMe] = useState(true);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useState(
+    GOOGLE_CLIENT_ID ? "" : "Google sign-in is not configured. Use your email and password instead."
+  );
   const [isLoggingIn, setIsLoggingIn] = useState(false);
   const navigate = useNavigate();
   const googleTokenClient = useRef(null);
@@ -2630,7 +2632,6 @@ function LoginPage() {
   // Load Google Identity Services only when a browser client ID is configured.
   useEffect(() => {
     if (!GOOGLE_CLIENT_ID) {
-      setMessage("Google sign-in is not configured. Use your email and password instead.");
       return;
     }
     let script = document.querySelector('script[src="https://accounts.google.com/gsi/client"]');

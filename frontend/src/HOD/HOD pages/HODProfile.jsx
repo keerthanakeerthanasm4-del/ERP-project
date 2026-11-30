@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react";
+import { useCallback, useState, useRef, useEffect } from "react";
 import { API_URL } from "../../api.js";
 
 import {
@@ -27,7 +27,7 @@ function HODProfile() {
   const [message, setMessage] = useState("");
 
   // FETCH PROFILE FROM DATABASE
-  const fetchProfile = async () => {
+  const fetchProfile = useCallback(async () => {
     try {
       const token =
         localStorage.getItem("token") ||
@@ -63,11 +63,13 @@ if (data.profile.profileImage) {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
+    // This starts an async request; profile state updates after the response.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchProfile();
-  }, []);
+  }, [fetchProfile]);
 
   // HANDLE INPUT CHANGES
   const handleChange = (event) => {

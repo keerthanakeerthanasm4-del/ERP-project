@@ -22,7 +22,7 @@ function useProjects() {
       if (!r.ok) throw Error(d.message || "Unable to load projects.");
       setProjects(d.projects || []);
     }).catch(e => setError(e.message)).finally(() => setLoading(false));
-  }, []);
+  }, [navigate]);
   return {
     projects,
     loading,

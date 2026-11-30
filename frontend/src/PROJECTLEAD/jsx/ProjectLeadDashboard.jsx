@@ -5,7 +5,13 @@ import "../css/ProjectLeadDashboard.css";
 import { API_URL } from "../../api.js";
 
 export default function ProjectLeadDashboard() {
-  const [user, setUser] = useState(null);
+  const [user] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem("user") || "null");
+    } catch {
+      return null;
+    }
+  });
   const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -13,12 +19,6 @@ export default function ProjectLeadDashboard() {
   const navigate = useNavigate();
 
   useEffect(() => {
-    try {
-      setUser(JSON.parse(localStorage.getItem("user") || "null"));
-    } catch {
-      setUser(null);
-    }
-
     const token =
       localStorage.getItem("token") || sessionStorage.getItem("token");
 

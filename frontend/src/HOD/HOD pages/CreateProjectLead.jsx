@@ -1,11 +1,8 @@
-import { useState, useEffect } from "react";
+import { useCallback, useState, useEffect } from "react";
 import { API_URL } from "../../api.js";
 import {
   UserPlus,
   Users,
-  Search,
-  Mail,
-  Building2,
   FolderKanban,
   Plus,
   ChevronDown,
@@ -26,7 +23,6 @@ function CreateProjectLead() {
     temporaryPassword: "",
   });
 
-  const [search, setSearch] = useState("");
   const [selectedLead, setSelectedLead] = useState("");
   const [projectLeadSearch, setProjectLeadSearch] = useState("");
   const [projectLeadDropdownOpen, setProjectLeadDropdownOpen] = useState(false);
@@ -56,7 +52,7 @@ function CreateProjectLead() {
   };
 
   // FETCH PROJECT LEAD ACCOUNTS
-  const fetchProjectLeads = async () => {
+  const fetchProjectLeads = useCallback(async () => {
     try {
       const token =
         localStorage.getItem("token") ||
@@ -92,9 +88,9 @@ function CreateProjectLead() {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
-  const fetchRegisteredStudents = async () => {
+  const fetchRegisteredStudents = useCallback(async () => {
     try {
       const token = localStorage.getItem("token") || sessionStorage.getItem("token");
       const response = await fetch(`${API_URL}/api/hod/registered-students`, {
@@ -113,10 +109,10 @@ function CreateProjectLead() {
       console.error("Fetch Registered Students Error:", error);
       setMessage(error.message);
     }
-  };
+  }, []);
 
   // FETCH CURRENT DEPARTMENT ASSIGNMENT
-  const fetchCurrentAssignment = async () => {
+  const fetchCurrentAssignment = useCallback(async () => {
     try {
       const token =
         localStorage.getItem("token") ||
@@ -142,9 +138,9 @@ function CreateProjectLead() {
       console.error("Fetch Assignment Error:", error);
       setMessage(error.message);
     }
-  };
+  }, []);
 // FETCH PROJECT LEAD ASSIGNMENT HISTORY
-const fetchAssignmentHistory = async () => {
+const fetchAssignmentHistory = useCallback(async () => {
   try {
     const token =
       localStorage.getItem("token") ||
@@ -170,14 +166,16 @@ const fetchAssignmentHistory = async () => {
     console.error("Fetch Assignment History Error:", error);
     setMessage(error.message);
   }
-};
+}, []);
   // LOAD DATA WHEN PAGE OPENS
   useEffect(() => {
+  // These functions start async requests; state updates occur after responses.
+  // eslint-disable-next-line react-hooks/set-state-in-effect
   fetchProjectLeads();
   fetchRegisteredStudents();
   fetchCurrentAssignment();
   fetchAssignmentHistory();
-}, []);
+ }, [fetchProjectLeads, fetchRegisteredStudents, fetchCurrentAssignment, fetchAssignmentHistory]);
 
   // CREATE PERMANENT PROJECT LEAD MODULE ACCOUNT
   const handleCreateLead = async (e) => {
@@ -336,13 +334,6 @@ const fetchAssignmentHistory = async () => {
     }
   };
 
-  // SEARCH PROJECT LEAD ACCOUNTS
-  const filteredLeads = leads.filter(
-    (lead) =>
-      lead.name.toLowerCase().includes(search.toLowerCase()) ||
-      lead.email.toLowerCase().includes(search.toLowerCase()) ||
-      lead.department.toLowerCase().includes(search.toLowerCase())
-  );
   const permanentLeads = leads.filter((lead) => !lead.usn);
   const registeredLeads = students;
 

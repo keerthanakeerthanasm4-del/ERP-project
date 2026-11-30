@@ -1,5 +1,5 @@
 
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import "../HOD styles/HODMeetings.css";
 import { API_URL } from "../../api.js";
@@ -151,6 +151,8 @@ const TimePicker = ({ label, value, onChange }) => {
   const [parts, setParts] = useState(() => parseTimeParts(value));
 
   useEffect(() => {
+    // Keep the segmented picker in sync when its controlled value changes.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setParts(parseTimeParts(value));
   }, [value]);
 
@@ -506,6 +508,8 @@ const HODMeetings = ({
   // =====================================
 
   useEffect(() => {
+    // Start async refreshes; state updates occur after network responses.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchMeetings();
     fetchProjects();
 

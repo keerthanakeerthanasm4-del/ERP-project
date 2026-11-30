@@ -1,5 +1,5 @@
 
-import React, { useState } from "react";
+import { useState } from "react";
 import "../css/ProjectPhases.css";
 
 function ProjectPhases({ projectName = "College ERP System" }) {

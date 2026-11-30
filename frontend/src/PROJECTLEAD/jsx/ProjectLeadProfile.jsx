@@ -1,47 +1,32 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import "../css/ProjectLeadProfile.css";
 import { API_URL } from "../../api.js";
 export default function ProjectLeadProfile() {
   const navigate = useNavigate();
-  const [profile, setProfile] = useState({
-    name: "",
-    email: "",
-    usn: "",
-    phone: "",
-    department: "",
-    designation: "Project Lead",
-    employee_id: ""
+  const [profile, setProfile] = useState(() => {
+    const emptyProfile = {
+      name: "",
+      email: "",
+      usn: "",
+      phone: "",
+      department: "",
+      designation: "Project Lead",
+      employee_id: ""
+    };
+    try {
+      const storedUser = JSON.parse(localStorage.getItem("user") || "null");
+      return storedUser ? { ...emptyProfile, ...storedUser } : emptyProfile;
+    } catch {
+      return emptyProfile;
+    }
   });
   const [editMode, setEditMode] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
-  useEffect(() => {
-    const storedUser = localStorage.getItem("user");
-    if (!storedUser) {
-      navigate("/login", { replace: true });
-      return;
-    }
-    try {
-      const user = JSON.parse(storedUser);
-      setProfile(previous => ({
-        ...previous,
-        name: user.name || "",
-        email: user.email || "",
-        usn: user.usn || "",
-        phone: user.phone || "",
-        department: user.department || "",
-        designation: user.designation || "Project Lead",
-        employee_id: user.employee_id || user.employeeId || ""
-      }));
-    } catch (err) {
-      console.error("Invalid user information:", err);
-    }
-    fetchProfile();
-  }, []);
-  async function fetchProfile() {
+  const fetchProfile = useCallback(async () => {
     try {
       const token = localStorage.getItem("token") || sessionStorage.getItem("token");
       if (!token) {
@@ -67,7 +52,17 @@ export default function ProjectLeadProfile() {
     } finally {
       setLoading(false);
     }
-  }
+  }, [navigate]);
+  useEffect(() => {
+    const storedUser = localStorage.getItem("user");
+    if (!storedUser) {
+      navigate("/login", { replace: true });
+      return;
+    }
+    // Fetching is asynchronous; profile setters run when the request settles.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    fetchProfile();
+  }, [fetchProfile, navigate]);
   function handleChange(e) {
     const {
       name,
@@ -120,12 +115,6 @@ export default function ProjectLeadProfile() {
     setMessage("");
     setError("");
     fetchProfile();
-  }
-  function handleLogout() {
-    localStorage.removeItem("token");
-    sessionStorage.removeItem("token");
-    localStorage.removeItem("user");
-    navigate("/login");
   }
   if (loading) {
     return <main className="pl-profile-page">

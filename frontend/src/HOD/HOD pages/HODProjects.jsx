@@ -1,50 +1,12 @@
-import { useState, useEffect } from "react";
+import { useCallback, useState, useEffect } from "react";
 import { API_URL } from "../../api.js";
 
 function HODProjects() {
   const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState("");
-   // Project Lead assignment states
-  const [leads, setLeads] = useState([]);
-  const [selectedLeads, setSelectedLeads] = useState({});
   const [selectedProject, setSelectedProject] = useState(null);
-
-  useEffect(() => {
-    fetchProjects();
-  }, []);
-  useEffect(() => {
-  fetchProjectLeads();
-}, []);
-
-const fetchProjectLeads = async () => {
-  try {
-    const token =
-      localStorage.getItem("token") ||
-      sessionStorage.getItem("token");
-
-    const response = await fetch(
-      `${API_URL}/api/hod/project-leads`,
-      {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      }
-    );
-
-    const data = await response.json();
-
-    if (!response.ok) {
-      throw new Error(data.message || "Failed to fetch Project Leads");
-    }
-
-    setLeads(data.leads || []);
-  } catch (error) {
-    console.error("Fetch Project Leads Error:", error);
-    setMessage(error.message);
-  }
-};
-  const fetchProjects = async () => {
+  const fetchProjects = useCallback(async () => {
     try {
       const token =
         localStorage.getItem("token") ||
@@ -72,42 +34,12 @@ const fetchProjectLeads = async () => {
     } finally {
       setLoading(false);
     }
-  };
-const handleAssignLead = async (projectId, leadId) => {
-  try {
-    const token =
-      localStorage.getItem("token") ||
-      sessionStorage.getItem("token");
-
-    const response = await fetch(
-      `${API_URL}/api/hod/projects/${projectId}/lead`,
-      {
-        method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          leadId: leadId === "" ? null : Number(leadId),
-        }),
-      }
-    );
-
-    const data = await response.json();
-
-    if (!response.ok) {
-      throw new Error(data.message || "Assignment failed");
-    }
-
-    setMessage("Project Lead assignment updated successfully!");
-
-    await fetchProjects();
-
-  } catch (error) {
-    console.error("Assignment Error:", error);
-    setMessage(error.message);
-  }
-};
+  }, []);
+  useEffect(() => {
+    // This starts an async request; project state updates after the response.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    fetchProjects();
+  }, [fetchProjects]);
   if (loading) {
     return <div className="hod-projects-page">Loading projects...</div>;
   }

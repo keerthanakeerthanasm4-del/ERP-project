@@ -8,17 +8,17 @@ export default function ProjectLeadLayout() {
     localStorage.getItem("token") ||
     sessionStorage.getItem("token");
 
-  let user = null;
+  const user = (() => {
+    try {
+      const storedUser =
+        localStorage.getItem("user") ||
+        sessionStorage.getItem("user");
 
-  try {
-    const storedUser =
-      localStorage.getItem("user") ||
-      sessionStorage.getItem("user");
-
-    user = storedUser ? JSON.parse(storedUser) : null;
-  } catch {
-    user = null;
-  }
+      return storedUser ? JSON.parse(storedUser) : null;
+    } catch {
+      return null;
+    }
+  })();
 
   if (!token || !user) {
     return <Navigate to="/login" replace />;

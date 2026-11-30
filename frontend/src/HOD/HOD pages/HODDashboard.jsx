@@ -1,6 +1,5 @@
 
 import { useCallback, useState, useEffect } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
 import projectLogo from "../../assets/project-logo.png";
 import { API_URL } from "../../api.js";
 
@@ -628,39 +627,6 @@ function HODDashboard() {
   };
 
   // =====================================
-  // GET MEETINGS FOR SELECTED PROJECT
-  // =====================================
-
-  const getProjectMeetings = (project) => {
-    if (!project) return [];
-
-    const projectNames = [
-      project.name,
-      project.project_name,
-      project.project_id,
-      project.project_code
-    ]
-      .map(normalize)
-      .filter(Boolean);
-
-    return meetings.filter((meeting) => {
-      const meetingNames = [
-        meeting.project,
-        meeting.projectName,
-        meeting.project_name,
-        meeting.project_id,
-        meeting.projectId
-      ]
-        .map(normalize)
-        .filter(Boolean);
-
-      return meetingNames.some((meetingName) =>
-        projectNames.includes(meetingName)
-      );
-    });
-  };
-
-  // =====================================
   // GET UPCOMING MEETINGS
   // =====================================
 
@@ -826,75 +792,102 @@ function HODDashboard() {
   // =====================================
 
   const renderProjectDetails = (project) => {
-    const projectMeetings = getProjectMeetings(project);
+    const formatProjectDate = (value) => {
+      if (!value) return "Not available";
+      const date = new Date(value);
+      return Number.isNaN(date.getTime()) ? "Not available" : date.toLocaleDateString();
+    };
+    const projectPhases = (project.phases || []).filter((phase) => !phase.is_placeholder);
+    const currentPhaseIndex = projectPhases.findIndex((phase) => !phase.is_completed);
 
     return (
       <div
-        className="meeting-detail-overlay"
+        className="project-modal-overlay"
         onClick={() => setSelectedProject(null)}
       >
         <div
-          className="meeting-detail-modal"
+          className="project-details-modal"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="selected-project-title"
           onClick={(e) => e.stopPropagation()}
         >
-          <div className="meeting-detail-heading">
+          <div className="project-modal-header">
             <div>
-              <h2>{project.name}</h2>
-              <p>Meeting Details</p>
+              <h2 id="selected-project-title">{project.name || project.project_name || "Project Details"}</h2>
+              <p>Project information</p>
             </div>
 
             <button
+              type="button"
               onClick={() => setSelectedProject(null)}
-              className="detail-close"
+              className="project-modal-close"
+              aria-label="Close project details"
             >
               <X />
             </button>
           </div>
 
-          <div className="meeting-detail-body">
-            {projectMeetings.length === 0 ? (
-              <p>No meetings scheduled for this project.</p>
-            ) : (
-              projectMeetings.map((meeting, index) => (
-                <div
-                  className="project-meeting-detail"
-                  key={getMeetingId(meeting) || index}
-                >
-                  <h3>{meeting.title || "Untitled Meeting"}</h3>
-
-                  <p>
-                    <strong>Team / Project:</strong>{" "}
-                    {getTeamName(meeting)}
-                  </p>
-
-                  <p>
-                    <strong>Date:</strong>{" "}
-                    {formatMeetingDate(meeting)}
-                  </p>
-
-                  <p>
-                    <strong>Start Time:</strong>{" "}
-                    {formatTime(getMeetingStartTime(meeting))}
-                  </p>
-
-                  <p>
-                    <strong>End Time:</strong>{" "}
-                    {formatTime(getMeetingEndTime(meeting))}
-                  </p>
-
-                  <p>
-                    <strong>Venue:</strong>{" "}
-                    {meeting.venue || meeting.location || "Not available"}
-                  </p>
-
-                  <p>
-                    <strong>Status:</strong>{" "}
-                    {meeting.status || "Pending"}
-                  </p>
-                </div>
-              ))
+          <div className="project-modal-body">
+            <div className="project-detail-item">
+              <label>Project ID</label>
+              <p>{project.project_id || "Not available"}</p>
+            </div>
+            <div className="project-detail-item">
+              <label>Status</label>
+              <p>{project.status || "Not available"}</p>
+            </div>
+            <div className="project-detail-item project-detail-item-wide">
+              <label>Description</label>
+              <p>{project.description || "No description available"}</p>
+            </div>
+            <div className="project-detail-item">
+              <label>Start Date</label>
+              <p>{formatProjectDate(project.start_date)}</p>
+            </div>
+            <div className="project-detail-item">
+              <label>Deadline</label>
+              <p>{formatProjectDate(project.deadline)}</p>
+            </div>
+            <div className="project-detail-item">
+              <label>Project Lead</label>
+              <p>{project.projectLead?.name || "Not assigned"}</p>
+            </div>
+            <div className="project-detail-item">
+              <label>Project Lead Email</label>
+              <p>{project.projectLead?.email || "Not available"}</p>
+            </div>
+            <div className="project-detail-item">
+              <label>Created On</label>
+              <p>{formatProjectDate(project.created_at)}</p>
+            </div>
+            {projectPhases.length > 0 && (
+              <div className="project-detail-item project-detail-item-wide">
+                <label>Project Phases</label>
+                <p>
+                  {projectPhases
+                    .map((phase, index) => {
+                      const status = phase.is_completed
+                        ? "Completed"
+                        : String(project.status).toLowerCase() === "active" &&
+                            index === currentPhaseIndex
+                          ? "In progress"
+                          : "Not started";
+                      return `${phase.phase_name}: ${status}`;
+                    })
+                    .join(" · ")}
+                </p>
+              </div>
             )}
           </div>
+
+          <button
+            type="button"
+            className="project-modal-done"
+            onClick={() => setSelectedProject(null)}
+          >
+            Close Details
+          </button>
         </div>
       </div>
     );
