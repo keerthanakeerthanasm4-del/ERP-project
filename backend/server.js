@@ -16,8 +16,8 @@ const app = express();
 const PORT = 5000;
 
 // Development HOD credentials requested for the login page.
-const HOD_LOGIN_EMAIL = "hodsvce@gmail.com";
-const HOD_LOGIN_PASSWORD = "hodsvce@123";
+const HOD_LOGIN_EMAIL = process.env.HOD_LOGIN_EMAIL;
+const HOD_LOGIN_PASSWORD = process.env.HOD_LOGIN_PASSWORD;
 
 // Environment variables
 const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID;
