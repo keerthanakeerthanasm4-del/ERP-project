@@ -13,6 +13,7 @@ import ProjectLeadCover from "./PROJECTLEAD/jsx/ProjectLeadCover.jsx";
 import ProjectLeadLayout from "./PROJECTLEAD/jsx/ProjectLeadLayout.jsx";
 import { ProjectLeadProjects } from "./PROJECTLEAD/jsx/ProjectLeadSections.jsx";
 import Home from "./pages/LandingPage";
+import  TeammemberDashbord from "./TEAMMEMB/Dashboard.jsx";
 
 /* =========================================================
    API CONFIGURATION — UNCHANGED
@@ -3362,6 +3363,7 @@ export default function App() {
         <Route path="login" element={null} />
         <Route path="register" element={null} />
       </Route>
+       <Route path="team-membdashboard" element={<TeammemberDashbord/>} />
       <Route path="/dashboard" element={<RoleDashboard />} />
       <Route path="/project-lead/welcome" element={<ProjectLeadCover />} />
       <Route path="/project-lead" element={<ProjectLeadLayout />}>
@@ -3372,6 +3374,7 @@ export default function App() {
         <Route path="create-project" element={<CreateProject />} />
         <Route path="projects/:projectId" element={<ProjectDetails />} />
       </Route>
+      
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
