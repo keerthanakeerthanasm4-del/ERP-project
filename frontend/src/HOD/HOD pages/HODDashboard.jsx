@@ -1,6 +1,5 @@
 
 import { useCallback, useState, useEffect } from "react";
-import projectLogo from "../../assets/project-logo.png";
 import { API_URL } from "../../api.js";
 
 import HODProjects from "./HODProjects";
@@ -16,7 +15,6 @@ import {
   UserPlus,
   LogOut,
   Bell,
-  Menu,
   Clock,
   Plus,
   ArrowRight,
@@ -145,8 +143,6 @@ const getMeetingRawDate = (meeting) =>
 
 function HODDashboard() {
   const [activePage, setActivePage] = useState("Dashboard");
-  const [sidebarOpen, setSidebarOpen] = useState(true);
-
   const [openCreateMeeting, setOpenCreateMeeting] = useState(false);
   const [meetingInitialSection, setMeetingInitialSection] =
     useState("today");
@@ -1298,38 +1294,13 @@ function HODDashboard() {
   return (
     <div className="hod-layout">
 
-      {/* SIDEBAR */}
-
-      <aside
-        className={`hod-sidebar ${sidebarOpen ? "" : "collapsed"}`}
-      >
-        <div className="sidebar-brand">
-          <img
-            src={projectLogo}
-            alt="Project Logo"
-            className="svce-logo"
-          />
-
-          {sidebarOpen && (
-            <div>
-              <h2>PROGRIS</h2>
-              <p>Project Portal</p>
-            </div>
-          )}
-
-          <button
-            className="menu-toggle"
-            onClick={() => setSidebarOpen(!sidebarOpen)}
-          >
-            <Menu />
-          </button>
-        </div>
-
-        <nav className="sidebar-navigation">
+      {/* FLOATING NAVIGATION */}
+      <nav className="hod-floating-nav" aria-label="HOD dashboard navigation">
+        <div className="floating-nav-items">
           {navigation.map((item) => (
             <button
               key={item.name}
-              className={`sidebar-link ${
+              className={`floating-nav-link ${
                 activePage === item.name ? "active" : ""
               }`}
               onClick={() => {
@@ -1342,13 +1313,12 @@ function HODDashboard() {
               title={item.name}
             >
               {item.icon}
-              {sidebarOpen && <span>{item.name}</span>}
+              <span>{item.name}</span>
             </button>
           ))}
-        </nav>
-
+        </div>
         <button
-          className="sidebar-link logout-link"
+          className="floating-nav-link floating-logout-link"
           onClick={() => {
             localStorage.removeItem("token");
             localStorage.removeItem("user");
@@ -1359,9 +1329,9 @@ function HODDashboard() {
           }}
         >
           <LogOut />
-          {sidebarOpen && <span>Logout</span>}
+          <span>Logout</span>
         </button>
-      </aside>
+      </nav>
 
       {/* MAIN CONTENT */}
 

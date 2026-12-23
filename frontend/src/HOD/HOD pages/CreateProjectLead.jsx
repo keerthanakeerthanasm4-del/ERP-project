@@ -380,7 +380,7 @@ const fetchAssignmentHistory = useCallback(async () => {
             </div>
           ))
         ) : (
-          <p>No permanent Project Lead account with a blank USN was found.</p>
+          <p>No permanent Project Lead account was found.</p>
         )}
       </div>
 
@@ -462,7 +462,7 @@ const fetchAssignmentHistory = useCallback(async () => {
               )}
             </div>
                     {registeredLeads.length === 0 && !loading && (
-                      <p>No registered student accounts are available to assign.</p>
+                      <p>No registered accounts are available to assign.</p>
                     )}
           </div>
 
@@ -509,7 +509,7 @@ const fetchAssignmentHistory = useCallback(async () => {
 
           <div>
             <h2>Current Assignment</h2>
-            <p>Current department-wide Project Lead.</p>
+            <p>Current Department Project Lead.</p>
           </div>
         </div>
 
@@ -575,7 +575,7 @@ const fetchAssignmentHistory = useCallback(async () => {
           </span>
           <span className="pl-accordion-copy">
             <span className="pl-accordion-title">Create New Permanent Project Lead account</span>
-            <span className="pl-accordion-description">Create the permanent Project Lead module account.</span>
+            <span className="pl-accordion-description">Create the permanent Project Lead account.</span>
           </span>
           <ChevronDown className={createLeadOpen ? "pl-accordion-chevron open" : "pl-accordion-chevron"} size={21} />
         </button>
@@ -674,7 +674,7 @@ const fetchAssignmentHistory = useCallback(async () => {
         >
           <span className="pl-title-icon purple"><UserRound size={22} /></span>
           <span className="pl-accordion-copy">
-            <span className="pl-accordion-title">Reset Permanent Project Lead Password</span>
+            <span className="pl-accordion-title">Reset Permanent Project Lead Account Password</span>
             <span className="pl-accordion-description">Set a new temporary password for the existing account. Project assignments remain unchanged.</span>
           </span>
           <ChevronDown className={resetPasswordOpen ? "pl-accordion-chevron open" : "pl-accordion-chevron"} size={21} />
