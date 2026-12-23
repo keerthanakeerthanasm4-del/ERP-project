@@ -597,7 +597,23 @@ app.get("/api/project-lead/my-projects", requireAuth, async (req, res) => {
     const projects = await prisma.project.findMany({
       where: { projectLeadId: projectLeadAccountId },
       orderBy: { created_at: "desc" },
-      include: { members: { include: { user: { select: { user_id: true, name: true, usn: true, email: true } } } } },
+      include: {
+        phases: {
+          orderBy: { phase_order: "asc" },
+        },
+        members: {
+          include: {
+            user: {
+              select: {
+                user_id: true,
+                name: true,
+                usn: true,
+                email: true,
+              },
+            },
+          },
+        },
+      },
     });
     res.json({ projects: projects.map(({ members, ...project }) => ({
       ...project,
