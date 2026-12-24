@@ -1694,6 +1694,93 @@ app.patch("/api/hod/profile/image", async (req, res) => {
     });
   }
 });
+// ======================================================
+// TEAM LEAD - GET ASSIGNED PROJECTS
+// ======================================================
+
+app.get("/api/team-lead/my-projects", requireAuth, async (req, res) => {
+  try {
+    const userId = Number(req.auth.user_id);
+
+    if (!Number.isInteger(userId) || userId < 1) {
+      return res.status(403).json({
+        message: "A valid user account is required."
+      });
+    }
+
+    const projects = await prisma.project.findMany({
+      where: {
+        members: {
+          some: {
+            user_id: userId,
+            role: "TEAM_LEAD"
+          }
+        }
+      },
+      orderBy: {
+        created_at: "desc"
+      },
+      select: {
+        project_id: true,
+        project_name: true,
+        description: true,
+        status: true,
+        start_date: true,
+        deadline: true,
+        phases: {
+          orderBy: {
+            phase_order: "asc"
+          },
+          select: {
+            phase_id: true,
+            phase_name: true,
+            phase_order: true,
+            is_completed: true
+          }
+        },
+        members: {
+          select: {
+            role: true,
+            user: {
+              select: {
+                user_id: true,
+                name: true,
+                usn: true
+              }
+            }
+          }
+        }
+      }
+    });
+
+    const result = projects.map(project => {
+      const totalPhases = project.phases.length;
+      const completedPhases = project.phases.filter(
+        phase => phase.is_completed
+      ).length;
+
+      return {
+        ...project,
+        totalPhases,
+        completedPhases,
+        progressPercent: totalPhases
+          ? Math.round((completedPhases / totalPhases) * 100)
+          : 0
+      };
+    });
+
+    res.json({
+      isTeamLead: projects.length > 0,
+      projects: result
+    });
+  } catch (error) {
+    console.error("Team Lead projects error:", error);
+    res.status(500).json({
+      message: "Unable to load Team Lead projects."
+    });
+  }
+});
+
 /* -------------------------------------------------------
    START SERVER
 ------------------------------------------------------- */
