@@ -156,3 +156,51 @@
   background: #EAAA00 !important;
   color: #3A0F34 !important;
 }
+/* My Profile - Midnight */
+.pl-app-shell:not([data-pl-theme="silver"]):not([data-pl-theme="blue"]) .pl-profile-page h1 {
+  color: #C4A1FF !important;
+  opacity: 1 !important;
+}
+
+.pl-app-shell:not([data-pl-theme="silver"]):not([data-pl-theme="blue"]) .pl-profile-page p {
+  color: #D5C4ED !important;
+  opacity: 1 !important;
+}
+
+/* My Profile - Blush Blue */
+.pl-app-shell[data-pl-theme="blue"] .pl-profile-page h1 {
+  color: #80C7FF !important;
+  opacity: 1 !important;
+}
+
+.pl-app-shell[data-pl-theme="blue"] .pl-profile-page p {
+  color: #B5D4F5 !important;
+  opacity: 1 !important;
+}
+/* Brighter profile details - Midnight */
+.pl-app-shell:not([data-pl-theme="silver"]):not([data-pl-theme="blue"]) .pl-profile-avatar {
+  background: linear-gradient(135deg, #9858E8, #C084FC) !important;
+  color: #FFFFFF !important;
+}
+
+.pl-app-shell:not([data-pl-theme="silver"]):not([data-pl-theme="blue"]) .pl-profile-name {
+  color: #D8B8FF !important;
+}
+
+.pl-app-shell:not([data-pl-theme="silver"]):not([data-pl-theme="blue"]) .pl-profile-role {
+  color: #C9A5F5 !important;
+}
+
+/* Brighter profile details - Blush Blue */
+.pl-app-shell[data-pl-theme="blue"] .pl-profile-avatar {
+  background: linear-gradient(135deg, #2786EE, #78C9FF) !important;
+  color: #FFFFFF !important;
+}
+
+.pl-app-shell[data-pl-theme="blue"] .pl-profile-name {
+  color: #91D5FF !important;
+}
+
+.pl-app-shell[data-pl-theme="blue"] .pl-profile-role {
+  color: #B9E4FF !important;
+}
