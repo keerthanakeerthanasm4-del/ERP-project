@@ -71,7 +71,7 @@
 .pl-app-shell .pl-theme-control { display:flex; align-items:center; gap:9px; color:var(--pl-muted); font-size:12px; font-weight:650; }
 .pl-app-shell .pl-theme-control select { min-height:36px; padding:7px 30px 7px 11px; border:1px solid var(--pl-border); border-radius:10px; background:var(--pl-surface); color:var(--pl-text); font:inherit; cursor:pointer; }
 .pl-app-shell h1, .pl-app-shell h2, .pl-app-shell h3, .pl-app-shell h4,
-.pl-app-shell p, .pl-app-shell label, .pl-app-shell small, .pl-app-shell strong { }
+.pl-app-shell p, .pl-app-shell label, .pl-app-shell small, .pl-app-shell strong {  color: inherit; }
 .pl-app-shell .pl-dashboard-content, .pl-app-shell .pl-profile-page,
 .pl-app-shell .pl-feature-page, .pl-app-shell .pd-page,
 .pl-app-shell .create-project-page, .pl-app-shell .phases-page { color:var(--pl-text) !important; }
@@ -155,38 +155,4 @@
 .pl-app-shell[data-pl-theme="silver"] .pl-sidebar .pl-side-link.is-active {
   background: #EAAA00 !important;
   color: #3A0F34 !important;
-}
-/* PROJECT CARDS - THEME FIX */
-
-/* Midnight */
-.pl-app-shell:not([data-pl-theme="silver"]):not([data-pl-theme="blue"])
-.pl-project-card,
-.pl-app-shell:not([data-pl-theme="silver"]):not([data-pl-theme="blue"])
-.pd-project-card {
-    background: var(--pl-surface) !important;
-    color: var(--pl-text) !important;
-    border: 1px solid var(--pl-border) !important;
-}
-
-/* Ice Silver */
-.pl-app-shell[data-pl-theme="silver"] .pl-project-card,
-.pl-app-shell[data-pl-theme="silver"] .pd-project-card {
-    background: var(--pl-surface) !important;
-    color: var(--pl-text) !important;
-    border: 1px solid var(--pl-border) !important;
-    box-shadow: var(--pl-shadow);
-}
-
-/* Project card content */
-.pl-app-shell .pl-project-card *,
-.pl-app-shell .pd-project-card * {
-    color: inherit;
-}
-
-/* Project card buttons */
-.pl-app-shell .pl-project-card .pl-view-project-btn,
-.pl-app-shell .pd-project-card .pl-view-project-btn {
-    background: var(--pl-accent) !important;
-    color: var(--pl-accent-ink) !important;
-    border-color: var(--pl-accent) !important;
 }
