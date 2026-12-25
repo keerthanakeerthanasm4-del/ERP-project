@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import "../css/ProjectLeadSections.css";
-const API = window.location.hostname === "127.0.0.1" ? "http://127.0.0.1:5000" : "http://localhost:5000";
+import { API_URL as API } from "../../api.js";
 function useProjects() {
   const [projects, setProjects] = useState([]),
     [loading, setLoading] = useState(true),
@@ -10,7 +10,7 @@ function useProjects() {
   useEffect(() => {
     const token = localStorage.getItem("token") || sessionStorage.getItem("token");
     if (!token) {
-      navigate("/login");
+      navigate("/login", { replace: true });
       return;
     }
     fetch(`${API}/api/project-lead/my-projects`, {
@@ -31,13 +31,33 @@ function useProjects() {
   };
 }
 export function ProjectLeadProjects() {
-  const {
-    projects,
-    loading,
-    error,
-    navigate
-  } = useProjects();
-  return <main className="pl-feature-page"><div className="pl-feature-heading"><div><span>YOUR WORK</span><h1>Projects</h1><p>Projects you created and manage.</p></div><button onClick={() => navigate("/project-lead/create-project")}>＋ Create Project</button></div>{loading ? <p className="pl-section-state">Loading projects…</p> : error ? <p className="pl-section-state is-error">{error}</p> : projects.length === 0 ? <p className="pl-section-state">No projects yet. Create one to get started.</p> : <div className="pl-section-project-grid">{projects.map(p => <article className="pl-section-project" key={p.project_id}><div className="pl-section-project-top"><span className="pl-project-symbol">▤</span><span className="pl-section-status">{p.status || "ACTIVE"}</span></div><h2>{p.project_name}</h2><p className="pl-section-id">Project ID: <b>{p.project_id}</b></p><div className="pl-section-detail"><span>Deadline</span><b>{p.deadline ? new Date(p.deadline).toLocaleDateString() : "Not set"}</b></div><div className="pl-section-detail"><span>Assigned users</span><b>{(p.members || []).length}</b></div><button className="pl-section-view" onClick={() => navigate(`/project-lead/projects/${encodeURIComponent(p.project_id)}`)}>View project →</button></article>)}</div>}</main>;
+  const { projects, loading, error, navigate } = useProjects();
+
+  return <main className="pl-feature-page pl-projects-page pl-projects-reference">
+    <header className="pl-projects-reference-heading">
+      <div><span>YOUR WORK</span><h1>Projects</h1><p>Projects you created and manage.</p></div>
+      <button className="pl-project-create" onClick={() => navigate("/project-lead/create-project")}><span aria-hidden="true">＋</span> Create Project</button>
+    </header>
+
+    {loading ? <div className="pl-projects-message"><span className="pl-loading-mark" aria-hidden="true">◌</span><strong>Loading your projects</strong><p>Getting your workspace ready…</p></div>
+      : error ? <div className="pl-projects-message is-error"><strong>We couldn’t load your projects</strong><p>{error}</p></div>
+        : projects.length === 0 ? <div className="pl-projects-message"><span className="pl-empty-project-icon" aria-hidden="true">▤</span><strong>No projects yet</strong><p>Create a project to get started.</p><button onClick={() => navigate("/project-lead/create-project")}>＋ Create your first project</button></div>
+          : <section className="pl-project-card-grid" aria-label="Projects">{projects.map(project => {
+            const status = (project.status || "ACTIVE").toUpperCase();
+            const memberCount = (project.members || []).length;
+            const deadline = project.deadline
+              ? new Date(project.deadline).toLocaleDateString(undefined, { month: "numeric", day: "numeric", year: "numeric" })
+              : "Not set";
+            return <article className="pl-project-reference-card" key={project.project_id}>
+              <div className="pl-project-reference-card-top"><span className="pl-project-reference-icon" aria-hidden="true">▤</span><span className={`pl-project-reference-status is-${status.toLowerCase()}`}>{status.toLowerCase()}</span></div>
+              <h2>{project.project_name}</h2>
+              <p className="pl-project-reference-id">Project ID: <b>{project.project_id}</b></p>
+              <div className="pl-project-reference-detail"><span>Deadline</span><b>{deadline}</b></div>
+              <div className="pl-project-reference-detail"><span>Assigned users</span><b>{memberCount}</b></div>
+              <button className="pl-project-reference-view" onClick={() => navigate(`/project-lead/projects/${encodeURIComponent(project.project_id)}`)}>View project <span aria-hidden="true">→</span></button>
+            </article>;
+          })}</section>}
+  </main>;
 }
 export function ProjectLeadTeam() {
   const {
@@ -93,31 +113,55 @@ export function ProjectLeadMeetings() {
   const now = new Date();
   const upcoming = meetings.filter(meeting => new Date(`${meeting.date}T${meeting.time}`) >= now);
   const past = meetings.filter(meeting => new Date(`${meeting.date}T${meeting.time}`) < now).reverse();
+  const orderedUpcoming = [...upcoming].sort((a, b) => `${a.date}T${a.time}`.localeCompare(`${b.date}T${b.time}`));
+  const nextMeeting = orderedUpcoming[0];
+  const linkedProjectCount = new Set(meetings.filter(meeting => meeting.projectId).map(meeting => meeting.projectId)).size;
+  const daysToNextMeeting = nextMeeting
+    ? Math.max(0, Math.ceil((new Date(`${nextMeeting.date}T${nextMeeting.time}`) - now) / 86400000))
+    : null;
 
-  return <main className="pl-feature-page">
-    <div className="pl-feature-heading"><div><span>WORKSPACE</span><h1>Meetings</h1><p>Schedule project meetings and keep the details in one place.</p></div></div>
-    <div className="pl-meetings-layout">
-      <form className="pl-meeting-form" onSubmit={handleSubmit}>
-        <div className="pl-meeting-form-heading"><span className="pl-meetings-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M16 3v4M8 3v4M3 10h18" /></svg></span><div><h2>Schedule a meeting</h2><p>Add a meeting to your workspace calendar.</p></div></div>
-        {saved && <p className="pl-meeting-success" role="status">Meeting scheduled successfully.</p>}
-        {error && <p className="pl-section-state is-error">Projects could not be loaded. You can still schedule a general meeting.</p>}
+  return <main className="pl-feature-page pl-meetings-page">
+    <div className="pl-meetings-hero"><div><span className="pl-meetings-eyebrow">GOOD MORNING, {(user?.name?.split(/\s+/)[0] || "PROJECT LEAD").toUpperCase()}</span><h1>Project meetings</h1><p>Plan conversations, keep your team aligned, and stay ahead of upcoming milestones.</p></div><button className="pl-meetings-create" onClick={() => document.getElementById("schedule-meeting")?.scrollIntoView({ behavior: "smooth" })}>＋ Schedule meeting</button></div>
+
+    <section className="pl-meeting-stats" aria-label="Meeting summary">
+      <article className="is-featured"><small>Total meetings</small><strong>{String(meetings.length).padStart(2, "0")}</strong><span>Saved to your calendar</span><svg viewBox="0 0 100 24" aria-hidden="true"><path d="M2 19 25 12 44 12 62 6 78 10 98 3" /></svg></article>
+      <article><small>Upcoming</small><strong>{String(upcoming.length).padStart(2, "0")}</strong><span>Scheduled ahead</span><svg viewBox="0 0 100 24" aria-hidden="true"><path d="M2 18 24 12 43 12 63 7 78 11 98 4" /></svg></article>
+      <article><small>Past meetings</small><strong>{String(past.length).padStart(2, "0")}</strong><span>Completed sessions</span><svg viewBox="0 0 100 24" aria-hidden="true"><path d="M2 19 25 12 44 12 62 6 78 10 98 3" /></svg></article>
+      <article><small>Projects covered</small><strong>{String(linkedProjectCount).padStart(2, "0")}</strong><span>Connected to meetings</span><svg viewBox="0 0 100 24" aria-hidden="true"><path d="M2 18 24 12 43 12 63 7 78 11 98 4" /></svg></article>
+    </section>
+
+    <section className="pl-meetings-showcase" id="upcoming-meetings" aria-label="Meeting calendar overview">
+      <article className="pl-meetings-portfolio">
+        <div className="pl-meetings-panel-heading"><div><span>YOUR CALENDAR</span><h2>Upcoming meetings</h2></div><b>{upcoming.length} upcoming</b></div>
+        {orderedUpcoming.length === 0 ? <div className="pl-meetings-list-empty"><span aria-hidden="true">▦</span><strong>No upcoming meetings</strong><p>Schedule a meeting to see it here.</p><button onClick={() => document.getElementById("schedule-meeting")?.scrollIntoView({ behavior: "smooth" })}>＋ Add a meeting</button></div> : <div className="pl-meeting-portfolio-list">{orderedUpcoming.map(meeting => {
+          const startsAt = new Date(`${meeting.date}T${meeting.time}`);
+          return <article className="pl-meeting-portfolio-row" key={meeting.id}>
+            <time className="pl-meeting-date-tile" dateTime={`${meeting.date}T${meeting.time}`}><strong>{startsAt.toLocaleDateString(undefined, { day: "2-digit" })}</strong><span>{startsAt.toLocaleDateString(undefined, { month: "short" })}</span></time>
+            <div className="pl-meeting-portfolio-info"><strong>{meeting.title}</strong><small>{meeting.projectName} · {startsAt.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</small>{meeting.location && <span>{/^https?:\/\//i.test(meeting.location) ? <a href={meeting.location} target="_blank" rel="noreferrer">Join meeting ↗</a> : meeting.location}</span>}</div>
+            <button type="button" className="pl-meeting-delete" onClick={() => removeMeeting(meeting.id)} aria-label={`Delete ${meeting.title}`}>Delete</button>
+          </article>;
+        })}</div>}
+        {past.length > 0 && <details className="pl-meetings-past"><summary>Past meetings ({past.length})</summary><div className="pl-meeting-portfolio-list">{past.map(meeting => <article className="pl-meeting-portfolio-row is-past" key={meeting.id}><time className="pl-meeting-date-tile"><strong>{new Date(`${meeting.date}T${meeting.time}`).toLocaleDateString(undefined, { day: "2-digit" })}</strong><span>{new Date(`${meeting.date}T${meeting.time}`).toLocaleDateString(undefined, { month: "short" })}</span></time><div className="pl-meeting-portfolio-info"><strong>{meeting.title}</strong><small>{meeting.projectName} · {new Date(`${meeting.date}T${meeting.time}`).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</small></div><button type="button" className="pl-meeting-delete" onClick={() => removeMeeting(meeting.id)}>Delete</button></article>)}</div></details>}
+      </article>
+
+      <article className="pl-meeting-next-panel">
+        <div className="pl-meeting-next-top"><span>NEXT MEETING</span>{nextMeeting && <time>{new Date(`${nextMeeting.date}T${nextMeeting.time}`).toLocaleDateString(undefined, { day: "2-digit", month: "short" })}</time>}</div>
+        {nextMeeting ? <><h2>{nextMeeting.title}</h2><p>{nextMeeting.projectName}{nextMeeting.location ? ` · ${nextMeeting.location}` : ""}</p><div className="pl-meeting-countdown"><strong>{String(daysToNextMeeting).padStart(2, "0")}</strong><span>days away</span></div><div className="pl-meeting-countdown-track"><span style={{ width: `${Math.max(12, 100 - Math.min(daysToNextMeeting, 30) / 30 * 100)}%` }} /></div><button onClick={() => document.getElementById("upcoming-meetings")?.scrollIntoView({ behavior: "smooth" })}>View calendar <span aria-hidden="true">→</span></button></> : <><h2>Your calendar is open</h2><p>Schedule your next project conversation and it will appear here.</p><div className="pl-meeting-countdown"><strong>—</strong><span>days away</span></div><div className="pl-meeting-countdown-track"><span style={{ width: "0%" }} /></div><button onClick={() => document.getElementById("schedule-meeting")?.scrollIntoView({ behavior: "smooth" })}>Schedule a meeting <span aria-hidden="true">→</span></button></>}
+      </article>
+    </section>
+
+    <form className="pl-meeting-form pl-meeting-form-wide" id="schedule-meeting" onSubmit={handleSubmit}>
+      <div className="pl-meeting-form-heading"><span className="pl-meetings-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M16 3v4M8 3v4M3 10h18" /></svg></span><div><h2>Schedule a meeting</h2><p>Add a meeting to your workspace calendar.</p></div></div>
+      {saved && <p className="pl-meeting-success" role="status">Meeting scheduled successfully.</p>}
+      {error && <p className="pl-section-state is-error">Projects could not be loaded. You can still schedule a general meeting.</p>}
+      <div className="pl-meeting-form-fields">
         <label>Meeting title<input required maxLength="100" placeholder="e.g. Project progress review" value={form.title} onChange={event => setForm({ ...form, title: event.target.value })} /></label>
         <label>Project<select value={form.projectId} onChange={event => setForm({ ...form, projectId: event.target.value })}><option value="">General meeting</option>{projects.map(project => <option key={project.project_id} value={project.project_id}>{project.project_name}</option>)}</select>{loading && <small>Loading your projects…</small>}</label>
         <div className="pl-meeting-form-row"><label>Date<input type="date" required min={new Date().toISOString().slice(0, 10)} value={form.date} onChange={event => setForm({ ...form, date: event.target.value })} /></label><label>Time<input type="time" required value={form.time} onChange={event => setForm({ ...form, time: event.target.value })} /></label></div>
         <label>Location or meeting link<input maxLength="240" placeholder="Room number or video call URL" value={form.location} onChange={event => setForm({ ...form, location: event.target.value })} /></label>
-        <label>Agenda / details<textarea rows="4" maxLength="1000" placeholder="Topics to discuss, notes, or preparation…" value={form.agenda} onChange={event => setForm({ ...form, agenda: event.target.value })} /></label>
+        <label className="pl-meeting-agenda-field">Agenda / details<textarea rows="4" maxLength="1000" placeholder="Topics to discuss, notes, or preparation…" value={form.agenda} onChange={event => setForm({ ...form, agenda: event.target.value })} /></label>
         <button className="pl-meeting-submit" type="submit">＋ Schedule meeting</button>
-      </form>
-      <section className="pl-meeting-list-section">
-        <div className="pl-meeting-list-heading"><div><span>YOUR CALENDAR</span><h2>Scheduled meetings</h2></div><b>{upcoming.length} upcoming</b></div>
-        {upcoming.length === 0 ? <div className="pl-meeting-list-empty"><h3>No upcoming meetings</h3><p>Schedule a meeting to see it here.</p></div> : <div className="pl-meeting-cards">{upcoming.map(meeting => <article className="pl-meeting-card" key={meeting.id}>
-          <div className="pl-meeting-card-top"><span className="pl-meeting-date">{new Date(`${meeting.date}T${meeting.time}`).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric" })}</span><button type="button" className="pl-meeting-delete" onClick={() => removeMeeting(meeting.id)} aria-label={`Delete ${meeting.title}`}>Delete</button></div>
-          <h3>{meeting.title}</h3><p className="pl-meeting-project">{meeting.projectName} · {new Date(`${meeting.date}T${meeting.time}`).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</p>
-          {meeting.location && <p className="pl-meeting-detail"><strong>Location:</strong> {/^https?:\/\//i.test(meeting.location) ? <a href={meeting.location} target="_blank" rel="noreferrer">Join meeting ↗</a> : meeting.location}</p>}
-          {meeting.agenda && <p className="pl-meeting-agenda">{meeting.agenda}</p>}
-        </article>)}</div>}
-        {past.length > 0 && <details className="pl-meetings-past"><summary>Past meetings ({past.length})</summary><div className="pl-meeting-cards">{past.map(meeting => <article className="pl-meeting-card is-past" key={meeting.id}><span className="pl-meeting-date">{new Date(`${meeting.date}T${meeting.time}`).toLocaleString()}</span><h3>{meeting.title}</h3><p className="pl-meeting-project">{meeting.projectName}</p>{meeting.agenda && <p className="pl-meeting-agenda">{meeting.agenda}</p>}<button type="button" className="pl-meeting-delete" onClick={() => removeMeeting(meeting.id)}>Delete</button></article>)}</div></details>}
-      </section>
-    </div>
+      </div>
+    </form>
   </main>;
 }

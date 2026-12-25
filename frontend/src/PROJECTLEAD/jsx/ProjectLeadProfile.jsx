@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import "../css/ProjectLeadProfile.css";
-const API_URL = "http://localhost:5000";
+import { API_URL } from "../../api.js";
 export default function ProjectLeadProfile() {
   const navigate = useNavigate();
   const [profile, setProfile] = useState({
@@ -21,7 +21,7 @@ export default function ProjectLeadProfile() {
   useEffect(() => {
     const storedUser = localStorage.getItem("user");
     if (!storedUser) {
-      navigate("/login");
+      navigate("/login", { replace: true });
       return;
     }
     try {
@@ -45,7 +45,7 @@ export default function ProjectLeadProfile() {
     try {
       const token = localStorage.getItem("token") || sessionStorage.getItem("token");
       if (!token) {
-        navigate("/login");
+        navigate("/login", { replace: true });
         return;
       }
       const response = await fetch(`${API_URL}/api/project-lead/profile`, {
@@ -127,6 +127,9 @@ export default function ProjectLeadProfile() {
     localStorage.removeItem("user");
     navigate("/login");
   }
+  const profileFields = [profile.name, profile.email, profile.phone, profile.department, profile.designation, profile.employee_id || profile.usn];
+  const completedProfileFields = profileFields.filter(value => String(value || "").trim()).length;
+  const profileCompletion = Math.round(completedProfileFields / profileFields.length * 100);
   if (loading) {
     return <main className="pl-profile-page">
         <p className="pl-profile-message">
@@ -140,13 +143,11 @@ export default function ProjectLeadProfile() {
       <section className="pl-profile-banner">
 
         <div>
-          <h1>My Profile 👤</h1>
+          <span className="pl-profile-eyebrow">GOOD MORNING, {(profile.name?.split(/\s+/)[0] || "PROJECT LEAD").toUpperCase()}</span>
+          <h1>Project Lead profile</h1>
           <p>
-            View and manage your personal and professional
-            information.
+            Keep your account information current and ready to share with your team.
           </p>
-
-          <div className="pl-profile-accent"></div>
         </div>
 
       </section>
@@ -162,6 +163,7 @@ export default function ProjectLeadProfile() {
             {error}
           </div>}
 
+        <div className="pl-profile-layout">
         {/* PROFILE CARD */}
         <div className="pl-profile-card">
 
@@ -223,34 +225,6 @@ export default function ProjectLeadProfile() {
 
           </section>
 
-          <div className="pl-profile-divider"></div>
-
-          {/* PROFESSIONAL INFORMATION */}
-          <section className="pl-profile-section">
-
-            <h3>Professional Information</h3>
-
-            <div className="pl-profile-grid">
-
-              <div className="pl-profile-field">
-                <label>Designation</label>
-                <input type="text" value="Project Lead" disabled />
-              </div>
-
-              <div className="pl-profile-field">
-                <label>Department</label>
-                <input type="text" name="department" value={profile.department} onChange={handleChange} disabled={!editMode} placeholder="Enter department" />
-              </div>
-
-              <div className="pl-profile-field">
-                <label>Employee ID</label>
-                <input type="text" value={profile.employee_id} disabled placeholder="Not available" />
-              </div>
-
-            </div>
-
-          </section>
-
           {/* EDIT ACTIONS */}
           {editMode && <div className="pl-profile-actions">
 
@@ -264,6 +238,19 @@ export default function ProjectLeadProfile() {
 
             </div>}
 
+        </div>
+
+        <aside className="pl-profile-summary-card">
+          <span className="pl-profile-summary-eyebrow">ACCOUNT SUMMARY</span>
+          <div className="pl-profile-summary-avatar">{profile.name?.charAt(0).toUpperCase() || "P"}</div>
+          <h2>{profile.name || "Project Lead"}</h2>
+          <p>{profile.designation || "Project Lead"}</p>
+          <span className="pl-profile-summary-role">PROJECT LEAD</span>
+          <div className="pl-profile-summary-divider" />
+          <div className="pl-profile-summary-row"><span>Employee ID</span><strong>{profile.employee_id || profile.usn || "Not set"}</strong></div>
+          <div className="pl-profile-summary-row"><span>Department</span><strong>{profile.department || "Not set"}</strong></div>
+          <div className="pl-profile-completion"><div><span>Profile completion</span><strong>{profileCompletion}%</strong></div><div className="pl-profile-completion-track"><span style={{ width: `${profileCompletion}%` }} /></div></div>
+        </aside>
         </div>
 
       </section>

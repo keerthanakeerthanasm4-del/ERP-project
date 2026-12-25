@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { API_URL } from "../../api.js";
 
 function HODProjects() {
   const [projects, setProjects] = useState([]);
@@ -8,7 +9,6 @@ function HODProjects() {
   const [leads, setLeads] = useState([]);
   const [selectedLeads, setSelectedLeads] = useState({});
   const [selectedProject, setSelectedProject] = useState(null);
-  const API_URL = "http://localhost:5000";
 
   useEffect(() => {
     fetchProjects();
@@ -160,44 +160,6 @@ const handleAssignLead = async (projectId, leadId) => {
 >
   View Details
 </button>
-    <hr />
-
-    <h4>Manage Project Lead</h4>
-
-    <select
-      value={
-        selectedLeads[project.project_id] ??
-        project.projectLead?.user_id ??
-        ""
-      }
-      onChange={(e) =>
-        setSelectedLeads({
-          ...selectedLeads,
-          [project.project_id]: e.target.value,
-        })
-      }
-    >
-      <option value="">Remove / No Project Lead</option>
-
-      {leads.map((lead) => (
-        <option key={lead.id} value={lead.id}>
-          {lead.name} - {lead.department}
-        </option>
-      ))}
-    </select>
-
-    <button
-      onClick={() =>
-        handleAssignLead(
-          project.project_id,
-          selectedLeads[project.project_id] ??
-          project.projectLead?.user_id ??
-          ""
-        )
-      }
-    >
-      Update Project Lead
-    </button>
 
   </div>
 ))}

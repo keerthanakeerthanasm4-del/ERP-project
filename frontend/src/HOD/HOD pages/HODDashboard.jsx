@@ -1,8 +1,14 @@
+
+import { useCallback, useState, useEffect } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import projectLogo from "../../assets/project-logo.png";
+import { API_URL } from "../../api.js";
+
 import HODProjects from "./HODProjects";
 import CreateProjectLead from "./CreateProjectLead.jsx";
 import HODProfile from "./HODProfile.jsx";
-import { useState, useEffect } from "react";
+import HODMeetings from "./HODMeetings.jsx";
+
 import {
   LayoutDashboard,
   UserRound,
@@ -18,196 +24,1039 @@ import {
   ShieldCheck,
   Cpu,
   Bot,
-  ChevronRight,
+  X
 } from "lucide-react";
 
 import "../HOD styles/HODDashboard.css";
+
+
+// =====================================
+// AUTH HEADERS
+// =====================================
+
+const getHodAuthHeaders = () => {
+  const token =
+    localStorage.getItem("token") ||
+    sessionStorage.getItem("token");
+
+  return token
+    ? { Authorization: `Bearer ${token}` }
+    : {};
+};
+
+// =====================================
+// LOGIN REDIRECT
+// =====================================
+
+const redirectToLogin = () => {
+  localStorage.removeItem("token");
+  localStorage.removeItem("user");
+  sessionStorage.removeItem("token");
+  sessionStorage.removeItem("user");
+
+  window.location.replace("/login");
+};
+
+// =====================================
+// COMMON HELPERS
+// =====================================
+
+const normalize = (value) => {
+  const normalizedValue =
+    value && typeof value === "object"
+      ? value.project_name ||
+        value.projectName ||
+        value.name ||
+        value.project_id ||
+        value.id
+      : value;
+
+  return String(normalizedValue || "")
+    .trim()
+    .toLowerCase();
+};
+
+const getMeetingId = (meeting) =>
+  meeting.meeting_id ||
+  meeting.meetingId ||
+  meeting.id;
+
+const getProjectLeadApproval = (meeting) =>
+  meeting.project_lead_approval_status ||
+  meeting.projectLeadApprovalStatus ||
+  meeting.project_lead_status ||
+  meeting.projectLeadStatus ||
+  meeting.project_lead_approval ||
+  meeting.projectLeadApproval ||
+  "";
+
+const hasProjectLeadApproved = (meeting) => {
+  const leadStatus = normalize(getProjectLeadApproval(meeting)).replace(/[\s-]+/g, "_");
+  if (leadStatus) return ["approved", "accepted", "project_lead_approved"].includes(leadStatus);
+  const status = normalize(meeting.status).replace(/[\s-]+/g, "_");
+  return ["approved", "fixed", "confirmed", "pending_hod", "awaiting_hod", "project_lead_approved", "approved_by_project_lead"].includes(status);
+};
+
+const isAwaitingHodDecision = (meeting) => {
+  const status = normalize(meeting.status).replace(/[\s-]+/g, "_");
+  if (!hasProjectLeadApproved(meeting)) return false;
+  const hodStatus = normalize(
+    meeting.hod_approval_status || meeting.hodApprovalStatus || meeting.hod_status
+  ).replace(/[\s-]+/g, "_");
+
+  if (hodStatus) return ["pending", "pending_hod", "awaiting_hod"].includes(hodStatus);
+  return ["pending", "pending_hod", "awaiting_hod", "project_lead_approved", "approved_by_project_lead"].includes(status);
+};
+
+const getHodStatusLabel = (meeting) => {
+  const status = normalize(meeting.status);
+  if (!hasProjectLeadApproved(meeting)) return "Awaiting Project Lead";
+  if (isAwaitingHodDecision(meeting)) return "Pending";
+  if (["approved", "fixed", "confirmed"].includes(status)) return "Fixed";
+  if (status === "rejected") return "Rejected";
+  return meeting.status || "Pending";
+};
+
+const getMeetingStartTime = (meeting) =>
+  meeting.startTime ||
+  meeting.start_time ||
+  meeting.meeting_start_time ||
+  meeting.from_time ||
+  "";
+
+const getMeetingEndTime = (meeting) =>
+  meeting.endTime ||
+  meeting.end_time ||
+  meeting.meeting_end_time ||
+  meeting.to_time ||
+  "";
+
+const getMeetingRawDate = (meeting) =>
+  meeting.date ||
+  meeting.meetingDate ||
+  meeting.meeting_date ||
+  meeting.scheduledDate ||
+  meeting.scheduled_date ||
+  meeting.meeting_datetime ||
+  "";
+
+// =====================================
+// DASHBOARD
+// =====================================
 
 function HODDashboard() {
   const [activePage, setActivePage] = useState("Dashboard");
   const [sidebarOpen, setSidebarOpen] = useState(true);
 
-  const [meetings, setMeetings] = useState([
-    {
-      id: 1,
-      project: "QRaksha",
-      time: "Nov 16, 2026 • 11:00 AM",
-      status: "Pending",
-    },
-    {
-      id: 2,
-      project: "ERP",
-      time: "Nov 17, 2026 • 2:00 PM",
-      status: "Pending",
-    },
-    {
-      id: 3,
-      project: "AI Assistant",
-      time: "Nov 18, 2026 • 10:30 AM",
-      status: "Pending",
-    },
-  ]);
+  const [openCreateMeeting, setOpenCreateMeeting] = useState(false);
+  const [meetingInitialSection, setMeetingInitialSection] =
+    useState("today");
 
+  const [profileImage, setProfileImage] = useState(
+    localStorage.getItem("hodProfileImage") || null
+  );
+
+  const [meetings, setMeetings] = useState([]);
   const [projects, setProjects] = useState([]);
 
-useEffect(() => {
-  fetchHODProjects();
-}, []);
+  const [selectedMeeting, setSelectedMeeting] = useState(null);
+  const [selectedProject, setSelectedProject] = useState(null);
 
-const fetchHODProjects = async () => {
-  try {
-    const token =
-      localStorage.getItem("token") ||
-      sessionStorage.getItem("token");
+  const [projectsLoading, setProjectsLoading] = useState(true);
 
-    const response = await fetch(
-      "http://localhost:5000/api/hod/projects",
-      {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      }
-    );
+  // =====================================
+  // DATE HELPERS
+  // =====================================
 
-    const data = await response.json();
+  const getLocalDate = () => {
+    const date = new Date();
 
-    if (!response.ok) {
-      throw new Error(data.message || "Failed to fetch projects");
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+
+    return `${year}-${month}-${day}`;
+  };
+
+  const getMeetingDate = (meeting) => {
+    const rawDate = getMeetingRawDate(meeting);
+
+    if (!rawDate) return "";
+
+    const value = String(rawDate).trim();
+
+    // ISO date: YYYY-MM-DD
+    const isoMatch = value.match(/^(\d{4})-(\d{2})-(\d{2})/);
+
+    if (isoMatch) {
+      return `${isoMatch[1]}-${isoMatch[2]}-${isoMatch[3]}`;
     }
 
-    const formattedProjects = (data.projects || []).map((project) => ({
-  name: project.project_name,
-  status: project.status,
-  phases: project.phases || [],
-  icon: project.project_name.toLowerCase().includes("qr")
-    ? <ShieldCheck />
-    : project.project_name.toLowerCase().includes("erp")
-    ? <Cpu />
-    : <Bot />,
-}));
+    // DD/MM/YYYY or DD-MM-YYYY
+    const otherMatch = value.match(
+      /^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/
+    );
 
-setProjects(formattedProjects);
-  } catch (error) {
-    console.error("HOD Projects Error:", error);
-  }
-};
-  const timeSlots = [
-    { time: "9:00 - 10:00 AM", booked: false },
-    { time: "10:00 - 11:00 AM", booked: true },
-    { time: "11:00 - 12:00 PM", booked: false },
-    { time: "12:00 - 1:00 PM", booked: false },
-    { time: "2:00 - 3:00 PM", booked: false },
-    { time: "3:00 - 4:00 PM", booked: false },
-    { time: "4:00 - 5:00 PM", booked: false },
-  ];
+    if (otherMatch) {
+      const day = String(otherMatch[1]).padStart(2, "0");
+      const month = String(otherMatch[2]).padStart(2, "0");
+      const year = otherMatch[3];
+
+      return `${year}-${month}-${day}`;
+    }
+
+    // Fallback for valid date strings
+    const parsedDate = new Date(value);
+
+    if (!Number.isNaN(parsedDate.getTime())) {
+      const year = parsedDate.getFullYear();
+      const month = String(parsedDate.getMonth() + 1).padStart(2, "0");
+      const day = String(parsedDate.getDate()).padStart(2, "0");
+
+      return `${year}-${month}-${day}`;
+    }
+
+    return "";
+  };
+
+  // =====================================
+  // TIME HELPERS
+  // =====================================
+
+  const getTimeMinutes = (time) => {
+    if (!time) return null;
+
+    const value = String(time).trim();
+
+    const match = value.match(
+      /^(\d{1,2}):(\d{2})(?::\d{2})?\s*(AM|PM)?$/i
+    );
+
+    if (!match) return null;
+
+    let hours = Number(match[1]);
+    const minutes = Number(match[2]);
+    const period = match[3]?.toUpperCase();
+
+    if (minutes > 59) return null;
+
+    if (period) {
+      if (hours < 1 || hours > 12) return null;
+
+      if (period === "PM" && hours < 12) {
+        hours += 12;
+      } else if (period === "AM" && hours === 12) {
+        hours = 0;
+      }
+    } else if (hours > 23) {
+      return null;
+    }
+
+    return hours * 60 + minutes;
+  };
+
+  const formatMinutes = (minutes) => {
+    const hours = Math.floor(minutes / 60);
+    const mins = minutes % 60;
+
+    const period = hours >= 12 ? "PM" : "AM";
+    const displayHour = hours % 12 || 12;
+
+    return `${displayHour}:${String(mins).padStart(2, "0")} ${period}`;
+  };
+
+  const formatTime = (time) => {
+    if (!time) return "";
+
+    const minutes = getTimeMinutes(time);
+
+    if (minutes === null) return String(time);
+
+    return formatMinutes(minutes);
+  };
+
+  // =====================================
+  // GET TEAM / PROJECT NAME
+  // =====================================
+
+  const getTeamName = (meeting) => {
+    if (!meeting) return "Team";
+
+    const relatedProject =
+      meeting.project ||
+      meeting.projectName ||
+      meeting.project_name ||
+      meeting.project_id ||
+      meeting.projectId;
+
+    const project =
+      relatedProject && typeof relatedProject === "object"
+        ? relatedProject.project_name ||
+          relatedProject.projectName ||
+          relatedProject.name ||
+          relatedProject.project_id
+        : relatedProject;
+
+    return (
+      meeting.team ||
+      meeting.team_name ||
+      meeting.projectName ||
+      meeting.project_name ||
+      project ||
+      "Team"
+    );
+  };
+
+  // =====================================
+  // GET TODAY'S MEETING TIME SLOTS
+  // =====================================
+
+  const getTodayTimeBlocks = () => {
+    const today = getLocalDate();
+
+    const DAY_START = 9 * 60;
+    const DAY_END = 17 * 60;
+
+    const todayMeetings = meetings
+      .filter((meeting) => {
+        if (getMeetingDate(meeting) !== today) {
+          return false;
+        }
+
+        if (normalize(meeting.status) === "rejected") {
+          return false;
+        }
+
+        return true;
+      })
+      .map((meeting) => {
+        const start = getTimeMinutes(getMeetingStartTime(meeting));
+        const end = getTimeMinutes(getMeetingEndTime(meeting));
+
+        if (
+          start === null ||
+          end === null ||
+          end <= start ||
+          start >= DAY_END ||
+          end <= DAY_START
+        ) {
+          return null;
+        }
+
+        return {
+          start: Math.max(start, DAY_START),
+          end: Math.min(end, DAY_END),
+          title: meeting.title || "Scheduled Meeting"
+        };
+      })
+      .filter(Boolean)
+      .sort((a, b) => a.start - b.start);
+
+    const blocks = [];
+    let currentTime = DAY_START;
+
+    todayMeetings.forEach((meeting) => {
+      if (meeting.start > currentTime) {
+        blocks.push({
+          type: "available",
+          start: currentTime,
+          end: meeting.start
+        });
+      }
+
+      if (meeting.end > currentTime) {
+        blocks.push({
+          type: "booked",
+          start: Math.max(meeting.start, currentTime),
+          end: meeting.end,
+          title: meeting.title
+        });
+
+        currentTime = meeting.end;
+      }
+    });
+
+    if (currentTime < DAY_END) {
+      blocks.push({
+        type: "available",
+        start: currentTime,
+        end: DAY_END
+      });
+    }
+
+    return blocks;
+  };
+
+  const timeBlocks = getTodayTimeBlocks();
+
+  // =====================================
+  // FETCH PROJECTS
+  // =====================================
+
+  const fetchHODProjects = useCallback(async () => {
+    try {
+      const response = await fetch(
+        `${API_URL}/api/hod/projects`,
+        {
+          headers: getHodAuthHeaders()
+        }
+      );
+
+      const data = await response.json();
+
+      if (response.status === 401 || response.status === 403) {
+        redirectToLogin();
+        return;
+      }
+
+      if (!response.ok) {
+        throw new Error(data.message || "Failed to fetch projects");
+      }
+
+      const projectList = Array.isArray(data)
+        ? data
+        : data.projects || [];
+
+      const formattedProjects = projectList.map((project) => {
+        const name =
+          project.project_name ||
+          project.projectName ||
+          project.name ||
+          "Unnamed Project";
+
+        let icon = <Bot />;
+
+        if (name.toLowerCase().includes("qr")) {
+          icon = <ShieldCheck />;
+        } else if (name.toLowerCase().includes("erp")) {
+          icon = <Cpu />;
+        }
+
+        const status = project.status || "Not available";
+        const projectPhases = project.phases || [];
+
+        const phases =
+          projectPhases.length > 0
+            ? projectPhases
+            : Array.from({ length: 5 }, (_, index) => ({
+                phase_id: `placeholder-${project.project_id}-${index + 1}`,
+                phase_name: `Phase ${index + 1}`,
+                is_completed: status.toLowerCase() === "completed",
+                is_current:
+                  status.toLowerCase() === "active" && index === 0,
+                is_placeholder: true
+              }));
+
+        return {
+          ...project,
+          name,
+          status,
+          phases,
+          icon
+        };
+      });
+
+      setProjects(formattedProjects);
+    } catch (error) {
+      console.error("HOD Projects Error:", error);
+    } finally {
+      setProjectsLoading(false);
+    }
+  }, []);
+
+  // =====================================
+  // FETCH MEETINGS
+  // =====================================
+
+  const fetchHODMeetings = useCallback(async () => {
+    try {
+      const response = await fetch(
+        "http://localhost:5000/api/hod/meetings",
+        {
+          headers: getHodAuthHeaders()
+        }
+      );
+
+      const data = await response.json();
+
+      if (response.status === 401 || response.status === 403) {
+        redirectToLogin();
+        return;
+      }
+
+      if (!response.ok) {
+        throw new Error(data.message || "Failed to fetch meetings");
+      }
+
+      // Supports both array responses and { meetings: [...] }
+      const meetingList = Array.isArray(data)
+        ? data
+        : Array.isArray(data.meetings)
+          ? data.meetings
+          : Array.isArray(data.data)
+            ? data.data
+            : [];
+
+      console.log("HOD meetings received:", meetingList);
+
+      setMeetings(meetingList);
+    } catch (error) {
+      console.error("HOD meetings error:", error);
+    }
+  }, []);
+
+  // =====================================
+  // REFRESH DASHBOARD DATA
+  // =====================================
+
+  useEffect(() => {
+    const refreshDashboardData = () => {
+      fetchHODProjects();
+      fetchHODMeetings();
+    };
+
+    const refreshMeetings = () => {
+      fetchHODMeetings();
+    };
+
+    refreshDashboardData();
+
+    const interval = window.setInterval(
+      refreshDashboardData,
+      15000
+    );
+
+    window.addEventListener("focus", refreshDashboardData);
+    window.addEventListener("hodMeetingsUpdated", refreshMeetings);
+
+    return () => {
+      window.clearInterval(interval);
+
+      window.removeEventListener("focus", refreshDashboardData);
+      window.removeEventListener("hodMeetingsUpdated", refreshMeetings);
+    };
+  }, [fetchHODMeetings, fetchHODProjects]);
+
+  // =====================================
+  // SYNCHRONIZE PROFILE IMAGE
+  // =====================================
+
+  useEffect(() => {
+    const syncProfileImage = () => {
+      setProfileImage(
+        localStorage.getItem("hodProfileImage") || null
+      );
+    };
+
+    window.addEventListener("profileImageUpdated", syncProfileImage);
+
+    return () => {
+      window.removeEventListener(
+        "profileImageUpdated",
+        syncProfileImage
+      );
+    };
+  }, []);
+
+  // =====================================
+  // APPROVE OR REJECT MEETING
+  // =====================================
+
+  const updateMeetingStatus = async (meetingId, newStatus) => {
+    if (!meetingId) {
+      window.alert("Meeting ID is missing.");
+      return;
+    }
+
+    try {
+      const response = await fetch(
+        `http://localhost:5000/api/hod/meetings/${meetingId}/status`,
+        {
+          method: "PATCH",
+          headers: {
+            ...getHodAuthHeaders(),
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            status: newStatus
+          })
+        }
+      );
+
+      const data = await response.json();
+
+      if (response.status === 401 || response.status === 403) {
+        redirectToLogin();
+        return;
+      }
+
+      if (!response.ok) {
+        throw new Error(
+          data.message || "Unable to update meeting status."
+        );
+      }
+
+      await fetchHODMeetings();
+    } catch (error) {
+      console.error("Update meeting status:", error);
+
+      window.alert(
+        error.message || "Unable to update meeting status."
+      );
+    }
+  };
+
+  // =====================================
+  // SIDEBAR NAVIGATION
+  // =====================================
 
   const navigation = [
     { name: "Dashboard", icon: <LayoutDashboard /> },
     { name: "Profile", icon: <UserRound /> },
     { name: "Meetings", icon: <CalendarDays /> },
     { name: "Projects", icon: <Folder /> },
-    { name: "Create Project Lead", icon: <UserPlus /> },
+    { name: "Create Project Lead", icon: <UserPlus /> }
   ];
 
-  const handleMeetingAction = (id, status) => {
-    setMeetings((previous) =>
-      previous.map((meeting) =>
-        meeting.id === id ? { ...meeting, status } : meeting
-      )
+  const openMeetingsPage = (
+    createForm = false,
+    section = "today"
+  ) => {
+    setOpenCreateMeeting(createForm);
+    setMeetingInitialSection(section);
+    setActivePage("Meetings");
+  };
+
+  // =====================================
+  // GET MEETINGS FOR SELECTED PROJECT
+  // =====================================
+
+  const getProjectMeetings = (project) => {
+    if (!project) return [];
+
+    const projectNames = [
+      project.name,
+      project.project_name,
+      project.project_id,
+      project.project_code
+    ]
+      .map(normalize)
+      .filter(Boolean);
+
+    return meetings.filter((meeting) => {
+      const meetingNames = [
+        meeting.project,
+        meeting.projectName,
+        meeting.project_name,
+        meeting.project_id,
+        meeting.projectId
+      ]
+        .map(normalize)
+        .filter(Boolean);
+
+      return meetingNames.some((meetingName) =>
+        projectNames.includes(meetingName)
+      );
+    });
+  };
+
+  // =====================================
+  // GET UPCOMING MEETINGS
+  // =====================================
+
+  const getUpcomingMeetings = () => {
+    const today = getLocalDate();
+    const now = new Date();
+
+    const currentMinutes =
+      now.getHours() * 60 + now.getMinutes();
+
+    return meetings
+      .map((meeting) => ({
+        ...meeting,
+        normalizedDate: getMeetingDate(meeting)
+      }))
+      .filter((meeting) => {
+        if (!meeting.normalizedDate) return false;
+
+        if (!hasProjectLeadApproved(meeting)) return false;
+
+        if (normalize(meeting.status) === "rejected") {
+          return false;
+        }
+
+        // All future-date meetings
+        if (meeting.normalizedDate > today) {
+          return true;
+        }
+
+        // Today's meeting remains upcoming until its end time
+        if (meeting.normalizedDate === today) {
+          const end = getTimeMinutes(
+            getMeetingEndTime(meeting)
+          );
+
+          return end !== null && end > currentMinutes;
+        }
+
+        // Hide meetings from previous dates
+        return false;
+      })
+      .sort((a, b) => {
+        if (a.normalizedDate !== b.normalizedDate) {
+          return a.normalizedDate.localeCompare(b.normalizedDate);
+        }
+
+        const firstTime =
+          getTimeMinutes(getMeetingStartTime(a)) ?? 0;
+
+        const secondTime =
+          getTimeMinutes(getMeetingStartTime(b)) ?? 0;
+
+        return firstTime - secondTime;
+      });
+  };
+
+  const upcomingMeetings = getUpcomingMeetings();
+
+  // Banner shows the next meeting that has not started yet.
+  const currentDate = getLocalDate();
+  const bannerNow = new Date();
+  const bannerCurrentMinutes = bannerNow.getHours() * 60 + bannerNow.getMinutes();
+  const nextMeeting = upcomingMeetings.find((meeting) => {
+    if (meeting.normalizedDate > currentDate) return true;
+    if (meeting.normalizedDate !== currentDate) return false;
+    const start = getTimeMinutes(getMeetingStartTime(meeting));
+    return start !== null && start > bannerCurrentMinutes;
+  }) || null;
+
+  // =====================================
+  // FORMAT MEETING DATE
+  // =====================================
+
+  const formatMeetingDate = (meeting) => {
+    const dateKey = getMeetingDate(meeting);
+
+    if (!dateKey) return "Date not available";
+
+    const [year, month, day] = dateKey.split("-");
+
+    return new Date(
+      `${year}-${month}-${day}T00:00:00`
+    ).toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric"
+    });
+  };
+
+  // =====================================
+  // MEETING DETAILS POPUP
+  // =====================================
+
+  const renderMeetingDetails = (meeting) => {
+    if (!meeting) return null;
+
+    return (
+      <div
+        className="meeting-detail-overlay"
+        onClick={() => setSelectedMeeting(null)}
+      >
+        <div
+          className="meeting-detail-modal"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div className="meeting-detail-heading">
+            <div>
+              <h2>Meeting Details</h2>
+              <p>Complete meeting information</p>
+            </div>
+
+            <button
+              onClick={() => setSelectedMeeting(null)}
+              className="detail-close"
+            >
+              <X />
+            </button>
+          </div>
+
+          <div className="meeting-detail-body">
+            <p>
+              <strong>Team / Project:</strong>{" "}
+              {getTeamName(meeting)}
+            </p>
+
+            <p>
+              <strong>Meeting Title:</strong>{" "}
+              {meeting.title || "Not available"}
+            </p>
+
+            <p>
+              <strong>Date:</strong>{" "}
+              {formatMeetingDate(meeting)}
+            </p>
+
+            <p>
+              <strong>Start Time:</strong>{" "}
+              {formatTime(getMeetingStartTime(meeting)) || "Not available"}
+            </p>
+
+            <p>
+              <strong>End Time:</strong>{" "}
+              {formatTime(getMeetingEndTime(meeting)) || "Not available"}
+            </p>
+
+            <p>
+              <strong>Venue:</strong>{" "}
+              {meeting.venue || meeting.location || "Not available"}
+            </p>
+
+            <p>
+              <strong>Status:</strong>{" "}
+              {meeting.status || "Pending"}
+            </p>
+          </div>
+        </div>
+      </div>
     );
   };
 
+  // =====================================
+  // PROJECT DETAILS POPUP
+  // =====================================
+
+  const renderProjectDetails = (project) => {
+    const projectMeetings = getProjectMeetings(project);
+
+    return (
+      <div
+        className="meeting-detail-overlay"
+        onClick={() => setSelectedProject(null)}
+      >
+        <div
+          className="meeting-detail-modal"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div className="meeting-detail-heading">
+            <div>
+              <h2>{project.name}</h2>
+              <p>Meeting Details</p>
+            </div>
+
+            <button
+              onClick={() => setSelectedProject(null)}
+              className="detail-close"
+            >
+              <X />
+            </button>
+          </div>
+
+          <div className="meeting-detail-body">
+            {projectMeetings.length === 0 ? (
+              <p>No meetings scheduled for this project.</p>
+            ) : (
+              projectMeetings.map((meeting, index) => (
+                <div
+                  className="project-meeting-detail"
+                  key={getMeetingId(meeting) || index}
+                >
+                  <h3>{meeting.title || "Untitled Meeting"}</h3>
+
+                  <p>
+                    <strong>Team / Project:</strong>{" "}
+                    {getTeamName(meeting)}
+                  </p>
+
+                  <p>
+                    <strong>Date:</strong>{" "}
+                    {formatMeetingDate(meeting)}
+                  </p>
+
+                  <p>
+                    <strong>Start Time:</strong>{" "}
+                    {formatTime(getMeetingStartTime(meeting))}
+                  </p>
+
+                  <p>
+                    <strong>End Time:</strong>{" "}
+                    {formatTime(getMeetingEndTime(meeting))}
+                  </p>
+
+                  <p>
+                    <strong>Venue:</strong>{" "}
+                    {meeting.venue || meeting.location || "Not available"}
+                  </p>
+
+                  <p>
+                    <strong>Status:</strong>{" "}
+                    {meeting.status || "Pending"}
+                  </p>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  // =====================================
+  // PAGE RENDERING
+  // =====================================
+
   const renderPage = () => {
     if (activePage === "Create Project Lead") {
-  return <CreateProjectLead />;
+      return <CreateProjectLead />;
     }
+
     if (activePage === "Profile") {
-  return <HODProfile />;
-   }
-   if (activePage === "Projects") {
-  return <HODProjects />;
-}
+      return <HODProfile />;
+    }
+
+    if (activePage === "Projects") {
+      return <HODProjects />;
+    }
+
+    if (activePage === "Meetings") {
+      return (
+        <HODMeetings
+          key={`${openCreateMeeting ? "create-meeting" : "meetings-list"}-${meetingInitialSection}`}
+          initialShowForm={openCreateMeeting}
+          initialSection={meetingInitialSection}
+        />
+      );
+    }
+
     if (activePage === "Dashboard") {
       return (
         <>
+          {/* HEADER */}
+
           <header className="hod-header">
             <div>
               <h1>WELCOME TO PROGRIS PROJECT PORTAL</h1>
-              <p>Manage your department's projects and meetings efficiently</p>
+              <p>
+                Manage your department's projects and meetings efficiently
+              </p>
             </div>
 
             <div className="hod-header-actions">
-             <button
-  className="notification-button"
-  aria-label="Notifications"
-  onClick={() => setActivePage("Notifications")}
->
-  <Bell />
-  <span className="notification-count">3</span>
-</button>
+              <button
+                className="notification-button"
+                onClick={() => setActivePage("Notifications")}
+              >
+                <Bell />
+                <span className="notification-count">3</span>
+              </button>
 
               <button
-  className="hod-avatar"
-  onClick={() => setActivePage("Profile")}
-  title="View Profile"
->
-  HOD
-</button>
+                className="hod-avatar"
+                onClick={() => setActivePage("Profile")}
+                title="View Profile"
+              >
+                {profileImage ? (
+                  <img src={profileImage} alt="HOD Profile" />
+                ) : (
+                  "HOD"
+                )}
+              </button>
             </div>
           </header>
 
-          <section className="next-meeting-banner">
-  <div className="banner-icon">
-    <Bell />
-  </div>
+          {/* NEXT MEETING BANNER */}
 
-  <div className="banner-divider"></div>
+          <section
+            className="next-meeting-banner"
+            onClick={() => {
+              if (nextMeeting) {
+                setSelectedMeeting(nextMeeting);
+              } else {
+                openMeetingsPage(false);
+              }
+            }}
+            style={{ cursor: "pointer" }}
+          >
+            <div className="banner-icon">
+              <Bell />
+            </div>
 
-  <div className="banner-content">
-    <h3>Next Meeting</h3>
+            <div className="banner-divider"></div>
 
-    <div className="banner-meeting-row">
-      <h2>ERP meeting at 11:00 AM today</h2>
-      <span className="banner-date">Nov 16, 2026</span>
-    </div>
-  </div>
+            <div className="banner-content">
+              <h3>Next Meeting</h3>
 
-  <button
-    className="banner-button"
-    onClick={() => setActivePage("Meetings")}
-  >
-    View Details <ArrowRight size={20} />
-  </button>
-</section>
+              <div className="banner-meeting-row">
+                <h2>
+                  {nextMeeting
+                    ? `${getTeamName(nextMeeting)} - ${
+                        nextMeeting.title || "Meeting"
+                      }`
+                    : "No meetings scheduled"}
+                </h2>
+
+                {nextMeeting && (
+                  <span className="banner-date">
+                    {formatMeetingDate(nextMeeting)} •{" "}
+                    {formatTime(getMeetingStartTime(nextMeeting))}
+                  </span>
+                )}
+              </div>
+
+            </div>
+
+            <button
+              className="banner-button"
+              onClick={(e) => {
+                e.stopPropagation();
+
+                if (nextMeeting) {
+                  setSelectedMeeting(nextMeeting);
+                } else {
+                  openMeetingsPage(false);
+                }
+              }}
+            >
+              View Details <ArrowRight size={20} />
+            </button>
+          </section>
+
+          {/* QUICK ACTIONS */}
+
           <section className="quick-actions">
             <button
               className="quick-action-card"
-              onClick={() => setActivePage("Meetings")}
+              onClick={() => openMeetingsPage(false)}
             >
               <div className="quick-icon blue-icon">
                 <CalendarDays />
               </div>
+
               <div>
                 <h3>Today's Meetings</h3>
                 <p>View your scheduled meetings</p>
               </div>
+
               <ArrowRight className="quick-arrow" />
             </button>
 
             <button
               className="quick-action-card"
-              onClick={() => setActivePage("Meetings")}
+              onClick={() => openMeetingsPage(true)}
             >
               <div className="quick-icon purple-icon">
                 <Plus />
               </div>
+
               <div>
                 <h3>Create Meeting</h3>
                 <p>Schedule a new meeting</p>
               </div>
+
               <ArrowRight className="quick-arrow" />
             </button>
           </section>
+
+          {/* TODAY'S DYNAMIC MEETING SLOTS */}
 
           <section className="slots-section">
             <div className="section-heading">
@@ -216,122 +1065,219 @@ setProjects(formattedProjects);
             </div>
 
             <div className="time-slots">
-              {timeSlots.map((slot, index) => (
-                <div
-                  key={index}
-                  className={`time-slot ${slot.booked ? "booked" : "available"}`}
-                >
-                  {slot.time}
-                  {slot.booked && <span>✓</span>}
-                </div>
-              ))}
+              {timeBlocks.length === 0 ? (
+                <p>No time slots available.</p>
+              ) : (
+                timeBlocks.map((block, index) => {
+                  const booked = block.type === "booked";
+
+                  return (
+                    <div
+                      className={`time-slot ${
+                        booked ? "booked" : "available"
+                      }`}
+                      key={`${block.start}-${block.end}-${index}`}
+                      title={booked ? block.title : "Available time"}
+                    >
+                      <strong>
+                        {formatMinutes(block.start)} -{" "}
+                        {formatMinutes(block.end)}
+                      </strong>
+
+                      <span>
+                        {booked ? "Booked" : "Available"}
+                      </span>
+                    </div>
+                  );
+                })
+              )}
             </div>
           </section>
 
+          {/* DASHBOARD BOTTOM */}
+
           <section className="dashboard-bottom">
+
+            {/* UPCOMING MEETINGS */}
+
             <div className="dashboard-card upcoming-card">
               <div className="section-heading card-heading">
                 <CalendarDays />
                 <h3>Upcoming Meetings</h3>
-                <button onClick={() => setActivePage("Meetings")}>
+
+                <button
+                  onClick={() =>
+                    openMeetingsPage(false, "upcoming")
+                  }
+                >
                   View All <ArrowRight size={16} />
                 </button>
               </div>
 
               <div className="table-wrapper">
-                <table>
+                <table className="dashboard-meetings-table">
                   <thead>
                     <tr>
                       <th>Sl. No.</th>
                       <th>Project Name</th>
-                      <th>Meeting Time</th>
+                      <th>Meeting Date &amp; Time</th>
                       <th>Status</th>
                       <th>Action</th>
                     </tr>
                   </thead>
 
                   <tbody>
-                    {meetings.map((meeting, index) => (
-                      <tr key={meeting.id}>
-                        <td>{index + 1}</td>
-                        <td>{meeting.project}</td>
-                        <td>{meeting.time}</td>
-                        <td>
-                          <span className={`status-badge ${meeting.status.toLowerCase()}`}>
-                            {meeting.status}
-                          </span>
-                        </td>
-                        <td>
-                          {meeting.status === "Pending" ? (
-                            <div className="meeting-actions">
-                              <button
-                                className="approve-button"
-                                onClick={() =>
-                                  handleMeetingAction(meeting.id, "Approved")
-                                }
-                              >
-                                Approve
-                              </button>
-
-                              <button
-                                className="reject-button"
-                                onClick={() =>
-                                  handleMeetingAction(meeting.id, "Rejected")
-                                }
-                              >
-                                Reject
-                              </button>
-                            </div>
-                          ) : (
-                            <span className="action-result">{meeting.status}</span>
-                          )}
+                    {upcomingMeetings.length === 0 ? (
+                      <tr>
+                        <td colSpan="5" className="no-meetings">
+                          No upcoming meetings found.
                         </td>
                       </tr>
-                    ))}
+                    ) : (
+                      upcomingMeetings.map((meeting, index) => {
+                        const status = getHodStatusLabel(meeting);
+                        const canReview = isAwaitingHodDecision(meeting);
+
+                        return (
+                          <tr key={getMeetingId(meeting) || index}>
+                            <td>{index + 1}</td>
+
+                            <td className="meeting-project-name">
+                              {getTeamName(meeting)}
+                            </td>
+
+                            <td>
+                              {formatMeetingDate(meeting)}
+                              {" • "}
+                              {formatTime(getMeetingStartTime(meeting)) ||
+                                "Time not set"}
+                            </td>
+
+                            <td>
+                              <span
+                                className={`dashboard-status ${normalize(
+                                  status
+                                )}`}
+                              >
+                                {status}
+                              </span>
+                            </td>
+
+                            <td>
+                              <div className="meeting-action-buttons">
+                                {canReview ? <>
+                                <button
+                                  className="approve-button"
+                                  onClick={() =>
+                                    updateMeetingStatus(
+                                      getMeetingId(meeting),
+                                      "Approved"
+                                    )
+                                  }
+                                >
+                                  Approve
+                                </button>
+
+                                <button
+                                  className="reject-button"
+                                  onClick={() =>
+                                    updateMeetingStatus(
+                                      getMeetingId(meeting),
+                                      "Rejected"
+                                    )
+                                  }
+                                >
+                                  Reject
+                                </button>
+                                </> : <span className={`dashboard-status ${normalize(status)}`}>
+                                  {status}
+                                </span>}
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })
+                    )}
                   </tbody>
                 </table>
               </div>
             </div>
 
+            {/* PROJECTS */}
+
             <div className="dashboard-card projects-card">
               <div className="section-heading card-heading">
                 <Folder />
                 <h3>Projects</h3>
+
                 <button onClick={() => setActivePage("Projects")}>
                   View All <ArrowRight size={16} />
                 </button>
               </div>
 
-              {projects.map((project) => (
-                <div className="project-item" key={project.name}>
-                  <div className="project-icon">{project.icon}</div>
-
-                  <div className="project-info">
-  <h4>{project.name}</h4>
-
-  <p className={project.status === "At Risk" ? "risk" : "on-track"}>
-    ● Status: {project.status}
-  </p>
-
-  <div className="project-phases">
-  {project.phases.map((phase) => (
-    <span
-      key={phase.phase_id}
-      className={`phase-block ${phase.is_completed ? "completed" : "pending"}`}
-      title={phase.phase_name}
-    />
-  ))}
-</div>
-</div>
-
-                  <button
-                    className="view-details-button"
-                    onClick={() => setActivePage("Projects")}
+              {projectsLoading ? (
+                <p>Loading projects...</p>
+              ) : projects.length === 0 ? (
+                <p>No projects found.</p>
+              ) : (
+                projects.map((project) => (
+                  <div
+                    className="project-item"
+                    key={project.project_id || project.name}
                   >
-                    View Details
-                  </button>
-                </div>
-              ))}
+                    <div className="project-icon">
+                      {project.icon}
+                    </div>
+
+                    <div className="project-info">
+                      <h4>{project.name}</h4>
+
+                      <p
+                        className={
+                          project.status === "At Risk"
+                            ? "risk"
+                            : "on-track"
+                        }
+                      >
+                        ● Status: {project.status}
+                      </p>
+
+                      <div className="project-phases">
+                        {project.phases.map((phase, index) => (
+                          <span
+                            key={phase.phase_id || index}
+                            className={`phase-block ${
+                              phase.is_completed
+                                ? "completed"
+                                : phase.is_current
+                                  ? "current"
+                                  : "pending"
+                            }`}
+                            title={`${phase.phase_name}${
+                              phase.is_placeholder
+                                ? ` • ${
+                                    phase.is_current
+                                      ? "In progress"
+                                      : phase.is_completed
+                                        ? "Completed"
+                                        : "Not started"
+                                  }`
+                                : ""
+                            }`}
+                          />
+                        ))}
+                      </div>
+                    </div>
+
+                    <button
+                      className="view-details-button"
+                      onClick={() => setSelectedProject(project)}
+                    >
+                      View Details
+                    </button>
+                  </div>
+                ))
+              )}
             </div>
           </section>
         </>
@@ -344,6 +1290,7 @@ setProjects(formattedProjects);
         <p>
           The {activePage} page will be developed in the next step.
         </p>
+
         <button onClick={() => setActivePage("Dashboard")}>
           Back to Dashboard
         </button>
@@ -351,25 +1298,35 @@ setProjects(formattedProjects);
     );
   };
 
+  // =====================================
+  // MAIN RETURN
+  // =====================================
+
   return (
     <div className="hod-layout">
-      <aside className={`hod-sidebar ${sidebarOpen ? "" : "collapsed"}`}>
+
+      {/* SIDEBAR */}
+
+      <aside
+        className={`hod-sidebar ${sidebarOpen ? "" : "collapsed"}`}
+      >
         <div className="sidebar-brand">
-         <img
-  src={projectLogo}
-  alt="Project Logo"
-  className="svce-logo"
-/>
+          <img
+            src={projectLogo}
+            alt="Project Logo"
+            className="svce-logo"
+          />
+
           {sidebarOpen && (
             <div>
               <h2>PROGRIS</h2>
               <p>Project Portal</p>
             </div>
           )}
+
           <button
             className="menu-toggle"
             onClick={() => setSidebarOpen(!sidebarOpen)}
-            aria-label="Toggle sidebar"
           >
             <Menu />
           </button>
@@ -382,7 +1339,13 @@ setProjects(formattedProjects);
               className={`sidebar-link ${
                 activePage === item.name ? "active" : ""
               }`}
-              onClick={() => setActivePage(item.name)}
+              onClick={() => {
+                if (item.name === "Meetings") {
+                  openMeetingsPage(false, "today");
+                } else {
+                  setActivePage(item.name);
+                }
+              }}
               title={item.name}
             >
               {item.icon}
@@ -391,26 +1354,36 @@ setProjects(formattedProjects);
           ))}
         </nav>
 
-       <button
-  className="sidebar-link logout-link"
-  onClick={() => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
+        <button
+          className="sidebar-link logout-link"
+          onClick={() => {
+            localStorage.removeItem("token");
+            localStorage.removeItem("user");
+            sessionStorage.removeItem("token");
+            sessionStorage.removeItem("user");
 
-    sessionStorage.removeItem("token");
-    sessionStorage.removeItem("user");
-
-    window.location.href = "/";
-  }}
->
-  <LogOut />
-  {sidebarOpen && <span>Logout</span>}
-</button>
+            window.location.href = "/";
+          }}
+        >
+          <LogOut />
+          {sidebarOpen && <span>Logout</span>}
+        </button>
       </aside>
+
+      {/* MAIN CONTENT */}
 
       <main className="hod-main">
         {renderPage()}
       </main>
+
+      {/* MEETING DETAILS POPUP */}
+
+      {selectedMeeting && renderMeetingDetails(selectedMeeting)}
+
+      {/* PROJECT DETAILS POPUP */}
+
+      {selectedProject && renderProjectDetails(selectedProject)}
+
     </div>
   );
 }
