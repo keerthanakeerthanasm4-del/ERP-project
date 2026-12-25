@@ -1,3 +1,4 @@
+import Tasks from "./Tasks";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   ArrowRight, Bell, ChevronDown, CircleAlert, CircleCheck, ClipboardList,
@@ -746,6 +747,7 @@ export default function TeamMemberDashboard() {
       return "dark";
     }
   });
+  const [activePage, setActivePage] = useState("Home");
   const themeOrder = ["dark", "silver", "star"];
   const ThemeIcon = ({ dark: Moon, silver: Sun, star: Star })[theme];
 
@@ -770,15 +772,15 @@ export default function TeamMemberDashboard() {
           <button className="tm-icon-button tm-collapse" onClick={() => setCollapsed(!collapsed)} aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"} aria-expanded={!collapsed}><Menu size={23}/></button>
         </div>
         <nav className="tm-nav" aria-label="Dashboard navigation">
-          {navigation.map(({ label, icon: Icon }) => (
-            <button
-              key={label}
-              disabled={label !== "Home"}
-              className={label === "Home" ? "tm-active" : ""}
-              title={label === "Home" ? (collapsed ? label : undefined) : label + " will be added later"}
-              aria-label={label}
-              aria-current={label === "Home" ? "page" : undefined}
-            >
+  {navigation.map(({ label, icon: Icon }) => (
+    <button
+      key={label}
+      onClick={() => setActivePage(label)}
+      className={activePage === label ? "tm-active" : ""}
+      title={collapsed ? label : undefined}
+      aria-label={label}
+      aria-current={activePage === label ? "page" : undefined}
+    >
               <Icon size={24}/>{!collapsed && <span>{label}</span>}
             </button>
           ))}
@@ -803,7 +805,7 @@ export default function TeamMemberDashboard() {
           </div>
         </header>
 
-        <TeamBanner theme={theme}/>
+        {activePage === "Home" && <TeamBanner theme={theme} />}
         <section className="tm-stats" aria-label="Task summary">
           {stats.map(([label, Icon], index) => (
             <div className={"tm-stat tm-stat-" + index} key={label}>
@@ -826,6 +828,7 @@ export default function TeamMemberDashboard() {
             <div className="tm-empty"><FolderOpen size={30}/><p>Project details will appear here.</p></div>
           </section>
         </div>
+        {activePage === "Task" && <Tasks theme={theme} />}
       </main>
     </div>
   );
