@@ -1,3 +1,5 @@
+// Campus ERP — PostgreSQL / Prisma ORM 7
+// See accompanying notes for constraints that require database checks or application logic.
 generator client {
   provider = "prisma-client-js"
   output   = "../generated/prisma"
@@ -7,376 +9,421 @@ datasource db {
   provider = "postgresql"
 }
 
+enum ProjectStatus {
+  ACTIVE
+  ON_HOLD
+  COMPLETED
+  CANCELLED
+}
+
+enum PhaseStatus {
+  DRAFT
+  PENDING_REVIEW
+  CHANGES_REQUESTED
+  APPROVED
+  IN_PROGRESS
+  COMPLETED
+}
+
+enum CreationSource {
+  MANUAL
+  AI
+}
+
+enum Priority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+enum WorkStatus {
+  TODO
+  IN_PROGRESS
+  SUBMITTED
+  COMPLETED
+}
+
+enum ReviewDecision {
+  PENDING
+  APPROVED
+  CHANGES_REQUESTED
+}
+
+enum PhaseReviewerRole {
+  PL
+  TECH_LEAD
+}
+
+enum SubmissionReviewerRole {
+  TEAM_LEAD
+  TECH_LEAD
+  PL
+}
+
+enum SubmissionStatus {
+  SUBMITTED
+  UNDER_REVIEW
+  APPROVED
+  CHANGES_REQUESTED
+}
+
+enum MeetingStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+enum NotificationType {
+  PROJECT
+  PHASE
+  TASK
+  CHECKLIST
+  APPROVAL
+  SUBMISSION
+  FEEDBACK
+  MEETING
+}
+
+model Department {
+  departmentId Int @id @default(autoincrement())
+  name String @unique
+
+  users User[] @relation("User_department")
+  hod HOD? @relation("HOD_department")
+  projectLeadAccount ProjectLeadAccount? @relation("ProjectLeadAccount_department")
+  projects Project[] @relation("Project_department")
+  meetings Meeting[] @relation("Meeting_department")
+}
+
 model User {
-  user_id      Int      @id @default(autoincrement())
-  name         String
-  usn          String?  @unique
-  email        String   @unique
-  passwordHash String   @map("password")
-  ph_no        String?  @map("phone")
-  join_date    DateTime @default(now())
-  dept_name    String?
-
-  role         String  @default("STUDENT")
+  userId Int @id @default(autoincrement()) @map("user_id")
+  name String
+  email String @unique
+  passwordHash String @map("password")
+  phone String? @map("phone")
   profileImage String? @db.Text
+  usn String? @unique
+  createdAt DateTime @default(now()) @map("join_date")
+  departmentId Int
 
-  leadProjects          Project[]                        @relation("ProjectLead")
-  projectLeadAssignment DepartmentProjectLeadAssignment?
-  projectLeadHistory    ProjectLeadAssignmentHistory[]
-  memberships           ProjectMember[]
-  projectMemberHistory  ProjectMemberHistory[]
+  department Department @relation("User_department", fields: [departmentId], references: [departmentId], onDelete: Restrict, onUpdate: NoAction)
+  hodAppointment HOD? @relation("HOD_user")
+  projectMemberships ProjectMember[] @relation("ProjectMember_user")
+  createdPhases ProjectPhase[] @relation("ProjectPhase_createdBy")
+  updatedPhases ProjectPhase[] @relation("ProjectPhase_updatedBy")
+  phaseReviews PhaseReview[] @relation("PhaseReview_reviewerUser")
+  createdTasks Task[] @relation("Task_createdBy")
+  assignedIndividualTasks IndividualTask[] @relation("IndividualTask_assignedTo")
+  delegatedIndividualTasks IndividualTask[] @relation("IndividualTask_assignedBy")
+  reviewedChecklists IndividualTask[] @relation("IndividualTask_checklistReviewedBy")
+  createdChecklistItems TaskChecklistItem[] @relation("TaskChecklistItem_createdBy")
+  updatedChecklistItems TaskChecklistItem[] @relation("TaskChecklistItem_updatedBy")
+  submissions Submission[] @relation("Submission_submittedBy")
+  submissionReviews SubmissionReview[] @relation("SubmissionReview_reviewerUser")
+  requestedMeetings Meeting[] @relation("Meeting_requestedByUser")
+  reviewedMeetings Meeting[] @relation("Meeting_reviewedBy")
+  meetingParticipations MeetingParticipant[] @relation("MeetingParticipant_user")
+  notifications Notification[] @relation("Notification_recipient")
+}
 
-  // Task relationships
-  tasksCreated  Task[] @relation("TasksCreated")
-  tasksAssigned Task[] @relation("TasksAssigned")
+model HOD {
+  hodId Int @id @default(autoincrement())
+  appointedAt DateTime @default(now())
+  userId Int @unique
+  departmentId Int @unique
 
-  // Team Lead relationships
-  submissions         Submission[]    @relation("SubmittedBy")
-  reviewedSubmissions Submission[]    @relation("ReviewedBy")
-  projectLinks        ProjectLink[]
-  dailyProgress       DailyProgress[]
+  user User @relation("HOD_user", fields: [userId], references: [userId], onDelete: Restrict, onUpdate: NoAction)
+  department Department @relation("HOD_department", fields: [departmentId], references: [departmentId], onDelete: Restrict, onUpdate: NoAction)
+}
+
+model ProjectLeadAccount {
+  accountId Int @id @default(autoincrement())
+  name String
+  email String @unique
+  passwordHash String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  departmentId Int @unique
+
+  department Department @relation("ProjectLeadAccount_department", fields: [departmentId], references: [departmentId], onDelete: Restrict, onUpdate: NoAction)
+  projects Project[] @relation("Project_projectLeadAccount")
+  assignedMemberships ProjectMember[] @relation("ProjectMember_assignedByPL")
+  updatedPhases ProjectPhase[] @relation("ProjectPhase_updatedByPL")
+  phaseReviews PhaseReview[] @relation("PhaseReview_reviewerPL")
+  submissionReviews SubmissionReview[] @relation("SubmissionReview_reviewerPL")
+  requestedMeetings Meeting[] @relation("Meeting_requestedByPL")
+  notifications Notification[] @relation("Notification_recipientPL")
 }
 
 model Project {
-  project_id   String    @id
-  project_name String
-  description  String?
-  start_date   DateTime?
-  deadline     DateTime?
-  status       String    @default("ACTIVE")
-  created_at   DateTime  @default(now())
+  projectId String @id @map("project_id")
+  projectName String @map("project_name")
+  description String?
+  startDate DateTime? @map("start_date")
+  deadline DateTime?
+  status ProjectStatus @default(ACTIVE)
+  createdAt DateTime @default(now()) @map("created_at")
+  departmentId Int
+  projectLeadAccountId Int
 
-  projectLeadId Int?
-  projectLead   User? @relation("ProjectLead", fields: [projectLeadId], references: [user_id], onDelete: SetNull)
-
-  phases        ProjectPhase[]
-  members       ProjectMember[]
-  memberHistory ProjectMemberHistory[]
-  meetings      Meeting[]
-
-  // Task relationship
-  tasks Task[]
-
-  // Team Lead relationships
-  submissions   Submission[]
-  projectLinks  ProjectLink[]
-  dailyProgress DailyProgress[]
-}
-
-enum ProjectMemberRole {
-  TEAM_LEAD
-  TECH_LEAD
-  TEAM_MEMBER
+  department Department @relation("Project_department", fields: [departmentId], references: [departmentId], onDelete: Restrict, onUpdate: NoAction)
+  projectLeadAccount ProjectLeadAccount @relation("Project_projectLeadAccount", fields: [projectLeadAccountId], references: [accountId], onDelete: Restrict, onUpdate: NoAction)
+  memberships ProjectMember[] @relation("ProjectMember_project")
+  techLeadAssignments TechLead[] @relation("TechLead_project")
+  teamLeadAssignments TeamLead[] @relation("TeamLead_project")
+  teamMemberAssignments TeamMember[] @relation("TeamMember_project")
+  phases ProjectPhase[] @relation("ProjectPhase_project")
+  meetings Meeting[] @relation("Meeting_project")
+  notifications Notification[] @relation("Notification_project")
 }
 
 model ProjectMember {
-  id         Int               @id @default(autoincrement())
-  project_id String
-  user_id    Int
-  role       ProjectMemberRole
-  added_at   DateTime          @default(now())
+  membershipId Int @id @default(autoincrement())
+  assignedAt DateTime @default(now())
+  endedAt DateTime?
+  userId Int
+  projectId String
+  assignedByPLId Int
 
-  project Project @relation(fields: [project_id], references: [project_id], onDelete: Cascade)
-  user    User    @relation(fields: [user_id], references: [user_id], onDelete: Cascade)
+  user User @relation("ProjectMember_user", fields: [userId], references: [userId], onDelete: Restrict, onUpdate: NoAction)
+  project Project @relation("ProjectMember_project", fields: [projectId], references: [projectId], onDelete: Restrict, onUpdate: NoAction)
+  assignedByPL ProjectLeadAccount @relation("ProjectMember_assignedByPL", fields: [assignedByPLId], references: [accountId], onDelete: Restrict, onUpdate: NoAction)
+  techLead TechLead? @relation("TechLead_membership")
+  teamLead TeamLead? @relation("TeamLead_membership")
+  teamMember TeamMember? @relation("TeamMember_membership")
 
-  @@unique([project_id, user_id])
+  @@unique([membershipId, projectId])
+  @@index([userId, projectId])
 }
 
-model ProjectMemberHistory {
-  id         Int               @id @default(autoincrement())
-  project_id String
-  user_id    Int
-  role       ProjectMemberRole
-  added_at   DateTime          @default(now())
-  removed_at DateTime          @default(now())
+model TechLead {
+  techLeadId Int @id @default(autoincrement())
+  membershipId Int
+  projectId String
 
-  project Project @relation(fields: [project_id], references: [project_id], onDelete: Cascade)
-  user    User    @relation(fields: [user_id], references: [user_id], onDelete: Cascade)
+  membership ProjectMember @relation("TechLead_membership", fields: [membershipId, projectId], references: [membershipId, projectId], onDelete: Restrict, onUpdate: NoAction)
+  project Project @relation("TechLead_project", fields: [projectId], references: [projectId], onDelete: Restrict, onUpdate: NoAction)
 
-  @@index([project_id, removed_at])
+  @@unique([membershipId, projectId])
+  @@index([projectId])
 }
 
-model Meeting {
-  meeting_id  Int      @id @default(autoincrement())
-  title       String
-  projectName String
-  date        DateTime
-  startTime   String
-  endTime     String
-  venue       String
-  status      String   @default("Pending")
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+model TeamLead {
+  teamLeadId Int @id @default(autoincrement())
+  membershipId Int
+  projectId String
 
-  project_id String?
-  project    Project? @relation(fields: [project_id], references: [project_id], onDelete: SetNull)
+  membership ProjectMember @relation("TeamLead_membership", fields: [membershipId, projectId], references: [membershipId, projectId], onDelete: Restrict, onUpdate: NoAction)
+  project Project @relation("TeamLead_project", fields: [projectId], references: [projectId], onDelete: Restrict, onUpdate: NoAction)
 
-  @@index([date, startTime])
-  @@index([project_id])
+  @@unique([membershipId, projectId])
+  @@index([projectId])
+}
+
+model TeamMember {
+  teamMemberId Int @id @default(autoincrement())
+  membershipId Int
+  projectId String
+
+  membership ProjectMember @relation("TeamMember_membership", fields: [membershipId, projectId], references: [membershipId, projectId], onDelete: Restrict, onUpdate: NoAction)
+  project Project @relation("TeamMember_project", fields: [projectId], references: [projectId], onDelete: Restrict, onUpdate: NoAction)
+
+  @@unique([membershipId, projectId])
+  @@index([projectId])
 }
 
 model ProjectPhase {
-  phase_id     Int     @id @default(autoincrement())
-  phase_name   String
-  phase_order  Int     @default(0)
-  is_completed Boolean @default(false)
-
-  project_id String
-  project    Project @relation(fields: [project_id], references: [project_id], onDelete: Cascade)
-
+  phaseId Int @id @default(autoincrement())
+  phaseName String
+  phaseOrder Int
+  deadline DateTime
+  status PhaseStatus @default(DRAFT)
+  source CreationSource @default(MANUAL)
+  version Int @default(1)
   createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  updatedAt DateTime? @updatedAt
+  projectId String
+  createdById Int
+  updatedById Int?
+  updatedByPLId Int?
 
-  // Additional phase information
-  description String?
-  deadline    DateTime?
-
-  // Phase relationships
-  checklists   PhaseChecklist[]
-  submissions  Submission[]
-  tasks        Task[]
-  projectLinks ProjectLink[]
-
-  @@index([project_id])
+  project Project @relation("ProjectPhase_project", fields: [projectId], references: [projectId], onDelete: Restrict, onUpdate: NoAction)
+  createdBy User @relation("ProjectPhase_createdBy", fields: [createdById], references: [userId], onDelete: Restrict, onUpdate: NoAction)
+  updatedBy User? @relation("ProjectPhase_updatedBy", fields: [updatedById], references: [userId], onDelete: Restrict, onUpdate: NoAction)
+  updatedByPL ProjectLeadAccount? @relation("ProjectPhase_updatedByPL", fields: [updatedByPLId], references: [accountId], onDelete: Restrict, onUpdate: NoAction)
+  reviews PhaseReview[] @relation("PhaseReview_phase")
+  tasks Task[] @relation("Task_phase")
 }
 
-model DepartmentProjectLeadAssignment {
-  id             Int      @id @default(1)
-  assignedUserId Int?     @unique
-  assignedUser   User?    @relation(fields: [assignedUserId], references: [user_id], onDelete: SetNull)
-  updatedAt      DateTime @updatedAt
+model PhaseReview {
+  reviewId Int @id @default(autoincrement())
+  phaseVersion Int
+  reviewerRole PhaseReviewerRole
+  decision ReviewDecision @default(PENDING)
+  feedback String?
+  reviewedAt DateTime?
+  phaseId Int
+  reviewerUserId Int?
+  reviewerPLId Int?
+
+  phase ProjectPhase @relation("PhaseReview_phase", fields: [phaseId], references: [phaseId], onDelete: Restrict, onUpdate: NoAction)
+  reviewerUser User? @relation("PhaseReview_reviewerUser", fields: [reviewerUserId], references: [userId], onDelete: Restrict, onUpdate: NoAction)
+  reviewerPL ProjectLeadAccount? @relation("PhaseReview_reviewerPL", fields: [reviewerPLId], references: [accountId], onDelete: Restrict, onUpdate: NoAction)
+
+  @@index([phaseId, phaseVersion])
 }
-
-model ProjectLeadAssignmentHistory {
-  id             Int       @id @default(autoincrement())
-  assignedUserId Int?
-  assignedUser   User?     @relation(fields: [assignedUserId], references: [user_id], onDelete: SetNull)
-  assignedName   String
-  assignedEmail  String
-  department     String?
-  assignedAt     DateTime  @default(now())
-  relievedAt     DateTime?
-
-  @@index([assignedUserId])
-  @@index([assignedAt])
-}
-
-model HODProfile {
-  id           Int      @id @default(1)
-  name         String   @default("HOD Name")
-  designation  String   @default("Head of Department")
-  employeeId   String   @default("SVCE-HOD-001")
-  joiningDate  DateTime @default("2020-07-01T00:00:00.000Z")
-  email        String   @default("hod@svce.ac.in")
-  phone        String   @default("+91 XXXXX XXXXX")
-  department   String   @default("Computer Science and Engineering")
-  institution  String   @default("Sri Venkateshwara College of Engineering")
-  location     String   @default("Bengaluru, Karnataka")
-  profileImage String?  @db.Text
-  updatedAt    DateTime @updatedAt
-}
-
-// ======================================================
-// TASK MANAGEMENT
-// Technical Lead -> Team Lead -> Team Members
-// ======================================================
 
 model Task {
-  task_id     Int     @id @default(autoincrement())
-  title       String
+  taskId Int @id @default(autoincrement())
+  title String
   description String?
-
-  project_id   String
-  assignedById Int
-  assignedToId Int
-
-  priority String @default("Medium")
-  status   String @default("Pending")
-
+  taskOrder Int
   deadline DateTime
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  // Existing relationships
-  project Project @relation(fields: [project_id], references: [project_id], onDelete: Cascade)
-
-  assignedBy User @relation("TasksCreated", fields: [assignedById], references: [user_id], onDelete: Cascade)
-
-  assignedTo User @relation("TasksAssigned", fields: [assignedToId], references: [user_id], onDelete: Cascade)
-
-  // Task delegation
-  parentTaskId Int?
-  phaseId      Int?
-  checklistId  Int?
-
-  parentTask Task? @relation("TaskDelegation", fields: [parentTaskId], references: [task_id], onDelete: SetNull)
-
-  childTasks Task[] @relation("TaskDelegation")
-
-  phase ProjectPhase? @relation(fields: [phaseId], references: [phase_id], onDelete: SetNull)
-
-  checklist PhaseChecklist? @relation(fields: [checklistId], references: [id], onDelete: SetNull)
-
-  submissions Submission[]
-
-  @@index([project_id])
-  @@index([assignedById])
-  @@index([assignedToId])
-  @@index([parentTaskId])
-  @@index([phaseId])
-  @@index([checklistId])
-}
-
-// ======================================================
-// PHASE CHECKLIST
-// Checklist items provided by Project Lead
-// ======================================================
-
-model PhaseChecklist {
-  id          Int     @id @default(autoincrement())
-  title       String
-  description String?
-  itemOrder   Int     @default(0)
-  status      String  @default("Pending")
-
+  priority Priority @default(MEDIUM)
+  status WorkStatus @default(TODO)
   phaseId Int
+  createdById Int
 
-  createdAt DateTime @default(now())
+  phase ProjectPhase @relation("Task_phase", fields: [phaseId], references: [phaseId], onDelete: Restrict, onUpdate: NoAction)
+  createdBy User @relation("Task_createdBy", fields: [createdById], references: [userId], onDelete: Restrict, onUpdate: NoAction)
+  individualTasks IndividualTask[] @relation("IndividualTask_task")
+}
+
+model IndividualTask {
+  individualTaskId Int @id @default(autoincrement())
+  title String
+  description String?
+  deadline DateTime
+  priority Priority @default(MEDIUM)
+  status WorkStatus @default(TODO)
+  checklistReviewStatus ReviewDecision @default(PENDING)
+  checklistReviewFeedback String?
+  checklistReviewedAt DateTime?
+  taskId Int
+  assignedToId Int
+  assignedById Int
+  checklistReviewedById Int?
+
+  task Task @relation("IndividualTask_task", fields: [taskId], references: [taskId], onDelete: Restrict, onUpdate: NoAction)
+  assignedTo User @relation("IndividualTask_assignedTo", fields: [assignedToId], references: [userId], onDelete: Restrict, onUpdate: NoAction)
+  assignedBy User @relation("IndividualTask_assignedBy", fields: [assignedById], references: [userId], onDelete: Restrict, onUpdate: NoAction)
+  checklistReviewedBy User? @relation("IndividualTask_checklistReviewedBy", fields: [checklistReviewedById], references: [userId], onDelete: Restrict, onUpdate: NoAction)
+  checklistItems TaskChecklistItem[] @relation("TaskChecklistItem_individualTask")
+  submissions Submission[] @relation("Submission_individualTask")
+}
+
+model TaskChecklistItem {
+  itemId Int @id @default(autoincrement())
+  title String
+  itemOrder Int
+  isCompleted Boolean @default(false)
+  completedAt DateTime?
+  source CreationSource @default(MANUAL)
   updatedAt DateTime @updatedAt
+  individualTaskId Int
+  createdById Int
+  updatedById Int?
 
-  phase ProjectPhase @relation(fields: [phaseId], references: [phase_id], onDelete: Cascade)
-
-  tasks       Task[]
-  submissions Submission[]
-
-  @@index([phaseId])
+  individualTask IndividualTask @relation("TaskChecklistItem_individualTask", fields: [individualTaskId], references: [individualTaskId], onDelete: Restrict, onUpdate: NoAction)
+  createdBy User @relation("TaskChecklistItem_createdBy", fields: [createdById], references: [userId], onDelete: Restrict, onUpdate: NoAction)
+  updatedBy User? @relation("TaskChecklistItem_updatedBy", fields: [updatedById], references: [userId], onDelete: Restrict, onUpdate: NoAction)
 }
-
-// ======================================================
-// SUBMISSION TYPES
-// ======================================================
-
-enum SubmissionType {
-  INDIVIDUAL
-  OVERALL
-}
-
-// ======================================================
-// INDIVIDUAL AND OVERALL SUBMISSIONS
-// ======================================================
 
 model Submission {
-  id             Int            @id @default(autoincrement())
-  submissionType SubmissionType
-  title          String
-  description    String?
-
-  project_id    String
-  phaseId       Int
-  checklistId   Int?
-  taskId        Int?
-  submittedById Int
-  reviewedById  Int?
-
-  // File information
-  fileName String?
-  fileUrl  String? @db.Text
-  fileType String?
-  fileSize Int?
-
-  // Optional submission link
-  submissionUrl String? @db.Text
-
-  // Review information
-  status     String    @default("Pending")
-  feedback   String?   @db.Text
-  reviewedAt DateTime?
-
-  submittedAt DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-
-  // Project relationship
-  project Project @relation(fields: [project_id], references: [project_id], onDelete: Cascade)
-
-  // Phase relationship
-  phase ProjectPhase @relation(fields: [phaseId], references: [phase_id], onDelete: Cascade)
-
-  // Checklist relationship
-  checklist PhaseChecklist? @relation(fields: [checklistId], references: [id], onDelete: SetNull)
-
-  // Task relationship
-  task Task? @relation(fields: [taskId], references: [task_id], onDelete: SetNull)
-
-  // Submitted by Team Member or Team Lead
-  submittedBy User @relation("SubmittedBy", fields: [submittedById], references: [user_id], onDelete: Cascade)
-
-  // Reviewed by authorized user
-  reviewedBy User? @relation("ReviewedBy", fields: [reviewedById], references: [user_id], onDelete: SetNull)
-
-  @@index([project_id])
-  @@index([phaseId])
-  @@index([checklistId])
-  @@index([taskId])
-  @@index([submittedById])
-  @@index([reviewedById])
-  @@index([submissionType])
-  @@index([status])
-}
-
-// ======================================================
-// PROJECT URLS
-// GitHub, deployed website, documentation and other links
-// ======================================================
-
-model ProjectLink {
-  id          Int     @id @default(autoincrement())
-  title       String
+  submissionId Int @id @default(autoincrement())
   description String?
-  url         String  @db.Text
-  linkType    String
+  status SubmissionStatus @default(SUBMITTED)
+  submittedAt DateTime @default(now())
+  individualTaskId Int
+  submittedById Int
 
-  project_id String
-  addedById  Int
-  phaseId    Int?
+  individualTask IndividualTask @relation("Submission_individualTask", fields: [individualTaskId], references: [individualTaskId], onDelete: Restrict, onUpdate: NoAction)
+  submittedBy User @relation("Submission_submittedBy", fields: [submittedById], references: [userId], onDelete: Restrict, onUpdate: NoAction)
+  files SubmissionFile[] @relation("SubmissionFile_submission")
+  reviews SubmissionReview[] @relation("SubmissionReview_submission")
+}
 
+model SubmissionFile {
+  fileId Int @id @default(autoincrement())
+  fileName String
+  fileUrl String
+  fileType String
+  fileSize Int
+  uploadedAt DateTime @default(now())
+  submissionId Int
+
+  submission Submission @relation("SubmissionFile_submission", fields: [submissionId], references: [submissionId], onDelete: Restrict, onUpdate: NoAction)
+}
+
+model SubmissionReview {
+  reviewId Int @id @default(autoincrement())
+  reviewerRole SubmissionReviewerRole
+  decision ReviewDecision @default(PENDING)
+  feedback String?
+  reviewedAt DateTime?
+  submissionId Int
+  reviewerUserId Int?
+  reviewerPLId Int?
+
+  submission Submission @relation("SubmissionReview_submission", fields: [submissionId], references: [submissionId], onDelete: Restrict, onUpdate: NoAction)
+  reviewerUser User? @relation("SubmissionReview_reviewerUser", fields: [reviewerUserId], references: [userId], onDelete: Restrict, onUpdate: NoAction)
+  reviewerPL ProjectLeadAccount? @relation("SubmissionReview_reviewerPL", fields: [reviewerPLId], references: [accountId], onDelete: Restrict, onUpdate: NoAction)
+}
+
+model Meeting {
+  meetingId Int @id @default(autoincrement())
+  title String
+  startAt DateTime
+  endAt DateTime
+  venue String
+  status MeetingStatus @default(PENDING)
+  reviewComment String?
+  reviewedAt DateTime?
   createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  departmentId Int
+  projectId String?
+  requestedByUserId Int?
+  requestedByPLId Int?
+  reviewedById Int?
 
-  project Project @relation(fields: [project_id], references: [project_id], onDelete: Cascade)
-
-  addedBy User @relation(fields: [addedById], references: [user_id], onDelete: Cascade)
-
-  phase ProjectPhase? @relation(fields: [phaseId], references: [phase_id], onDelete: SetNull)
-
-  @@index([project_id])
-  @@index([addedById])
-  @@index([phaseId])
+  department Department @relation("Meeting_department", fields: [departmentId], references: [departmentId], onDelete: Restrict, onUpdate: NoAction)
+  project Project? @relation("Meeting_project", fields: [projectId], references: [projectId], onDelete: Restrict, onUpdate: NoAction)
+  requestedByUser User? @relation("Meeting_requestedByUser", fields: [requestedByUserId], references: [userId], onDelete: Restrict, onUpdate: NoAction)
+  requestedByPL ProjectLeadAccount? @relation("Meeting_requestedByPL", fields: [requestedByPLId], references: [accountId], onDelete: Restrict, onUpdate: NoAction)
+  reviewedBy User? @relation("Meeting_reviewedBy", fields: [reviewedById], references: [userId], onDelete: Restrict, onUpdate: NoAction)
+  participants MeetingParticipant[] @relation("MeetingParticipant_meeting")
 }
 
-// ======================================================
-// DAILY PROGRESS
-// ======================================================
+model MeetingParticipant {
+  participantId Int @id @default(autoincrement())
+  meetingId Int
+  userId Int
 
-model DailyProgress {
-  id         Int    @id @default(autoincrement())
-  project_id String
-  userId     Int
+  meeting Meeting @relation("MeetingParticipant_meeting", fields: [meetingId], references: [meetingId], onDelete: Restrict, onUpdate: NoAction)
+  user User @relation("MeetingParticipant_user", fields: [userId], references: [userId], onDelete: Restrict, onUpdate: NoAction)
 
-  todayWork     String  @db.Text
-  completedWork String? @db.Text
-  pendingWork   String? @db.Text
-  blockers      String? @db.Text
-
-  progressDate DateTime @default(now())
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
-
-  project Project @relation(fields: [project_id], references: [project_id], onDelete: Cascade)
-
-  user User @relation(fields: [userId], references: [user_id], onDelete: Cascade)
-
-  @@index([project_id])
-  @@index([userId])
-  @@index([progressDate])
+  @@unique([meetingId, userId])
 }
+
+model Notification {
+  notificationId Int @id @default(autoincrement())
+  type NotificationType
+  message String
+  createdAt DateTime @default(now())
+  readAt DateTime?
+  recipientId Int?
+  recipientPLId Int?
+  projectId String?
+
+  recipient User? @relation("Notification_recipient", fields: [recipientId], references: [userId], onDelete: Restrict, onUpdate: NoAction)
+  recipientPL ProjectLeadAccount? @relation("Notification_recipientPL", fields: [recipientPLId], references: [accountId], onDelete: Restrict, onUpdate: NoAction)
+  project Project? @relation("Notification_project", fields: [projectId], references: [projectId], onDelete: Restrict, onUpdate: NoAction)
+
+  @@index([recipientId, readAt])
+  @@index([recipientPLId, readAt])
+  @@index([projectId])
+}
+
+

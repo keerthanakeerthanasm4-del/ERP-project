@@ -1,0 +1,206 @@
+
+/* Project Lead only: Nexus ERP three-theme system */
+.pl-app-shell {
+  --pl-bg: #100E18;
+  --pl-surface: #211B30;
+  --pl-surface-2: #292238;
+  --pl-raised: #30283d;
+  --pl-text: #F3EDF9;
+  --pl-muted: #B4AABF;
+  --pl-border: rgba(243,237,249,.16);
+  --pl-accent: #FF947D;
+  --pl-accent-soft: #D2B7FF;
+  --pl-accent-ink: #21131B;
+  --pl-success: #78D9B5;
+  --pl-shadow: 0 18px 48px rgba(0,0,0,.20);
+  min-height: 100vh;
+  background: var(--pl-bg);
+  color: var(--pl-text);
+  font-family: Inter, ui-sans-serif, system-ui, Arial, sans-serif;
+  transition: background-color 260ms ease, color 260ms ease;
+}
+/* ICE SILVER THEME */
+.pl-app-shell[data-pl-theme="silver"] {
+  --pl-bg: #DDE3E8;
+  --pl-surface: #E8EDF1;
+  --pl-surface-2: #3A0F34;
+  --pl-raised: #F4F6F8;
+
+  --pl-text: #3A0F34;
+  --pl-muted: #62465F;
+  --pl-border: #B8AAB6;
+
+  --pl-accent: #EAAA00;
+  --pl-accent-soft: #755000;
+  --pl-accent-ink: #3A0F34;
+
+  --pl-success: #755000;
+
+  --pl-shadow: 0 8px 24px rgba(58, 15, 52, 0.15);
+}
+.pl-app-shell[data-pl-theme="blue"] {
+  --pl-bg: #020B18;
+  --pl-surface: #091A30;
+  --pl-surface-2: #071426;
+  --pl-raised: #0B203B;
+  --pl-text: #EAF3FF;
+  --pl-muted: #8FA6C2;
+  --pl-border: #1A3756;
+  --pl-accent: #00DFFF;
+  --pl-accent-soft: #A696FF;
+  --pl-accent-ink: #020B18;
+  --pl-success: #60EFBA;
+  --pl-shadow: 0 18px 48px rgba(0,0,0,.25);
+}
+.pl-app-shell, .pl-app-shell * { box-sizing: border-box; }
+.pl-app-shell .pl-sidebar { background: var(--pl-surface-2) !important; color: var(--pl-text) !important; border-color: var(--pl-border) !important; }
+.pl-app-shell .pl-main-area { background: var(--pl-bg) !important; color: var(--pl-text) !important; }
+.pl-app-shell .pl-topbar { background: color-mix(in srgb, var(--pl-surface) 92%, transparent) !important; color: var(--pl-text) !important; border-color: var(--pl-border) !important; }
+.pl-app-shell .pl-brand-lockup, .pl-app-shell .pl-brand-lockup strong,
+.pl-app-shell .pl-account-copy strong, .pl-app-shell .pl-breadcrumb strong,
+.pl-app-shell .pl-side-link, .pl-app-shell .pl-sidebar-note strong { color: var(--pl-text) !important; }
+.pl-app-shell .pl-brand-lockup span, .pl-app-shell .pl-account-copy small,
+.pl-app-shell .pl-breadcrumb span, .pl-app-shell .pl-side-label,
+.pl-app-shell .pl-sidebar-note small { color: var(--pl-muted) !important; }
+.pl-app-shell .pl-brand-mark, .pl-app-shell .pl-account-avatar { background: var(--pl-accent-soft) !important; color: var(--pl-accent-ink) !important; }
+.pl-app-shell .pl-side-link:hover, .pl-app-shell .pl-side-link.is-active { background: var(--pl-raised) !important; color: var(--pl-accent) !important; }
+.pl-app-shell .pl-side-link svg { stroke: currentColor; }
+.pl-app-shell .pl-sidebar-rule, .pl-app-shell .pl-profile-divider { border-color: var(--pl-border) !important; background-color: var(--pl-border) !important; }
+.pl-app-shell .pl-sidebar-logout { color: var(--pl-text) !important; border-color: var(--pl-border) !important; background: var(--pl-surface) !important; }
+.pl-app-shell .pl-account-button { color: var(--pl-text) !important; }
+.pl-app-shell .pl-theme-control { display:flex; align-items:center; gap:9px; color:var(--pl-muted); font-size:12px; font-weight:650; }
+.pl-app-shell .pl-theme-control select { min-height:36px; padding:7px 30px 7px 11px; border:1px solid var(--pl-border); border-radius:10px; background:var(--pl-surface); color:var(--pl-text); font:inherit; cursor:pointer; }
+.pl-app-shell h1, .pl-app-shell h2, .pl-app-shell h3, .pl-app-shell h4,
+.pl-app-shell p, .pl-app-shell label, .pl-app-shell small, .pl-app-shell strong {  color: inherit; }
+.pl-app-shell .pl-dashboard-content, .pl-app-shell .pl-profile-page,
+.pl-app-shell .pl-feature-page, .pl-app-shell .pd-page,
+.pl-app-shell .create-project-page, .pl-app-shell .phases-page { color:var(--pl-text) !important; }
+.pl-app-shell .pl-stat-card, .pl-app-shell .pl-content-panel, .pl-app-shell .pl-project-card,
+.pl-app-shell .pl-action-card, .pl-app-shell .pl-summary-banner, .pl-app-shell .pl-empty-panel,
+.pl-app-shell .pl-error-panel, .pl-app-shell .pl-state-panel, .pl-app-shell .pl-team-panel,
+.pl-app-shell .pl-profile-card, .pl-app-shell .pl-profile-section,
+.pl-app-shell .pd-project-card, .pl-app-shell .pd-members-card,
+.pl-app-shell .pd-previous-members-card, .pl-app-shell .pd-progress-panel,
+.pl-app-shell .pd-add-user-panel, .pl-app-shell .cp-card,
+.pl-app-shell .phase-progress-card, .pl-app-shell .phase-form-card,
+.pl-app-shell .phase-card, .pl-app-shell .no-phases {
+  background:var(--pl-surface) !important; color:var(--pl-text) !important;
+  border:1px solid var(--pl-border) !important; box-shadow:var(--pl-shadow);
+}
+.pl-app-shell .pl-stat-card *, .pl-app-shell .pl-content-panel *,
+.pl-app-shell .pl-project-card *, .pl-app-shell .pl-action-card *,
+.pl-app-shell .pl-summary-banner *, .pl-app-shell .pl-profile-card *,
+.pl-app-shell .pl-profile-section *, .pl-app-shell .pd-project-card *,
+.pl-app-shell .pd-members-card *, .pl-app-shell .pd-progress-panel *,
+.pl-app-shell .pd-add-user-panel *, .pl-app-shell .cp-card *,
+.pl-app-shell .phase-progress-card *, .pl-app-shell .phase-form-card *,
+.pl-app-shell .phase-card *, .pl-app-shell .no-phases * { color:inherit; }
+.pl-app-shell .pl-kicker, .pl-app-shell .pl-page-intro p,
+.pl-app-shell .pl-panel-heading p, .pl-app-shell .pl-project-details-row,
+.pl-app-shell .pd-eyebrow, .pl-app-shell .pd-meta b,
+.pl-app-shell .phases-subtitle, .pl-app-shell .phases-project-name,
+.pl-app-shell .phase-description, .pl-app-shell .phase-dates,
+.pl-app-shell .cp-eyebrow, .pl-app-shell .cp-intro p { color:var(--pl-muted) !important; }
+.pl-app-shell .pl-primary-action, .pl-app-shell .pl-view-project-btn,
+.pl-app-shell .pl-edit-profile-btn, .pl-app-shell .pl-profile-save,
+.pl-app-shell .cp-submit, .pl-app-shell .pd-add-user,
+.pl-app-shell .pd-submit, .pl-app-shell .add-phase-btn,
+.pl-app-shell .save-phase-btn, .pl-app-shell .phase-actions button:not(.delete-phase-btn) {
+  background:var(--pl-accent) !important; color:var(--pl-accent-ink) !important;
+  border:1px solid var(--pl-accent) !important;
+}
+.pl-app-shell button { transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease, transform 180ms ease; }
+.pl-app-shell button:focus-visible, .pl-app-shell input:focus-visible,
+.pl-app-shell select:focus-visible, .pl-app-shell textarea:focus-visible { outline:2px solid var(--pl-accent) !important; outline-offset:2px; }
+.pl-app-shell .pd-back, .pl-app-shell .pd-progress-button,
+.pl-app-shell .pd-cancel, .pl-app-shell .pl-profile-cancel,
+.pl-app-shell .pl-profile-logout, .pl-app-shell .phase-form-actions button,
+.pl-app-shell .phase-actions button, .pl-app-shell .cp-cancel {
+  background:var(--pl-raised) !important; color:var(--pl-text) !important; border:1px solid var(--pl-border) !important;
+}
+.pl-app-shell .delete-phase-btn, .pl-app-shell .pd-remove-user { color:var(--pl-accent) !important; border-color:var(--pl-border) !important; background:var(--pl-raised) !important; }
+.pl-app-shell input, .pl-app-shell select, .pl-app-shell textarea {
+  background:var(--pl-raised) !important; color:var(--pl-text) !important;
+  border:1px solid var(--pl-border) !important;
+}
+.pl-app-shell input::placeholder, .pl-app-shell textarea::placeholder { color:var(--pl-muted) !important; opacity:.85; }
+.pl-app-shell .pl-status-pill, .pl-app-shell .phase-status, .pl-app-shell .pl-role-pill,
+.pl-app-shell .pd-phase-status { background:var(--pl-raised) !important; color:var(--pl-accent-soft) !important; border:1px solid var(--pl-border); }
+.pl-app-shell .completed, .pl-app-shell .is-complete, .pl-app-shell .pl-profile-success,
+.pl-app-shell .pd-success { color:var(--pl-success) !important; }
+.pl-app-shell .progress-track, .pl-app-shell .pl-progress-track { background:var(--pl-raised) !important; }
+.pl-app-shell .progress-fill, .pl-app-shell .pd-progress-bar { accent-color:var(--pl-accent); background:var(--pl-accent) !important; }
+.pl-app-shell .pl-global-particles { opacity:.28; pointer-events:none; }
+.pl-app-shell[data-pl-theme="silver"] .pl-global-particles { opacity:.10; }
+.pl-app-shell[data-pl-theme="blue"] .pl-global-particles { opacity:.24; }
+@media (max-width: 760px) {
+  .pl-app-shell .pl-theme-control { gap:5px; }
+  .pl-app-shell .pl-theme-control span { display:none; }
+  .pl-app-shell .pl-theme-control select { max-width:118px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pl-app-shell, .pl-app-shell * { transition-duration:.01ms !important; animation-duration:.01ms !important; }
+}
+/* Ice Silver only — make sidebar names visible */
+.pl-app-shell[data-pl-theme="silver"] .pl-sidebar {
+  background: #DDE3E8 !important;
+  color: #3A0F34 !important;
+}
+
+.pl-app-shell[data-pl-theme="silver"] .pl-sidebar .pl-side-link {
+  color: #3A0F34 !important;
+}
+
+.pl-app-shell[data-pl-theme="silver"] .pl-sidebar .pl-side-link:hover,
+.pl-app-shell[data-pl-theme="silver"] .pl-sidebar .pl-side-link.is-active {
+  background: #EAAA00 !important;
+  color: #3A0F34 !important;
+}
+/* My Profile - Midnight */
+.pl-app-shell:not([data-pl-theme="silver"]):not([data-pl-theme="blue"]) .pl-profile-page h1 {
+  color: #C4A1FF !important;
+  opacity: 1 !important;
+}
+
+.pl-app-shell:not([data-pl-theme="silver"]):not([data-pl-theme="blue"]) .pl-profile-page p {
+  color: #D5C4ED !important;
+  opacity: 1 !important;
+}
+
+/* My Profile - Blush Blue */
+.pl-app-shell[data-pl-theme="blue"] .pl-profile-page h1 {
+  color: #80C7FF !important;
+  opacity: 1 !important;
+}
+
+.pl-app-shell[data-pl-theme="blue"] .pl-profile-page p {
+  color: #B5D4F5 !important;
+  opacity: 1 !important;
+}
+/* Brighter profile details - Midnight */
+.pl-app-shell:not([data-pl-theme="silver"]):not([data-pl-theme="blue"]) .pl-profile-avatar {
+  background: linear-gradient(135deg, #9858E8, #C084FC) !important;
+  color: #FFFFFF !important;
+}
+
+.pl-app-shell:not([data-pl-theme="silver"]):not([data-pl-theme="blue"]) .pl-profile-name {
+  color: #D8B8FF !important;
+}
+
+.pl-app-shell:not([data-pl-theme="silver"]):not([data-pl-theme="blue"]) .pl-profile-role {
+  color: #C9A5F5 !important;
+}
+
+/* Brighter profile details - Blush Blue */
+.pl-app-shell[data-pl-theme="blue"] .pl-profile-avatar {
+  background: linear-gradient(135deg, #2786EE, #78C9FF) !important;
+  color: #FFFFFF !important;
+}
+
+.pl-app-shell[data-pl-theme="blue"] .pl-profile-name {
+  color: #91D5FF !important;
+}
+
+.pl-app-shell[data-pl-theme="blue"] .pl-profile-role {
+  color: #B9E4FF !important;
+}
