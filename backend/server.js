@@ -18,6 +18,9 @@ const PORT = 5000;
 // Development HOD credentials requested for the login page.
 const HOD_LOGIN_EMAIL = "hodsvce@gmail.com";
 const HOD_LOGIN_PASSWORD = "hodsvce@123";
+const ADMIN_LOGIN_EMAIL = process.env.admin_id;
+const ADMIN_LOGIN_PASSWORD = process.env.admin_password;
+
 
 // Environment variables
 const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID;
@@ -297,11 +300,34 @@ app.post("/api/auth/login", async (req, res) => {
     }
 
     const normalizedEmail = email.trim().toLowerCase();
+    //--------------------------------------
+    // Check for hardcoded admin login
+    //--------------------------------------
+    if (
+      normalizedEmail === ADMIN_LOGIN_EMAIL &&
+      password === ADMIN_LOGIN_PASSWORD
+    ) {
+      const token = jwt.sign(
+        { user_id: null, role: "ADMIN", auth_method: "code" },
+        JWT_SECRET,
+        { expiresIn: "1d" }
+      );
 
-    // --------------------------------
-    // 1. HARDCODED HOD LOGIN
-    // --------------------------------
-
+      return res.json({
+        message: "Admin login successful",
+        token,
+        user: {
+          user_id: null,
+          name: "Admin",
+          usn: null,
+          email: normalizedEmail,
+          role: "ADMIN",
+        },
+      });
+    }
+    //---------------------------------------------
+    //HOD login check
+    //---------------------------------------------
     if (
       normalizedEmail === HOD_LOGIN_EMAIL &&
       password === HOD_LOGIN_PASSWORD
