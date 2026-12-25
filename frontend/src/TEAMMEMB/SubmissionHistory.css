@@ -1,0 +1,17 @@
+@import "./profile.css";
+
+.submission-history-page h1 {
+  margin-bottom: 8px;
+}
+
+.submission-card {
+  min-height: 300px;
+}
+
+.submission-header span {
+  background: #e5f5e9;
+  color: #287b47;
+  padding: 8px 14px;
+  border-radius: 20px;
+  font-size: 13px;
+}

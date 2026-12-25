@@ -1,0 +1,44 @@
+.profile-page,
+.submission-history-page {
+  padding: 30px;
+  color: var(--tm-text, inherit);
+}
+
+.profile-card,
+.submission-card {
+  margin-top: 25px;
+  padding: 30px;
+  border-radius: 18px;
+  background: var(--tm-card, #ffffff);
+  border: 1px solid var(--tm-border, #e5e7eb);
+}
+
+.profile-avatar {
+  width: 85px;
+  height: 85px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #dce9ff;
+  color: #34558c;
+  font-size: 26px;
+  font-weight: bold;
+}
+
+.profile-details {
+  margin-top: 25px;
+  line-height: 2.5;
+}
+
+.submission-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+}
+
+.submission-empty {
+  padding: 55px 15px;
+  text-align: center;
+  color: #89909e;
+}
