@@ -19,6 +19,7 @@ const PORT = 5000;
 const HOD_LOGIN_EMAIL = process.env.HOD_LOGIN_EMAIL;
 const HOD_LOGIN_PASSWORD = process.env.HOD_LOGIN_PASSWORD;
 
+
 // Environment variables
 const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID;
 const JWT_SECRET = process.env.JWT_SECRET;
@@ -297,11 +298,9 @@ app.post("/api/auth/login", async (req, res) => {
     }
 
     const normalizedEmail = email.trim().toLowerCase();
-
-    // --------------------------------
-    // 1. HARDCODED HOD LOGIN
-    // --------------------------------
-
+    //---------------------------------------------
+    //HOD login check
+    //---------------------------------------------
     if (
       normalizedEmail === HOD_LOGIN_EMAIL &&
       password === HOD_LOGIN_PASSWORD
@@ -597,7 +596,23 @@ app.get("/api/project-lead/my-projects", requireAuth, async (req, res) => {
     const projects = await prisma.project.findMany({
       where: { projectLeadId: projectLeadAccountId },
       orderBy: { created_at: "desc" },
-      include: { members: { include: { user: { select: { user_id: true, name: true, usn: true, email: true } } } } },
+      include: {
+        phases: {
+          orderBy: { phase_order: "asc" },
+        },
+        members: {
+          include: {
+            user: {
+              select: {
+                user_id: true,
+                name: true,
+                usn: true,
+                email: true,
+              },
+            },
+          },
+        },
+      },
     });
     res.json({ projects: projects.map(({ members, ...project }) => ({
       ...project,
