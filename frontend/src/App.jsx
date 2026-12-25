@@ -3358,9 +3358,11 @@ export default function App() {
   return (
     <Routes>
       {/* HOME PAGE */}
-      <Route path="/" element={<Home />} />
-      <Route path="/login" element={<LoginPage />} />
-      <Route path="/register" element={<RegisterPage />} />
+      <Route element={<Home saveLogin={saveLogin} />}>
+        <Route index element={null} />
+        <Route path="login" element={null} />
+        <Route path="register" element={null} />
+      </Route>
       <Route path="/dashboard" element={<RoleDashboard />} />
       <Route path="/project-lead/welcome" element={<ProjectLeadCover />} />
       <Route path="/project-lead" element={<ProjectLeadLayout />}>
