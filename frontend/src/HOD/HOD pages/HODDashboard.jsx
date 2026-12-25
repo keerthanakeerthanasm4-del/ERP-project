@@ -143,6 +143,10 @@ const getMeetingRawDate = (meeting) =>
 
 function HODDashboard() {
   const [activePage, setActivePage] = useState("Dashboard");
+  const [hodTheme, setHodTheme] = useState(() => {
+    try { return localStorage.getItem("nexus-theme") === "marigold" ? "marigold" : "lumen"; }
+    catch { return "lumen"; }
+  });
   const [openCreateMeeting, setOpenCreateMeeting] = useState(false);
   const [meetingInitialSection, setMeetingInitialSection] =
     useState("today");
@@ -158,6 +162,14 @@ function HODDashboard() {
   const [selectedProject, setSelectedProject] = useState(null);
 
   const [projectsLoading, setProjectsLoading] = useState(true);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = hodTheme;
+    try { localStorage.setItem("nexus-theme", hodTheme); } catch {}
+    const onTheme = (event) => setHodTheme(event.detail === "marigold" ? "marigold" : "lumen");
+    window.addEventListener("nexus:theme", onTheme);
+    return () => window.removeEventListener("nexus:theme", onTheme);
+  }, [hodTheme]);
 
   // =====================================
   // DATE HELPERS
@@ -931,6 +943,16 @@ function HODDashboard() {
 
             <div className="hod-header-actions">
               <button
+                type="button"
+                className="hod-theme-toggle"
+                aria-label={`Current theme: ${hodTheme === "lumen" ? "Midnight" : "Ice Silver"}. Switch theme`}
+                title={`Switch to ${hodTheme === "lumen" ? "Ice Silver" : "Midnight"}`}
+                onClick={() => setHodTheme((current) => current === "lumen" ? "marigold" : "lumen")}
+              >
+                <span aria-hidden="true">{hodTheme === "lumen" ? "◐" : "◑"}</span>
+                {hodTheme === "lumen" ? "Midnight" : "Ice Silver"}
+              </button>
+              <button
                 className="notification-button"
                 onClick={() => setActivePage("Notifications")}
               >
@@ -1292,7 +1314,7 @@ function HODDashboard() {
   // =====================================
 
   return (
-    <div className="hod-layout">
+    <div className="hod-layout" data-hod-theme={hodTheme}>
 
       {/* FLOATING NAVIGATION */}
       <nav className="hod-floating-nav" aria-label="HOD dashboard navigation">
