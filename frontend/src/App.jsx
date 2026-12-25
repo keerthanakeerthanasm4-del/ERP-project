@@ -13,7 +13,6 @@ import ProjectLeadCover from "./PROJECTLEAD/jsx/ProjectLeadCover.jsx";
 import ProjectLeadLayout from "./PROJECTLEAD/jsx/ProjectLeadLayout.jsx";
 import { ProjectLeadProjects } from "./PROJECTLEAD/jsx/ProjectLeadSections.jsx";
 import Home from "./pages/LandingPage";
-import AdminPage from "./pages/AdminPage";
 
 /* =========================================================
    API CONFIGURATION — UNCHANGED
@@ -53,10 +52,6 @@ function saveLogin(data, rememberMe, navigate) {
   }
 
   localStorage.setItem("user", JSON.stringify(data.user));
-  if (data.user?.role === "ADMIN") {
-  navigate("/admin", { replace: true });
-  return;
-  }
 
   if (data.user?.role === "PROJECT_LEAD") {
     const accountId =
@@ -78,7 +73,6 @@ function saveLogin(data, rememberMe, navigate) {
 
   navigate(data.user?.role === "PROJECT_LEAD" ? "/project-lead/dashboard" : "/dashboard");
 }
-
 
 /* =========================================================
    SHARED AUTHENTICATION STYLES
@@ -3358,16 +3352,7 @@ function RoleDashboard() {
 /* -------------------------------------------------------
    APP ROUTES
 ------------------------------------------------------- */
-function AdminRoute({ children }) {
-  let user = null;
-  try {
-    user = JSON.parse(localStorage.getItem("user"));
-  } catch {
-    user = null;
-  }
 
-  return user?.role === "ADMIN" ? children : <Navigate to="/login" replace />;
-}
 export default function App() {
   return (
     <Routes>
@@ -3378,7 +3363,6 @@ export default function App() {
         <Route path="register" element={null} />
       </Route>
       <Route path="/dashboard" element={<RoleDashboard />} />
-          <Route path="/admin" element={<AdminRoute><AdminPage /></AdminRoute>} />
       <Route path="/project-lead/welcome" element={<ProjectLeadCover />} />
       <Route path="/project-lead" element={<ProjectLeadLayout />}>
         <Route index element={<Navigate to="dashboard" replace />} />
