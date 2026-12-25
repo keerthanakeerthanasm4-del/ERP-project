@@ -130,6 +130,7 @@ export default function Home({ saveLogin }) {
     <iframe
       ref={frameRef}
       title="Nexus ERP — landing, login and create account"
+      allow="autoplay"
       src={frameSource}
       onLoad={() => setFrameLoadCount((count) => count + 1)}
       style={{
