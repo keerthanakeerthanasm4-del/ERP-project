@@ -316,6 +316,7 @@ export default function Dashboard() {
                 </div>
 
                 <h3>{project.project_name}</h3>
+                
 
                 <p>
                   {project.description ||

@@ -2,7 +2,7 @@ import HODDashboard from "./HOD/HOD pages/HODDashboard.jsx";
 import { useState, useEffect, useRef } from "react";
 import { Link, Navigate, Route, Routes, useNavigate } from "react-router-dom";
 import "./App.css";
-import portalNebula from "./assets/hero.png";
+import portalNebula from "./assets/portal-nebula.svg";
 import Dashboard from "./Dashboard";
 import { API_URL } from "./api.js";
 import ProjectLeadDashboard from "./PROJECTLEAD/jsx/ProjectLeadDashboard.jsx";
@@ -13,6 +13,7 @@ import ProjectLeadCover from "./PROJECTLEAD/jsx/ProjectLeadCover.jsx";
 import ProjectLeadLayout from "./PROJECTLEAD/jsx/ProjectLeadLayout.jsx";
 import { ProjectLeadProjects } from "./PROJECTLEAD/jsx/ProjectLeadSections.jsx";
 import Home from "./pages/LandingPage";
+
 
 /* =========================================================
    API CONFIGURATION — UNCHANGED
@@ -3369,7 +3370,7 @@ export default function App() {
         <Route index element={<Navigate to="dashboard" replace />} />
         <Route path="dashboard" element={<ProjectLeadDashboard />} />
         <Route path="projects" element={<ProjectLeadProjects />} />
-        <Route path="profile" element={<ProjectLeadProfile />} />
+        <Route path="profile" element={<ProjectLeadProfile />} />s
         <Route path="create-project" element={<CreateProject />} />
         <Route path="projects/:projectId" element={<ProjectDetails />} />
       </Route>
