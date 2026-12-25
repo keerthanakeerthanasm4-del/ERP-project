@@ -2,15 +2,8 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 
 import "../HOD styles/HODMeetings.css";
-import "../HOD styles/HODDashboard.css";
-
-import {
-  CalendarDays,
-  ArrowRight,
-  X
-} from "lucide-react";
-
-const API_URL = "http://localhost:5000";
+import { API_URL } from "../../api.js";
+import { ArrowRight, CalendarDays, X } from "lucide-react";
 
 // =====================================
 // AUTH HEADERS
@@ -138,58 +131,28 @@ const formatTime = (time) => {
 };
 
 // =====================================
-// HOUR, MINUTE, AM/PM PICKER
+// TYPED TIME
 // =====================================
 
-const parseTimeParts = (time) => {
-  const match = String(time || "").trim().match(/^(\d{1,2}):(\d{2})(?:\s*(AM|PM))?$/i);
-  if (!match) return { hour: "", minute: "", period: "" };
-
-  let hour = Number(match[1]);
-  let period = match[3]?.toUpperCase() || "";
-  if (!period) {
-    period = hour >= 12 ? "PM" : "AM";
-    hour = hour % 12 || 12;
-  }
-  return { hour: String(hour), minute: match[2], period };
-};
-
-const TimePicker = ({ label, value, onChange }) => {
-  const [parts, setParts] = useState(() => parseTimeParts(value));
-
-  useEffect(() => {
-    setParts(parseTimeParts(value));
-  }, [value]);
-
-  const updatePart = (key, nextValue) => {
-    const nextParts = { ...parts, [key]: nextValue };
-    setParts(nextParts);
-    onChange(nextParts.hour && nextParts.minute && nextParts.period
-      ? `${Number(nextParts.hour)}:${nextParts.minute} ${nextParts.period}`
-      : "");
-  };
-
+const TimePicker = ({ label, name, value, onChange }) => {
   return (
     <div className="hod-form-group">
       <label>{label}</label>
       <div className="hod-time-picker">
-        <select aria-label={`${label} hour`} value={parts.hour} onChange={(event) => updatePart("hour", event.target.value)} required>
-          <option value="">Hour</option>
-          {Array.from({ length: 12 }, (_, index) => index + 1).map((hour) => (
-            <option key={hour} value={String(hour)}>{String(hour).padStart(2, "0")}</option>
-          ))}
-        </select>
-        <select aria-label={`${label} minute`} value={parts.minute} onChange={(event) => updatePart("minute", event.target.value)} required>
-          <option value="">Minute</option>
-          {Array.from({ length: 60 }, (_, minute) => String(minute).padStart(2, "0")).map((minute) => (
-            <option key={minute} value={minute}>{minute}</option>
-          ))}
-        </select>
-        <select className="hod-time-period" aria-label={`${label} AM or PM`} value={parts.period} onChange={(event) => updatePart("period", event.target.value)} required>
-          <option value="">AM/PM</option>
-          <option value="AM">AM</option>
-          <option value="PM">PM</option>
-        </select>
+        <input
+          type="text"
+          inputMode="numeric"
+          maxLength={5}
+          name={name}
+          aria-label={`${label} in hours and minutes`}
+          placeholder="HH:MM"
+          value={value}
+          onChange={(event) => {
+            const typedTime = event.target.value.replace(/[^\d:]/g, "").slice(0, 5);
+            onChange(typedTime);
+          }}
+          required
+        />
       </div>
     </div>
   );
@@ -394,6 +357,7 @@ const HODMeetings = ({
     date: getTodayDate(),
     startTime: "",
     endTime: "",
+    period: "AM",
     venue: ""
   });
 
@@ -709,6 +673,7 @@ const HODMeetings = ({
       date: getTodayDate(),
       startTime: "",
       endTime: "",
+      period: "AM",
       venue: ""
     });
   };
@@ -732,12 +697,12 @@ const HODMeetings = ({
       return;
     }
 
-    const start = getTimeMinutes(formData.startTime);
-    const end = getTimeMinutes(formData.endTime);
+    const start = getTimeMinutes(`${formData.startTime} ${formData.period}`);
+    const end = getTimeMinutes(`${formData.endTime} ${formData.period}`);
 
     if (start === null || end === null || end <= start) {
       window.alert(
-        "Please enter valid times in AM/PM format (example: 09:30 AM), and ensure the end time is later than the start time."
+        "Please enter valid HH:MM times and ensure the end time is later than the start time. The selected AM/PM period applies to both times."
       );
       return;
     }
@@ -797,8 +762,8 @@ const HODMeetings = ({
           date: formData.date,
 
           // Send standard 24-hour time to the backend.
-          startTime: to24Hour(formData.startTime),
-          endTime: to24Hour(formData.endTime),
+          startTime: to24Hour(`${formData.startTime} ${formData.period}`),
+          endTime: to24Hour(`${formData.endTime} ${formData.period}`),
 
           venue: formData.venue.trim(),
 
@@ -1207,29 +1172,41 @@ const HODMeetings = ({
               />
             </div>
 
-            <TimePicker
-              label="Start Time"
-              value={formData.startTime}
-              onChange={(value) =>
-                setFormData((previous) => ({
-                  ...previous,
-                  startTime: value
-                }))
-              }
-            />
+            <div className="hod-time-fields">
+              <TimePicker
+                label="Start Time"
+                name="startTime"
+                value={formData.startTime}
+                onChange={(value) =>
+                  setFormData((previous) => ({ ...previous, startTime: value }))
+                }
+              />
 
-            <TimePicker
-              label="End Time"
-              value={formData.endTime}
-              onChange={(value) =>
-                setFormData((previous) => ({
-                  ...previous,
-                  endTime: value
-                }))
-              }
-            />
+              <TimePicker
+                label="End Time"
+                name="endTime"
+                value={formData.endTime}
+                onChange={(value) =>
+                  setFormData((previous) => ({ ...previous, endTime: value }))
+                }
+              />
 
-            <div className="hod-form-group">
+              <div className="hod-form-group hod-period-selector">
+                <label htmlFor="meeting-period">AM/PM</label>
+                <select
+                  id="meeting-period"
+                  name="period"
+                  value={formData.period}
+                  onChange={handleInputChange}
+                  required
+                >
+                  <option value="AM">AM</option>
+                  <option value="PM">PM</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="hod-form-group hod-venue-group">
               <label>Venue</label>
               <input
                 type="text"

@@ -1,6 +1,7 @@
 
 import { useCallback, useState, useEffect } from "react";
-import projectLogo from "../../assets/project-logo.png";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { API_URL } from "../../api.js";
 
 import HODProjects from "./HODProjects";
 import CreateProjectLead from "./CreateProjectLead.jsx";
@@ -15,7 +16,6 @@ import {
   UserPlus,
   LogOut,
   Bell,
-  Menu,
   Clock,
   Plus,
   ArrowRight,
@@ -26,6 +26,11 @@ import {
 } from "lucide-react";
 
 import "../HOD styles/HODDashboard.css";
+
+
+// =====================================
+// AUTH HEADERS
+// =====================================
 
 const getHodAuthHeaders = () => {
   const token =
@@ -48,7 +53,6 @@ const redirectToLogin = () => {
 
 function HODDashboard() {
   const [activePage, setActivePage] = useState("Dashboard");
-  const [sidebarOpen, setSidebarOpen] = useState(true);
   const [openCreateMeeting, setOpenCreateMeeting] = useState(false);
 
   // Remembers which Meetings section should open
@@ -466,6 +470,14 @@ function HODDashboard() {
     { name: "Create Project Lead", icon: <UserPlus /> }
   ];
 
+  const handleLogout = () => {
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
+    sessionStorage.removeItem("token");
+    sessionStorage.removeItem("user");
+    window.location.href = "/";
+  };
+
   const openMeetingsPage = (
     createForm = false,
     section = "today"
@@ -845,6 +857,15 @@ function HODDashboard() {
                   "HOD"
                 )}
               </button>
+
+              <button
+                className="hod-header-logout"
+                onClick={handleLogout}
+                title="Logout"
+              >
+                <LogOut size={18} />
+                <span>Logout</span>
+              </button>
             </div>
           </header>
 
@@ -1190,30 +1211,8 @@ function HODDashboard() {
       {/* SIDEBAR */}
 
       <aside
-        className={`hod-sidebar ${sidebarOpen ? "" : "collapsed"}`}
+        className="hod-sidebar"
       >
-        <div className="sidebar-brand">
-          <img
-            src={projectLogo}
-            alt="Project Logo"
-            className="svce-logo"
-          />
-
-          {sidebarOpen && (
-            <div>
-              <h2>PROGRIS</h2>
-              <p>Project Portal</p>
-            </div>
-          )}
-
-          <button
-            className="menu-toggle"
-            onClick={() => setSidebarOpen(!sidebarOpen)}
-          >
-            <Menu />
-          </button>
-        </div>
-
         <nav className="sidebar-navigation">
           {navigation.map((item) => (
             <button
@@ -1231,25 +1230,10 @@ function HODDashboard() {
               title={item.name}
             >
               {item.icon}
-              {sidebarOpen && <span>{item.name}</span>}
+              <span>{item.name}</span>
             </button>
           ))}
         </nav>
-
-        <button
-          className="sidebar-link logout-link"
-          onClick={() => {
-            localStorage.removeItem("token");
-            localStorage.removeItem("user");
-            sessionStorage.removeItem("token");
-            sessionStorage.removeItem("user");
-
-            window.location.href = "/";
-          }}
-        >
-          <LogOut />
-          {sidebarOpen && <span>Logout</span>}
-        </button>
       </aside>
 
       {/* MAIN CONTENT */}

@@ -48,13 +48,13 @@
 
 .sidebar-brand h2 {
   margin: 0;
-  font-size: 22px;
+  font-size: 24px;
 }
 
 .sidebar-brand p {
   margin: 2px 0;
   color: #c3d0eb;
-  font-size: 14px;
+  font-size: 16px;
 }
 
 .menu-toggle {
@@ -83,7 +83,7 @@
   border: none;
   border-radius: 13px;
   color: #e4eafa;
-  font-size: 15px;
+  font-size: 17px;
   cursor: pointer;
   text-align: left;
   white-space: nowrap;
@@ -127,14 +127,14 @@
 }
 
 .hod-header h1 {
-  font-size: clamp(22px, 2.4vw, 34px);
+  font-size: calc(clamp(22px, 2.4vw, 34px) + 2px);
   margin: 0;
   font-weight: 750;
 }
 
 .hod-header p {
   color: #66739c;
-  font-size: 16px;
+  font-size: 18px;
   margin: 7px 0 0;
 }
 
@@ -166,7 +166,7 @@
   border-radius: 50%;
   background: #f43d64;
   color: white;
-  font-size: 11px;
+  font-size: 13px;
   display: grid;
   place-items: center;
 }
@@ -195,7 +195,7 @@
 /* NEXT MEETING BANNER */
 
 .next-meeting-banner {
-  min-height: 150px;
+  min-height: 170px;
   padding: 24px 35px;
   border: 1px solid #8abaff;
   border-radius: 26px;
@@ -232,14 +232,14 @@
 }
 
 .banner-content h3 {
-  font-size: 24px;
+  font-size: 26px;
   font-weight: 800;
   margin: 0 0 12px;
 }
 
 .banner-content h2 {
   margin: 0;
-  font-size: 23px;
+  font-size: 25px;
 }
 
 .banner-meeting-row {
@@ -250,7 +250,7 @@
 }
 
 .banner-meeting-row h2 {
-  font-size: 24px;
+  font-size: 26px;
   font-weight: 800;
   margin: 0;
 }
@@ -260,7 +260,7 @@
   color: #2445a8;
   padding: 9px 18px;
   border-radius: 25px;
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 700;
   white-space: nowrap;
 }
@@ -268,10 +268,10 @@
 .banner-button {
   border: none;
   border-radius: 40px;
-  padding: 17px 25px;
+  padding: 20px 30px;
   background: linear-gradient(110deg, #04cde9, #234fe8, #c52be9);
   color: white;
-  font-size: 15px;
+  font-size: 17px;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -332,13 +332,13 @@
 
 .quick-action-card h3 {
   margin: 0 0 6px;
-  font-size: 19px;
+  font-size: 21px;
 }
 
 .quick-action-card p {
   margin: 0;
   color: #6b7598;
-  font-size: 14px;
+  font-size: 16px;
 }
 
 .quick-arrow {
@@ -376,7 +376,7 @@
 }
 
 .section-heading h3 {
-  font-size: 19px;
+  font-size: 21px;
   margin: 0;
 }
 
@@ -404,7 +404,7 @@
   gap: 5px;
   text-align: center;
   box-sizing: border-box;
-  font-size: 13px;
+  font-size: 15px;
   border: 1px solid transparent;
   transition: all 0.2s ease;
 }
@@ -412,7 +412,7 @@
 /* SLOT TIME */
 
 .time-slot strong {
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 750;
   line-height: 1.4;
 }
@@ -420,7 +420,7 @@
 /* SLOT STATUS */
 
 .time-slot span {
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 650;
   line-height: 1.3;
 }
@@ -455,7 +455,7 @@
 
 .time-slot.booked span:last-child {
   color: #d32f45;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 700;
 }
 
@@ -493,7 +493,7 @@
 }
 
 .dashboard-bottom .card-heading h3 {
-  font-size: 23px;
+  font-size: 25px;
   font-weight: 750;
   color: #101b3b;
   margin: 0;
@@ -517,7 +517,7 @@
   cursor: pointer;
   font-weight: 600;
   white-space: nowrap;
-  font-size: 17px;
+  font-size: 19px;
 }
 
 /* TABLE */
@@ -533,7 +533,7 @@ table,
   width: 100%;
   border-collapse: collapse;
   text-align: left;
-  font-size: 15px;
+  font-size: 17px;
   color: #172448;
 }
 
@@ -542,7 +542,7 @@ th,
   padding: 17px 13px;
   background: #eef1fc;
   color: #172448;
-  font-size: 15px;
+  font-size: 17px;
   font-weight: 700;
   white-space: nowrap;
   border: none;
@@ -554,14 +554,14 @@ td,
   border-bottom: 1px solid #e8ecf7;
   white-space: nowrap;
   vertical-align: middle;
-  font-size: 15px;
+  font-size: 17px;
   color: #243b60;
 }
 
 .status-badge {
   padding: 6px 10px;
   border-radius: 20px;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
 }
 
@@ -589,7 +589,7 @@ td,
   min-width: 90px;
   padding: 8px 14px;
   border-radius: 20px;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 700;
   white-space: nowrap;
   border: 1px solid transparent;
@@ -631,7 +631,7 @@ td,
   padding: 7px 9px;
   border-radius: 9px;
   background: white;
-  font-size: 11px;
+  font-size: 13px;
   cursor: pointer;
 }
 
@@ -641,7 +641,7 @@ td,
   padding: 8px 10px;
   border-radius: 12px;
   background: #fff;
-  font-size: 12px;
+  font-size: 14px;
   cursor: pointer;
   transition: background 0.18s ease, opacity 0.18s ease;
 }
@@ -671,7 +671,7 @@ td,
 }
 
 .action-result {
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
 }
 
@@ -682,7 +682,7 @@ td,
   border-radius: 14px;
   background: #f7f8ff;
   color: #173c9c;
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
@@ -729,7 +729,7 @@ td,
 
 .project-info h4,
 .dashboard-bottom .project-info h4 {
-  font-size: 17px;
+  font-size: 19px;
   font-weight: 700;
   color: #101b3b;
   margin: 0 0 7px;
@@ -738,7 +738,7 @@ td,
 .project-info p,
 .dashboard-bottom .project-info p {
   margin: 0;
-  font-size: 13px;
+  font-size: 15px;
   color: #0b9b68;
 }
 
@@ -755,14 +755,14 @@ td,
 .project-phases {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   margin-top: 10px;
 }
 
 .phase-block {
-  width: 28px;
-  height: 10px;
-  border-radius: 3px;
+  width: 34px;
+  height: 12px;
+  border-radius: 4px;
   display: inline-block;
   transition: all 0.3s ease;
 }
@@ -814,7 +814,7 @@ td,
 }
 
 .profile-header h1 {
-  font-size: 30px;
+  font-size: 32px;
   color: #101b3b;
 }
 
@@ -895,7 +895,7 @@ td,
 }
 
 .profile-overview-info h2 {
-  font-size: 25px;
+  font-size: 27px;
   margin-bottom: 8px;
 }
 
@@ -919,7 +919,7 @@ td,
   background: #dcf8e9;
   padding: 10px 15px;
   border-radius: 20px;
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 600;
 }
 
@@ -947,7 +947,7 @@ td,
 }
 
 .profile-section-heading h2 {
-  font-size: 19px;
+  font-size: 21px;
   color: #172448;
 }
 
@@ -959,16 +959,43 @@ td,
 
 .profile-detail label {
   display: block;
-  font-size: 13px;
+  font-size: 15px;
   color: #8290a5;
   margin-bottom: 9px;
+}
+
+.profile-edit-input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: 12px 14px;
+  border: 1px solid #d7e2f2;
+  border-radius: 10px;
+  background: #f8faff;
+  color: #172448;
+  font: inherit;
+  font-size: 17px;
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+
+.profile-edit-input:hover {
+  border-color: #a9c3e8;
+  background: #fff;
+}
+
+.profile-edit-input:focus {
+  border-color: #2877e8;
+  background: #fff;
+  box-shadow: 0 0 0 3px rgba(40, 119, 232, 0.14);
 }
 
 .profile-detail p {
   display: flex;
   align-items: center;
   gap: 9px;
-  font-size: 15px;
+  font-size: 17px;
   font-weight: 600;
   color: #243b60;
 }
@@ -988,7 +1015,7 @@ td,
 
 .pl-page-header h1 {
   color: #102b59;
-  font-size: 29px;
+  font-size: 31px;
 }
 
 .pl-page-header p {
@@ -1050,12 +1077,12 @@ td,
 
 .pl-summary-card h3 {
   color: #17345f;
-  font-size: 24px;
+  font-size: 26px;
 }
 
 .pl-summary-card p {
   color: #8290a5;
-  font-size: 13px;
+  font-size: 15px;
   margin-top: 5px;
 }
 
@@ -1091,13 +1118,13 @@ td,
 }
 
 .pl-section-title h2 {
-  font-size: 19px;
+  font-size: 21px;
   color: #17345f;
 }
 
 .pl-section-title p {
   color: #8290a5;
-  font-size: 13px;
+  font-size: 15px;
   margin-top: 5px;
 }
 
@@ -1116,7 +1143,7 @@ td,
 
 .pl-form-group label {
   color: #344b6e;
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 650;
 }
 
@@ -1130,7 +1157,7 @@ td,
   background: #fbfcff;
   color: #344b6e;
   outline: none;
-  font-size: 14px;
+  font-size: 16px;
 }
 
 .pl-form-group input:focus,
@@ -1203,7 +1230,7 @@ td,
 
 .pl-project-info h3,
 .pl-lead-info h3 {
-  font-size: 14px;
+  font-size: 16px;
   color: #243b60;
   margin-bottom: 6px;
 }
@@ -1213,7 +1240,7 @@ td,
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 12px;
+  font-size: 14px;
   color: #8290a5;
   margin-top: 5px;
   overflow-wrap: anywhere;
@@ -1223,7 +1250,7 @@ td,
 .pl-unassigned-status {
   padding: 7px 12px;
   border-radius: 20px;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 650;
   white-space: nowrap;
 }
@@ -1273,7 +1300,7 @@ td,
   outline: none;
   width: 100%;
   background: transparent;
-  font-size: 14px;
+  font-size: 16px;
 }
 
 .pl-message {
@@ -1285,14 +1312,14 @@ td,
   padding: 13px 17px;
   border-radius: 9px;
   margin-bottom: 20px;
-  font-size: 14px;
+  font-size: 16px;
 }
 
 .pl-message button {
   border: none;
   background: transparent;
   color: inherit;
-  font-size: 22px;
+  font-size: 24px;
 }
 
 .pl-empty-message {
@@ -1327,7 +1354,7 @@ td,
 }
 
 .hod-projects-header h2 {
-  font-size: 29px;
+  font-size: 31px;
   color: #101b3b;
   margin: 0;
 }
@@ -1335,7 +1362,7 @@ td,
 .hod-projects-header p {
   color: #71809e;
   margin-top: 8px;
-  font-size: 15px;
+  font-size: 17px;
 }
 
 .hod-projects-message {
@@ -1344,7 +1371,7 @@ td,
   background: #dcf8e9;
   border: 1px solid #b9ebce;
   color: #16834a;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 600;
   margin-bottom: 22px;
 }
@@ -1365,14 +1392,14 @@ td,
 }
 
 .hod-project-card h3 {
-  font-size: 20px;
+  font-size: 22px;
   color: #142c59;
   margin: 0 0 12px;
 }
 
 .hod-project-card > p {
   color: #71809e;
-  font-size: 14px;
+  font-size: 16px;
   margin: 12px 0;
   line-height: 1.6;
 }
@@ -1395,7 +1422,7 @@ td,
 
 .hod-project-card h4 {
   color: #17345f;
-  font-size: 16px;
+  font-size: 18px;
   margin-bottom: 15px;
 }
 
@@ -1407,7 +1434,7 @@ td,
   border-radius: 9px;
   background: #fbfcff;
   color: #344b6e;
-  font-size: 14px;
+  font-size: 16px;
   outline: none;
   cursor: pointer;
 }
@@ -1425,7 +1452,7 @@ td,
   border-radius: 9px;
   background: linear-gradient(105deg, #08cde8, #2455e8, #713cff);
   color: white;
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 650;
   cursor: pointer;
   transition: 0.2s ease;
@@ -1447,13 +1474,13 @@ td,
 
 .hod-projects-empty h3 {
   color: #17345f;
-  font-size: 21px;
+  font-size: 23px;
   margin-bottom: 10px;
 }
 
 .hod-projects-empty p {
   color: #8290a5;
-  font-size: 14px;
+  font-size: 16px;
 }
 
 /* PROJECT DETAILS MODAL */
@@ -1496,7 +1523,7 @@ td,
 .project-modal-header p {
   color: #8290a5;
   margin: 0;
-  font-size: 13px;
+  font-size: 15px;
 }
 
 .project-modal-close {
@@ -1506,7 +1533,7 @@ td,
   border-radius: 10px;
   width: 38px;
   height: 38px;
-  font-size: 25px;
+  font-size: 27px;
   cursor: pointer;
 }
 
@@ -1526,7 +1553,7 @@ td,
 
 .project-detail-item label {
   display: block;
-  font-size: 12px;
+  font-size: 14px;
   color: #8290a5;
   margin-bottom: 8px;
 }
@@ -1534,7 +1561,7 @@ td,
 .project-detail-item p {
   margin: 0;
   color: #243b60;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 600;
   overflow-wrap: anywhere;
 }
@@ -1629,7 +1656,7 @@ td,
 .hod-sidebar.collapsed .svce-logo {
   width: 40px;
   height: 40px;
-  font-size: 10px;
+  font-size: 12px;
   flex-shrink: 0;
 }
 
@@ -1654,7 +1681,7 @@ td,
   justify-content: center;
 }
 .banner-content h3 {
-  font-size: 30px;
+  font-size: 32px;
   font-weight: 800;
   margin-bottom: 12px;
 }
@@ -1687,7 +1714,7 @@ td,
 }
 
 .banner-meeting-row h2 {
-  font-size: 28px;
+  font-size: 30px;
   font-weight: 770;
   margin: 0;
 }
@@ -1733,21 +1760,21 @@ td,
   }
 
   .banner-meeting-row h2 {
-    font-size: 18px;
+    font-size: 20px;
   }
 
   .banner-date {
-    font-size: 14px;
+    font-size: 16px;
   }
 }
 
 @media (max-width: 768px) {
   .banner-meeting-row h2 {
-    font-size: 18px;
+    font-size: 20px;
   }
 
   .banner-date {
-    font-size: 14px;
+    font-size: 16px;
   }
 }
 /* PROJECT LEAD ASSIGNMENT HISTORY */
@@ -1773,7 +1800,7 @@ td,
 .pl-history-table th {
   padding: 16px 14px;
   text-align: left;
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 600;
   color: #55516f;
   border-bottom: 1px solid #e8e6f0;
@@ -1782,7 +1809,7 @@ td,
 
 .pl-history-table td {
   padding: 17px 14px;
-  font-size: 13px;
+  font-size: 15px;
   color: #444;
   border-bottom: 1px solid #eeeeF2;
 }
@@ -1795,7 +1822,7 @@ td,
   text-align: center !important;
   padding: 30px !important;
   color: #888 !important;
-  font-size: 14px !important;
+  font-size: 16px !important;
 }
 /* ==========================
 
@@ -1822,7 +1849,7 @@ HOD PROFILE EDIT / SAVE BUTTONS
   border-radius: 10px;
   background: linear-gradient(105deg, #087ee8, #3155e8, #713cff);
   color: white;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 650;
   cursor: pointer;
   box-shadow: 0 5px 14px rgba(49, 85, 232, 0.2);
@@ -1850,7 +1877,7 @@ HOD PROFILE EDIT / SAVE BUTTONS
   border-radius: 10px;
   background: linear-gradient(105deg, #0bbd79, #07965d);
   color: white;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 650;
   cursor: pointer;
   transition: all 0.25s ease;
@@ -1873,7 +1900,7 @@ HOD PROFILE EDIT / SAVE BUTTONS
   border-radius: 10px;
   background: #fff0f2;
   color: #d93650;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 650;
   cursor: pointer;
   transition: all 0.25s ease;
@@ -1915,7 +1942,7 @@ HOD PROFILE EDIT / SAVE BUTTONS
   }
 
   .hod-projects-header h2 {
-    font-size: 23px;
+    font-size: 25px;
   }
 
   .hod-project-card {
@@ -1963,21 +1990,21 @@ HOD PROFILE EDIT / SAVE BUTTONS
   }
 
   .dashboard-bottom .card-heading h3 {
-    font-size: 19px;
+    font-size: 21px;
   }
 
   .dashboard-bottom table {
-    font-size: 13px;
+    font-size: 15px;
   }
 }
 
 @media (max-width: 500px) {
   .hod-header h1 {
-    font-size: 19px;
+    font-size: 21px;
   }
 
   .hod-header p {
-    font-size: 12px;
+    font-size: 14px;
   }
 
   .banner-icon,
@@ -1986,7 +2013,7 @@ HOD PROFILE EDIT / SAVE BUTTONS
   }
 
   .banner-content h2 {
-    font-size: 18px;
+    font-size: 20px;
   }
 
   .banner-button {
@@ -2004,5 +2031,605 @@ HOD PROFILE EDIT / SAVE BUTTONS
 
   .time-slot {
     min-height: 60px;
+  }
+}
+
+
+/* Permanent Project Lead account summary */
+.pl-permanent-lead-details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  width: 100%;
+  margin-top: 8px;
+}
+
+.pl-permanent-lead-details > div {
+  display: grid;
+  grid-template-columns: minmax(88px, 125px) minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 14px 16px;
+  border: 1px solid #e4eaf4;
+  border-radius: 10px;
+  background: #f7f9fd;
+}
+
+.pl-permanent-lead-details span {
+  color: #71809a;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.pl-permanent-lead-details strong {
+  min-width: 0;
+  color: #17345f;
+  font-size: 15px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+/* Campus ERP visual theme: palette and typography from the supplied design guide. */
+.hod-layout {
+  --campus-lavender: #877fc1;
+  --campus-charcoal: #222026;
+  --campus-soft-lavender: #dbd3f5;
+  --campus-off-white: #f5f6fa;
+  --campus-white: #ffffff;
+  --campus-border: #e2e0ed;
+  --campus-deep-lavender: #625998;
+  --campus-muted: #64616d;
+  --campus-hover: #6b62a8;
+  --campus-nav-muted: #c6c2d0;
+  --campus-dark-muted: #d2cedb;
+  --campus-approved: #237a45;
+  --campus-approved-bg: #e4f4e9;
+  --campus-pending: #64616d;
+  --campus-pending-bg: #eeedf3;
+  --campus-overdue: #b42318;
+  --campus-overdue-bg: #fce8e5;
+
+  background: var(--campus-off-white);
+  color: var(--campus-charcoal);
+  font-family: Inter, "Segoe UI", Arial, sans-serif;
+}
+
+.hod-layout .hod-sidebar {
+  background: var(--campus-charcoal);
+}
+
+.hod-layout .sidebar-brand {
+  border-color: #46434a;
+}
+
+.hod-layout .sidebar-brand h2,
+.hod-layout .sidebar-link {
+  color: var(--campus-nav-muted);
+  font-family: Inter, "Segoe UI", Arial, sans-serif;
+}
+
+.hod-layout .sidebar-brand p,
+.hod-layout .sidebar-link svg {
+  color: var(--campus-dark-muted);
+}
+
+.hod-layout .menu-toggle {
+  color: var(--campus-soft-lavender);
+}
+
+.hod-layout .sidebar-link:hover,
+.hod-layout .sidebar-link.active,
+.hod-layout .hod-sidebar.collapsed .sidebar-link.active {
+  background: var(--campus-lavender);
+  color: var(--campus-white);
+}
+
+.hod-layout .logout-link {
+  border-color: #46434a;
+}
+
+.hod-layout .hod-main {
+  background: var(--campus-off-white);
+}
+
+.hod-layout .hod-header h1,
+.hod-layout .profile-header h1,
+.hod-layout .project-lead-page h1,
+.hod-layout .hod-projects-page > h2,
+.hod-layout .hod-meetings-page-header h1,
+.hod-layout .banner-content h2,
+.hod-layout .dashboard-card h3,
+.hod-layout .slots-section h3,
+.hod-layout .hod-meetings-heading h3,
+.hod-layout .hod-meeting-card-heading h3,
+.hod-layout .profile-section h2 {
+  color: var(--campus-charcoal);
+  font-family: "Playfair Display", Georgia, serif;
+  font-weight: 600;
+}
+
+.hod-layout .hod-header p,
+.hod-layout .profile-header p,
+.hod-layout .project-lead-page p,
+.hod-layout .hod-projects-page > p,
+.hod-layout .hod-meetings-page-header p,
+.hod-layout .hod-meeting-card-heading p {
+  color: var(--campus-muted);
+  font-family: Inter, "Segoe UI", Arial, sans-serif;
+}
+
+.hod-layout .notification-button {
+  color: var(--campus-charcoal);
+}
+
+.hod-layout .notification-count {
+  background: var(--campus-lavender);
+  color: var(--campus-white);
+}
+
+.hod-layout .hod-avatar {
+  background: var(--campus-lavender);
+  color: var(--campus-white);
+}
+
+.hod-layout .next-meeting-banner {
+  border-color: var(--campus-charcoal);
+  background: var(--campus-charcoal);
+  color: var(--campus-white);
+}
+
+.hod-layout .next-meeting-banner .banner-icon {
+  border-color: var(--campus-lavender);
+  color: var(--campus-soft-lavender);
+}
+
+.hod-layout .next-meeting-banner .banner-divider {
+  background: var(--campus-lavender);
+}
+
+.hod-layout .next-meeting-banner .banner-content h2,
+.hod-layout .next-meeting-banner .banner-content h3 {
+  color: var(--campus-white);
+}
+
+.hod-layout .next-meeting-banner .banner-content p,
+.hod-layout .next-meeting-banner .banner-date {
+  color: var(--campus-dark-muted);
+}
+
+.hod-layout .next-meeting-banner .banner-button {
+  border-color: var(--campus-white);
+  background: var(--campus-white);
+  color: var(--campus-deep-lavender);
+}
+
+.hod-layout .quick-action-card,
+.hod-layout .dashboard-card,
+.hod-layout .slots-section,
+.hod-layout .pl-main-card,
+.hod-layout .profile-section,
+.hod-layout .hod-project-card,
+.hod-layout .hod-meetings-card,
+.hod-layout .hod-meeting-form-card,
+.hod-layout .hod-inline-details {
+  border-color: var(--campus-border);
+  background: var(--campus-white);
+  color: var(--campus-charcoal);
+  box-shadow: 0 8px 28px rgba(34, 32, 38, 0.045);
+}
+
+.hod-layout .quick-action-card:hover {
+  border-color: var(--campus-soft-lavender);
+  background: var(--campus-white);
+}
+
+.hod-layout .quick-action-card h3,
+.hod-layout .quick-action-card p,
+.hod-layout .dashboard-card h4,
+.hod-layout .project-info h4,
+.hod-layout .hod-meetings-heading h3,
+.hod-layout .hod-meetings-table .hod-team-name {
+  color: var(--campus-charcoal);
+}
+
+.hod-layout .quick-action-card p,
+.hod-layout .project-info p,
+.hod-layout .hod-meetings-table tbody td,
+.hod-layout .hod-meetings-table .hod-meeting-time {
+  color: var(--campus-muted);
+}
+
+.hod-layout .quick-icon,
+.hod-layout .project-icon,
+.hod-layout .pl-title-icon,
+.hod-layout .profile-role-badge {
+  background: var(--campus-soft-lavender);
+  color: var(--campus-deep-lavender);
+}
+
+.hod-layout .section-heading > svg,
+.hod-layout .card-heading > svg {
+  color: var(--campus-lavender);
+}
+
+.hod-layout .card-heading button,
+.hod-layout .dashboard-bottom .card-heading button,
+.hod-layout .hod-meetings-heading button {
+  color: var(--campus-deep-lavender);
+}
+
+.hod-layout .slots-section,
+.hod-layout .dashboard-card,
+.hod-layout .hod-meetings-card,
+.hod-layout .hod-meeting-form-card,
+.hod-layout .pl-main-card,
+.hod-layout .profile-section,
+.hod-layout .hod-project-card {
+  border-radius: 18px;
+}
+
+.hod-layout .dashboard-bottom table th,
+.hod-layout .hod-meetings-table thead th {
+  background: var(--campus-off-white);
+  color: var(--campus-charcoal);
+}
+
+.hod-layout .dashboard-bottom table td,
+.hod-layout .hod-meetings-table tbody td,
+.hod-layout .project-item,
+.hod-layout .pl-project-row,
+.hod-layout .pl-lead-row {
+  border-color: var(--campus-border);
+}
+
+.hod-layout .dashboard-bottom .dashboard-status.approved,
+.hod-layout .dashboard-bottom .dashboard-status.fixed,
+.hod-layout .dashboard-status.approved,
+.hod-layout .hod-meeting-status.approved {
+  border-color: var(--campus-approved-bg);
+  background: var(--campus-approved-bg);
+  color: var(--campus-approved);
+}
+
+.hod-layout .dashboard-bottom .dashboard-status.pending,
+.hod-layout .dashboard-status.pending {
+  border-color: var(--campus-pending-bg);
+  background: var(--campus-pending-bg);
+  color: var(--campus-pending);
+}
+
+.hod-layout .dashboard-bottom .dashboard-status.rejected,
+.hod-layout .dashboard-status.rejected {
+  border-color: var(--campus-overdue-bg);
+  background: var(--campus-overdue-bg);
+  color: var(--campus-overdue);
+}
+
+.hod-layout .project-phases .phase-block {
+  background: var(--campus-border);
+}
+
+.hod-layout .project-phases .phase-block.completed {
+  background: var(--campus-lavender);
+}
+
+.hod-layout .hod-form-group label,
+.hod-layout .pl-form-group label,
+.hod-layout .profile-detail label {
+  color: var(--campus-muted);
+}
+
+.hod-layout .hod-form-group input,
+.hod-layout .hod-form-group select,
+.hod-layout .pl-form-group input,
+.hod-layout .pl-form-group select {
+  border-color: var(--campus-border);
+  background: var(--campus-white);
+  color: var(--campus-charcoal);
+}
+
+.hod-layout .hod-form-group input:focus,
+.hod-layout .hod-form-group select:focus,
+.hod-layout .pl-form-group input:focus,
+.hod-layout .pl-form-group select:focus {
+  border-color: var(--campus-lavender);
+  box-shadow: 0 0 0 3px rgba(135, 127, 193, 0.16);
+}
+
+.hod-layout .hod-save-button,
+.hod-layout .pl-create-button,
+.hod-layout .pl-assign-button {
+  border-color: var(--campus-lavender);
+  background: var(--campus-lavender);
+  color: var(--campus-white);
+}
+
+.hod-layout .hod-save-button:hover,
+.hod-layout .pl-create-button:hover,
+.hod-layout .pl-assign-button:hover {
+  background: var(--campus-hover);
+}
+
+.hod-layout .approve-button {
+  border-color: var(--campus-approved);
+  color: var(--campus-approved);
+}
+
+.hod-layout .reject-button {
+  border-color: var(--campus-overdue);
+  color: var(--campus-overdue);
+}
+
+.hod-layout .hod-form-group,
+.hod-layout .pl-form-group,
+.hod-layout .dashboard-bottom table,
+.hod-layout .hod-meetings-table {
+  font-family: Inter, "Segoe UI", Arial, sans-serif;
+}
+
+.hod-layout .hod-sidebar .sidebar-link {
+  font-size: 14px;
+}
+
+.hod-layout .hod-header h1 {
+  font-size: 36px;
+}
+
+.hod-layout .dashboard-bottom .card-heading h3,
+.hod-layout .hod-meetings-heading h3 {
+  font-size: 21px;
+}
+
+.hod-layout .dashboard-bottom table th,
+.hod-layout .dashboard-bottom table td,
+.hod-layout .hod-meetings-table thead th,
+.hod-layout .hod-meetings-table tbody td {
+  font-size: 13px;
+}
+
+.hod-layout .dashboard-bottom .dashboard-status {
+  font-size: 11px;
+}
+
+@media (max-width: 700px) {
+  .pl-permanent-lead-details {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Floating bottom navigation dock, styled to match the supplied reference. */
+.hod-layout .hod-sidebar,
+.hod-layout .hod-sidebar.collapsed {
+  position: fixed;
+  z-index: 1000;
+  left: 50%;
+  bottom: 8px;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  min-height: 0;
+  height: auto;
+  padding: 7px 9px;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  border: 5px solid #222026;
+  border-radius: 21px;
+  background: #222026;
+  box-shadow: 0 8px 26px rgba(34, 32, 38, 0.24);
+  scrollbar-width: none;
+}
+
+.hod-layout .hod-sidebar::-webkit-scrollbar {
+  display: none;
+}
+
+.hod-layout .sidebar-brand,
+.hod-layout .hod-sidebar.collapsed .sidebar-brand {
+  flex: 0 0 auto;
+  gap: 7px;
+  padding: 0 4px;
+  border: 0;
+}
+
+.hod-layout .sidebar-brand h2,
+.hod-layout .sidebar-brand p {
+  display: none;
+}
+
+.hod-layout .sidebar-brand .svce-logo {
+  width: 30px;
+  height: 30px;
+}
+
+.hod-layout .menu-toggle {
+  margin: 0;
+  padding: 5px;
+  color: #d2cedb;
+}
+
+.hod-layout .menu-toggle svg {
+  width: 18px;
+  height: 18px;
+}
+
+.hod-layout .sidebar-navigation,
+.hod-layout .hod-sidebar.collapsed .sidebar-navigation {
+  flex: 0 0 auto;
+  flex-direction: row;
+  align-items: center;
+  gap: 5px;
+  margin: 0;
+}
+
+.hod-layout .hod-sidebar .sidebar-link,
+.hod-layout .hod-sidebar.collapsed .sidebar-link {
+  flex: 0 0 auto;
+  width: auto;
+  min-width: 76px;
+  min-height: 54px;
+  height: auto;
+  padding: 6px 9px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  border: 0;
+  border-radius: 13px;
+  background: transparent;
+  color: #d2cedb;
+  font-family: Inter, "Segoe UI", Arial, sans-serif;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.15;
+  text-align: center;
+  white-space: normal;
+}
+
+.hod-layout .sidebar-link svg,
+.hod-layout .hod-sidebar.collapsed .sidebar-link svg {
+  width: 18px;
+  height: 18px;
+  color: #d2cedb;
+}
+
+.hod-layout .sidebar-link:hover,
+.hod-layout .hod-sidebar.collapsed .sidebar-link:hover {
+  background: rgba(219, 211, 245, 0.13);
+  color: #ffffff;
+}
+
+.hod-layout .sidebar-link.active,
+.hod-layout .sidebar-link.active:hover,
+.hod-layout .hod-sidebar.collapsed .sidebar-link.active {
+  background: #877fc1;
+  color: #222026;
+}
+
+.hod-layout .sidebar-link.active svg,
+.hod-layout .hod-sidebar.collapsed .sidebar-link.active svg {
+  color: #ffffff;
+}
+
+.hod-layout .logout-link,
+.hod-layout .hod-sidebar.collapsed .logout-link {
+  flex: 0 0 auto;
+  width: auto;
+  min-width: 58px;
+  min-height: 54px;
+  margin: 0;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 13px;
+}
+
+.hod-layout .hod-main {
+  width: 100%;
+  padding-bottom: 112px;
+}
+
+@media (max-width: 700px) {
+  .hod-layout .hod-sidebar,
+  .hod-layout .hod-sidebar.collapsed {
+    bottom: 6px;
+    max-width: calc(100vw - 12px);
+    padding: 5px;
+    gap: 3px;
+    border-width: 4px;
+    border-radius: 18px;
+  }
+
+  .hod-layout .sidebar-navigation,
+  .hod-layout .hod-sidebar.collapsed .sidebar-navigation {
+    gap: 2px;
+  }
+
+  .hod-layout .hod-sidebar .sidebar-link,
+  .hod-layout .hod-sidebar.collapsed .sidebar-link {
+    min-width: 58px;
+    min-height: 48px;
+    padding: 5px 6px;
+    font-size: 9px;
+  }
+
+  .hod-layout .sidebar-link svg,
+  .hod-layout .hod-sidebar.collapsed .sidebar-link svg {
+    width: 17px;
+    height: 17px;
+  }
+
+  .hod-layout .sidebar-brand .svce-logo {
+    width: 25px;
+    height: 25px;
+  }
+
+  .hod-layout .menu-toggle {
+    padding: 3px;
+  }
+
+  .hod-layout .logout-link,
+  .hod-layout .hod-sidebar.collapsed .logout-link {
+    min-width: 48px;
+    min-height: 48px;
+    padding: 5px;
+  }
+
+  .hod-layout .hod-main {
+    padding-bottom: 96px;
+  }
+}
+
+/* HOD dashboard meeting banner and header logout placement. */
+.hod-layout .next-meeting-banner {
+  border-color: var(--campus-lavender, #877fc1) !important;
+  background: var(--campus-lavender, #877fc1) !important;
+}
+
+.hod-layout .hod-header-logout {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 10px 12px;
+  border: 1px solid var(--campus-border, #e2e0ed);
+  border-radius: 10px;
+  background: var(--campus-white, #ffffff);
+  color: var(--campus-charcoal, #222026);
+  font: 600 14px Inter, "Segoe UI", Arial, sans-serif;
+  cursor: pointer;
+}
+
+.hod-layout .hod-header-logout:hover {
+  border-color: var(--campus-lavender, #877fc1);
+  color: var(--campus-deep-lavender, #625998);
+}
+
+.hod-layout .profile-edit-button {
+  background: var(--campus-lavender, #877fc1) !important;
+  color: var(--campus-white, #ffffff) !important;
+  box-shadow: 0 5px 14px rgba(135, 127, 193, 0.24);
+}
+
+.hod-layout .profile-edit-button:hover {
+  background: var(--campus-hover, #6b62a8) !important;
+  box-shadow: 0 8px 20px rgba(107, 98, 168, 0.3);
+}
+
+@media (max-width: 520px) {
+  .hod-layout .hod-header-actions {
+    gap: 10px;
+  }
+
+  .hod-layout .hod-header-logout {
+    gap: 0;
+    padding: 9px;
+  }
+
+  .hod-layout .hod-header-logout span {
+    display: none;
   }
 }

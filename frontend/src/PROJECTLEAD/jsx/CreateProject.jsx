@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import "../css/CreateProject.css";
-const API_URL = "http://localhost:5000";
+import { API_URL } from "../../api.js";
 export default function CreateProject() {
   const navigate = useNavigate();
   const [name, setName] = useState("");
@@ -16,7 +16,7 @@ export default function CreateProject() {
     try {
       const token = localStorage.getItem("token") || sessionStorage.getItem("token");
       if (!token) {
-        navigate("/login");
+        navigate("/login", { replace: true });
         return;
       }
       const response = await fetch(`${API_URL}/api/project-lead/projects`, {
