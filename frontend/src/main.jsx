@@ -21,7 +21,19 @@ class RouteErrorBoundary extends Component {
       return (
         <main role="alert" style={{ minHeight: "100vh", display: "grid", placeContent: "center", gap: 16, padding: 24, background: "#05070d", color: "#f3f1f8", textAlign: "center" }}>
           <h1 style={{ margin: 0 }}>This page couldn’t load</h1>
-          <p style={{ margin: 0, color: "#c1c4d4" }}>Return to the login page and try again.</p>
+          <p style={{ margin: 0, color: "#c1c4d4" }}>
+  Return to the login page and try again.
+</p>
+
+<pre style={{
+  color: "#ff9999",
+  whiteSpace: "pre-wrap",
+  textAlign: "left",
+  maxWidth: "800px",
+  fontSize: "14px"
+}}>
+  {this.state.error?.message}
+</pre>
           <Link to="/login" style={{ justifySelf: "center", color: "#ebb7f5" }}>Go to login</Link>
         </main>
       );

@@ -1,3 +1,4 @@
+import TeamMemberDashboard from "./TEAMMEMB/Dashboard.jsx";
 import HODDashboard from "./HOD/HOD pages/HODDashboard.jsx";
 import { useState, useEffect, useRef } from "react";
 import { Link, Navigate, Route, Routes, useNavigate } from "react-router-dom";
@@ -70,8 +71,14 @@ function saveLogin(data, rememberMe, navigate) {
       return;
     }
   }
-
-  navigate(data.user?.role === "PROJECT_LEAD" ? "/project-lead/dashboard" : "/dashboard");
+(data.user?.role === "PROJECT_LEAD" ? "/project-lead/dashboard" : "/dashboard");
+  if (data.user?.role === "PROJECT_LEAD") {
+  navigate("/project-lead/dashboard", { replace: true });
+} else if (data.user?.role === "TEAM_MEMBER") {
+  navigate("/team-member", { replace: true });
+} else {
+  navigate("/dashboard", { replace: true });
+}
 }
 
 /* =========================================================
@@ -3331,6 +3338,9 @@ function RegisterPage() {
     </main>
   );
 }
+/* =========================================================
+   MAIN ERP APP
+========================================================= */
 function RoleDashboard() {
   let storedUser;
 
@@ -3344,35 +3354,106 @@ function RoleDashboard() {
     return <Navigate to="/login" replace />;
   }
 
-  if (storedUser?.role === "HOD") return <HODDashboard />;
-  if (storedUser?.role === "PROJECT_LEAD") return <Navigate to="/project-lead/dashboard" replace />;
-  if (!storedUser) return <Navigate to="/login" replace />;
-  return <Dashboard />;
-}
-/* -------------------------------------------------------
-   APP ROUTES
-------------------------------------------------------- */
+  if (storedUser?.role === "HOD") {
+    return <HODDashboard />;
+  }
 
+  if (storedUser?.role === "TEAM_MEMBER") {
+    return <TeamMemberDashboard />;
+  }
+
+  if (storedUser?.role === "PROJECT_LEAD") {
+    return <Navigate to="/project-lead/dashboard" replace />;
+  }
+
+  return <Navigate to="/login" replace />;
+}
 export default function App() {
   return (
     <Routes>
-      {/* HOME PAGE */}
-      <Route element={<Home saveLogin={saveLogin} />}>
-        <Route index element={null} />
-        <Route path="login" element={null} />
-        <Route path="register" element={null} />
+      {/* LANDING PAGE */}
+      <Route
+        path="/"
+        element={<Home saveLogin={saveLogin} />}
+      />
+
+      {/* LOGIN */}
+      <Route
+        path="/login"
+        element={<LoginPage />}
+      />
+
+      {/* REGISTER */}
+      <Route
+        path="/register"
+        element={<RegisterPage />}
+      />
+
+      {/* GENERAL ROLE DASHBOARD */}
+      <Route
+        path="/dashboard"
+        element={<RoleDashboard />}
+      />
+
+      {/* TEAM MEMBER DASHBOARD */}
+      <Route
+        path="/team-member"
+        element={<TeamMemberDashboard />}
+      />
+
+      {/* HOD DASHBOARD */}
+      <Route
+        path="/hod"
+        element={<HODDashboard />}
+      />
+
+      {/* PROJECT LEAD WELCOME */}
+      <Route
+        path="/project-lead/welcome"
+        element={<ProjectLeadCover />}
+      />
+
+      {/* PROJECT LEAD SECTION */}
+      <Route
+        path="/project-lead"
+        element={<ProjectLeadLayout />}
+      >
+        <Route
+          index
+          element={<Navigate to="dashboard" replace />}
+        />
+
+        <Route
+          path="dashboard"
+          element={<ProjectLeadDashboard />}
+        />
+
+        <Route
+          path="projects"
+          element={<ProjectLeadProjects />}
+        />
+
+        <Route
+          path="profile"
+          element={<ProjectLeadProfile />}
+        />
+
+        <Route
+          path="create-project"
+          element={<CreateProject />}
+        />
+
+        <Route
+          path="projects/:projectId"
+          element={<ProjectDetails />}
+        />
       </Route>
-      <Route path="/dashboard" element={<RoleDashboard />} />
-      <Route path="/project-lead/welcome" element={<ProjectLeadCover />} />
-      <Route path="/project-lead" element={<ProjectLeadLayout />}>
-        <Route index element={<Navigate to="dashboard" replace />} />
-        <Route path="dashboard" element={<ProjectLeadDashboard />} />
-        <Route path="projects" element={<ProjectLeadProjects />} />
-        <Route path="profile" element={<ProjectLeadProfile />} />
-        <Route path="create-project" element={<CreateProject />} />
-        <Route path="projects/:projectId" element={<ProjectDetails />} />
-      </Route>
-      <Route path="*" element={<Navigate to="/" replace />} />
+
+      {/* FALLBACK */}
+      <Route
+        path="*"
+        element={<Navigate to="/" replace />}
+      />
     </Routes>
   );
 }
