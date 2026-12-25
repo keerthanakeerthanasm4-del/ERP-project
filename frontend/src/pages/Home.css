@@ -1332,7 +1332,7 @@
 
 /* Reference sky and surface luminance. */
 .vision-window {
-  background: #02050c url("../assets/portal-nebula.webp") center / cover no-repeat;
+  background: #02050c url("../assets/portal-nebula.svg") center / cover no-repeat;
 }
 .vision-floating-card {
   background: linear-gradient(145deg, rgba(13,21,41,.94), rgba(7,14,28,.92));
