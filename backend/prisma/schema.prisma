@@ -192,6 +192,7 @@ model TechLead {
 
   membership ProjectMember @relation(fields: [membershipId, projectId], references: [membershipId, projectId], onDelete: Cascade)
 
+  @@unique([membershipId, projectId])
   @@index([projectId])
 }
 
@@ -202,6 +203,7 @@ model TeamLead {
 
   membership ProjectMember @relation(fields: [membershipId, projectId], references: [membershipId, projectId], onDelete: Cascade)
 
+  @@unique([membershipId, projectId])
   @@index([projectId])
 }
 
@@ -212,6 +214,7 @@ model TeamMember {
 
   membership ProjectMember @relation(fields: [membershipId, projectId], references: [membershipId, projectId], onDelete: Cascade)
 
+  @@unique([membershipId, projectId])
   @@index([projectId])
 }
 
