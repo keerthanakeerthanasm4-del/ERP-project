@@ -2,18 +2,14 @@ import { useCallback, useState, useEffect } from "react";
 import { API_URL } from "../../api.js";
 import {
   UserPlus,
-  Users,
-  FolderKanban,
   Plus,
-  ChevronDown,
-  Trash2,
   UserRound,
-  ArrowRightLeft,
+  Eye,
+  EyeOff,
 } from "lucide-react";
 
 function CreateProjectLead() {
   const [leads, setLeads] = useState([]);
-  const [students, setStudents] = useState([]);
   const [loading, setLoading] = useState(true);
 
   const [form, setForm] = useState({
@@ -23,19 +19,12 @@ function CreateProjectLead() {
     temporaryPassword: "",
   });
 
-  const [selectedLead, setSelectedLead] = useState("");
-  const [projectLeadSearch, setProjectLeadSearch] = useState("");
-  const [projectLeadDropdownOpen, setProjectLeadDropdownOpen] = useState(false);
-  const [studentEmail, setStudentEmail] = useState("");
-  const [studentPassword, setStudentPassword] = useState("");
-  const [currentAssignment, setCurrentAssignment] = useState(null);
-  const [history, setHistory] = useState([]);
   const [message, setMessage] = useState("");
   const [resetLeadId, setResetLeadId] = useState("");
   const [resetPassword, setResetPassword] = useState("");
-  const [createLeadOpen, setCreateLeadOpen] = useState(false);
   const [resetPasswordOpen, setResetPasswordOpen] = useState(false);
-  const [assignmentHistoryOpen, setAssignmentHistoryOpen] = useState(false);
+  const [showCreatePassword, setShowCreatePassword] = useState(false);
+  const [showResetPassword, setShowResetPassword] = useState(false);
 
 
   // READ API RESPONSE
@@ -90,92 +79,11 @@ function CreateProjectLead() {
     }
   }, []);
 
-  const fetchRegisteredStudents = useCallback(async () => {
-    try {
-      const token = localStorage.getItem("token") || sessionStorage.getItem("token");
-      const response = await fetch(`${API_URL}/api/hod/registered-students`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      const data = await readApiResponse(response);
-      if (!response.ok) throw new Error(data.message || "Failed to fetch registered users.");
-      setStudents((data.students || []).map((student) => ({
-        id: student.user_id,
-        name: student.name,
-        email: student.email,
-        department: student.dept_name || "Not specified",
-        usn: student.usn,
-      })));
-    } catch (error) {
-      console.error("Fetch Registered Students Error:", error);
-      setMessage(error.message);
-    }
-  }, []);
-
-  // FETCH CURRENT DEPARTMENT ASSIGNMENT
-  const fetchCurrentAssignment = useCallback(async () => {
-    try {
-      const token =
-        localStorage.getItem("token") ||
-        sessionStorage.getItem("token");
-
-      const response = await fetch(
-        `${API_URL}/api/hod/department-assignment`,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        }
-      );
-
-      const data = await readApiResponse(response);
-
-      if (!response.ok) {
-        throw new Error(data.message || "Failed to fetch assignment");
-      }
-
-      setCurrentAssignment(data.assignment || null);
-    } catch (error) {
-      console.error("Fetch Assignment Error:", error);
-      setMessage(error.message);
-    }
-  }, []);
-// FETCH PROJECT LEAD ASSIGNMENT HISTORY
-const fetchAssignmentHistory = useCallback(async () => {
-  try {
-    const token =
-      localStorage.getItem("token") ||
-      sessionStorage.getItem("token");
-
-    const response = await fetch(
-      `${API_URL}/api/hod/department-assignment-history`,
-      {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      }
-    );
-
-    const data = await readApiResponse(response);
-
-    if (!response.ok) {
-      throw new Error(data.message || "Failed to fetch assignment history");
-    }
-
-    setHistory(data || []);
-  } catch (error) {
-    console.error("Fetch Assignment History Error:", error);
-    setMessage(error.message);
-  }
-}, []);
   // LOAD DATA WHEN PAGE OPENS
   useEffect(() => {
-  // These functions start async requests; state updates occur after responses.
-  // eslint-disable-next-line react-hooks/set-state-in-effect
-  fetchProjectLeads();
-  fetchRegisteredStudents();
-  fetchCurrentAssignment();
-  fetchAssignmentHistory();
- }, [fetchProjectLeads, fetchRegisteredStudents, fetchCurrentAssignment, fetchAssignmentHistory]);
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    fetchProjectLeads();
+  }, [fetchProjectLeads]);
 
   // CREATE PERMANENT PROJECT LEAD MODULE ACCOUNT
   const handleCreateLead = async (e) => {
@@ -213,8 +121,21 @@ const fetchAssignmentHistory = useCallback(async () => {
         name: "",
         email: "",
         department: "",
-    temporaryPassword: "",
+        temporaryPassword: "",
       });
+      setShowCreatePassword(false);
+
+      if (data.projectLead) {
+        const createdLead = {
+          id: data.projectLead.user_id,
+          name: data.projectLead.name,
+          email: data.projectLead.email,
+          department: data.projectLead.dept_name || "Not specified",
+          usn: data.projectLead.usn,
+        };
+        setLeads((currentLeads) => [...currentLeads, createdLead]);
+        setResetLeadId(String(createdLead.id));
+      }
 
       setMessage(
         `Permanent Project Lead account created successfully! Temporary password: ${data.temporaryPassword}`
@@ -241,101 +162,15 @@ const fetchAssignmentHistory = useCallback(async () => {
       const data = await readApiResponse(response);
       if (!response.ok) throw new Error(data.message || "Failed to reset Project Lead password.");
       setResetPassword("");
+      setShowResetPassword(false);
+      setResetPasswordOpen(false);
       setMessage(data.message);
     } catch (error) {
       setMessage(error.message || "Failed to reset Project Lead password.");
     }
   };
 
-  // ASSIGN OR CHANGE DEPARTMENT PROJECT LEAD
-  const handleAssignLead = async () => {
-    if (!selectedLead || !studentEmail.trim() || !studentPassword) {
-      setMessage(
-        "Select a Project Lead account and enter its registered email and password."
-      );
-      return;
-    }
-
-    try {
-      const token =
-        localStorage.getItem("token") ||
-        sessionStorage.getItem("token");
-
-      const response = await fetch(
-        `${API_URL}/api/hod/department-assignment`,
-        {
-          method: "PUT",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({
-            studentId: selectedLead,
-            email: studentEmail.trim(),
-            password: studentPassword,
-          }),
-        }
-      );
-
-      const data = await readApiResponse(response);
-
-      if (!response.ok) {
-        throw new Error(data.message || "Failed to assign Project Lead");
-      }
-
-      setMessage(data.message);
-      setSelectedLead("");
-      setStudentEmail("");
-      setStudentPassword("");
-
-      await fetchCurrentAssignment();
-      await fetchAssignmentHistory();
-    } catch (error) {
-      console.error("Assign Project Lead Error:", error);
-      setMessage(error.message);
-    }
-  };
-
-  // REMOVE DEPARTMENT PROJECT LEAD
-  const handleRemoveAssignment = async () => {
-    const confirmed = window.confirm(
-      "Are you sure you want to remove the current Project Lead assignment?"
-    );
-
-    if (!confirmed) return;
-
-    try {
-      const token =
-        localStorage.getItem("token") ||
-        sessionStorage.getItem("token");
-
-      const response = await fetch(
-        `${API_URL}/api/hod/department-assignment`,
-        {
-          method: "DELETE",
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        }
-      );
-
-      const data = await readApiResponse(response);
-
-      if (!response.ok) {
-        throw new Error(data.message || "Failed to remove assignment");
-      }
-
-      setCurrentAssignment(null);
-      setMessage(data.message);
-      await fetchAssignmentHistory();
-    } catch (error) {
-      console.error("Remove Project Lead Error:", error);
-      setMessage(error.message);
-    }
-  };
-
   const permanentLeads = leads.filter((lead) => !lead.usn);
-  const registeredLeads = students;
 
   return (
     <div className="project-lead-page">
@@ -344,7 +179,7 @@ const fetchAssignmentHistory = useCallback(async () => {
       <div className="pl-page-header">
         <div>
           <h1>Create Project Lead</h1>
-          <p>Create the permanent account and manage department assignments.</p>
+          <p>Create and manage the permanent Project Lead account.</p>
         </div>
 
         <div className="pl-header-badge">
@@ -384,205 +219,18 @@ const fetchAssignmentHistory = useCallback(async () => {
         )}
       </div>
 
-      {/* DEPARTMENT PROJECT LEAD ASSIGNMENT */}
-      <div className="pl-main-card">
-
-        <div className="pl-section-title">
-          <div className="pl-title-icon purple">
-            <ArrowRightLeft size={22} />
-          </div>
-
-          <div>
-            <h2>Add & Manage Project Leads</h2>
-            <p>Assign, view, change or remove the department Project Lead.</p>
-          </div>
-        </div>
-
-        {/* ASSIGNMENT FORM */}
-        <div className="pl-assignment-form">
-
-          <div className="pl-form-group">
-            <label>Select Project Lead</label>
-
-            <div className="pl-searchable-select">
-              <button
-                type="button"
-                className="pl-searchable-select-trigger"
-                aria-haspopup="listbox"
-                aria-expanded={projectLeadDropdownOpen}
-                onClick={() => setProjectLeadDropdownOpen((open) => !open)}
-              >
-                {leads.find((lead) => String(lead.id) === selectedLead)
-                  ? `${leads.find((lead) => String(lead.id) === selectedLead).name} (${leads.find((lead) => String(lead.id) === selectedLead).email})`
-                  : "Choose Project Lead"}
-                <span aria-hidden="true">▾</span>
-              </button>
-
-              {projectLeadDropdownOpen && (
-                <div className="pl-searchable-select-menu">
-                  <input
-                    type="search"
-                    placeholder="Search by name or email"
-                    value={projectLeadSearch}
-                    onChange={(e) => setProjectLeadSearch(e.target.value)}
-                    aria-label="Search registered users"
-                    autoFocus
-                  />
-                  <div role="listbox" aria-label="Registered users">
-                    {registeredLeads
-                      .filter((lead) =>
-                        `${lead.name} ${lead.email}`
-                          .toLowerCase()
-                          .includes(projectLeadSearch.trim().toLowerCase())
-                      )
-                      .map((lead) => (
-                        <button
-                          type="button"
-                          role="option"
-                          aria-selected={String(lead.id) === selectedLead}
-                          key={lead.id}
-                          onClick={() => {
-                            setSelectedLead(String(lead.id));
-                            setStudentEmail("");
-                            setStudentPassword("");
-                            setProjectLeadDropdownOpen(false);
-                            setProjectLeadSearch("");
-                          }}
-                        >
-                          {lead.name} ({lead.email})
-                        </button>
-                      ))}
-                    {registeredLeads.filter((lead) =>
-                      `${lead.name} ${lead.email}`
-                        .toLowerCase()
-                        .includes(projectLeadSearch.trim().toLowerCase())
-                    ).length === 0 && <p>No registered users found.</p>}
-                  </div>
-                </div>
-              )}
-            </div>
-                    {registeredLeads.length === 0 && !loading && (
-                      <p>No registered accounts are available to assign.</p>
-                    )}
-          </div>
-
-          <div className="pl-form-group">
-            <label>Project Lead Email</label>
-
-            <input
-              type="email"
-              placeholder="Enter the account email"
-              value={studentEmail}
-              onChange={(e) => setStudentEmail(e.target.value)}
-            />
-          </div>
-
-          <div className="pl-form-group">
-            <label>Project Lead Password</label>
-
-            <input
-              type="password"
-              placeholder="Enter the account password"
-              value={studentPassword}
-              onChange={(e) => setStudentPassword(e.target.value)}
-            />
-          </div>
-
-          <button
-            type="button"
-            className="pl-assign-button"
-            onClick={handleAssignLead}
-          >
-            <UserPlus size={17} />
-            Assign Lead
-          </button>
-
-        </div>
-
-        <hr className="pl-assignment-divider" />
-
-        {/* CURRENT ASSIGNMENT */}
-        <div className="pl-section-title pl-existing-heading">
-          <div className="pl-title-icon">
-            <FolderKanban size={22} />
-          </div>
-
-          <div>
-            <h2>Current Assignment</h2>
-            <p>Current Department Project Lead.</p>
-          </div>
-        </div>
-
-        <div className="pl-project-list">
-
-          {currentAssignment ? (
-
-            <div className="pl-project-row">
-
-              <div className="pl-project-icon">
-                <UserRound size={22} />
-              </div>
-
-              <div className="pl-project-info">
-                <h3>{currentAssignment.name}</h3>
-
-                <p>
-                  Project Lead: {currentAssignment.email}
-                </p>
-
-                <p>
-                  Department: {currentAssignment.dept_name || "Not specified"}
-                </p>
-              </div>
-
-              <span className="pl-assigned-status">
-                Assigned
-              </span>
-
-              <button
-                className="pl-remove-button"
-                onClick={handleRemoveAssignment}
-                title="Remove department assignment"
-              >
-                <Trash2 size={17} />
-              </button>
-
-            </div>
-
-          ) : (
-
-            <p className="pl-empty-message">
-              No Project Lead is currently assigned to this department.
-            </p>
-
-          )}
-
-        </div>
-
-      </div>
-
       {/* CREATE PERMANENT ACCOUNT */}
       <div className="pl-main-card">
-        <button
-          type="button"
-          className="pl-section-title pl-accordion-trigger"
-          aria-expanded={createLeadOpen}
-          aria-controls="create-project-lead-panel"
-          onClick={() => setCreateLeadOpen((open) => !open)}
-        >
+        <div className="pl-section-title">
           <span className="pl-title-icon">
             <UserPlus size={22} />
           </span>
-          <span className="pl-accordion-copy">
-            <span className="pl-accordion-title">Create New Permanent Project Lead account</span>
-            <span className="pl-accordion-description">Create the permanent Project Lead account.</span>
-          </span>
-          <ChevronDown className={createLeadOpen ? "pl-accordion-chevron open" : "pl-accordion-chevron"} size={21} />
-        </button>
-
-        {createLeadOpen && (
-        <div id="create-project-lead-panel" className="pl-accordion-content">
-          <form onSubmit={handleCreateLead}>
+          <div>
+            <h2>Create New Permanent Project Lead Account</h2>
+            <p>Create the account and manage its password.</p>
+          </div>
+        </div>
+        <form onSubmit={handleCreateLead}>
 
           <div className="pl-form-grid">
 
@@ -614,16 +262,27 @@ const fetchAssignmentHistory = useCallback(async () => {
 
             <div className="pl-form-group">
               <label htmlFor="project-lead-temporary-password">Temporary Password</label>
-              <input
-                id="project-lead-temporary-password"
-                type="password"
-                placeholder="Set a temporary password (at least 8 characters)"
-                value={form.temporaryPassword}
-                onChange={(e) => setForm({ ...form, temporaryPassword: e.target.value })}
-                minLength={8}
-                autoComplete="new-password"
-                required
-              />
+              <div className="pl-password-input">
+                <input
+                  id="project-lead-temporary-password"
+                  type={showCreatePassword ? "text" : "password"}
+                  placeholder="Set a temporary password (at least 8 characters)"
+                  value={form.temporaryPassword}
+                  onChange={(e) => setForm({ ...form, temporaryPassword: e.target.value })}
+                  minLength={8}
+                  autoComplete="new-password"
+                  required
+                />
+                <button
+                  type="button"
+                  className="pl-password-toggle"
+                  onClick={() => setShowCreatePassword((visible) => !visible)}
+                  aria-label={showCreatePassword ? "Hide temporary password" : "Show temporary password"}
+                  aria-pressed={showCreatePassword}
+                >
+                  {showCreatePassword ? <EyeOff size={20} /> : <Eye size={20} />}
+                </button>
+              </div>
             </div>
 
             <div className="pl-form-group">              <label>Department</label>
@@ -652,35 +311,29 @@ const fetchAssignmentHistory = useCallback(async () => {
 
           </div>
 
-          <button type="submit" className="pl-create-button">
-            <Plus size={18} />
-            Create Project Lead
-          </button>
+          <div className="pl-create-actions">
+            <button type="submit" className="pl-create-button">
+              <Plus size={18} />
+              Create Project Lead
+            </button>
+            <button
+              type="button"
+              className="pl-reset-toggle"
+              onClick={() => setResetPasswordOpen((open) => !open)}
+              aria-expanded={resetPasswordOpen}
+              aria-controls="reset-project-lead-panel"
+              disabled={loading || permanentLeads.length === 0}
+            >
+              <UserRound size={17} />
+              {resetPasswordOpen ? "Close Password Reset" : "Reset Project Lead Password"}
+            </button>
+          </div>
 
-          </form>
-        </div>
-        )}
-
-      </div>
-
-      {/* RESET EXISTING PROJECT LEAD PASSWORD */}
-      <div className="pl-main-card">
-        <button
-          type="button"
-          className="pl-section-title pl-accordion-trigger"
-          aria-expanded={resetPasswordOpen}
-          aria-controls="reset-project-lead-panel"
-          onClick={() => setResetPasswordOpen((open) => !open)}
-        >
-          <span className="pl-title-icon purple"><UserRound size={22} /></span>
-          <span className="pl-accordion-copy">
-            <span className="pl-accordion-title">Reset Permanent Project Lead Account Password</span>
-            <span className="pl-accordion-description">Set a new temporary password for the existing account. Project assignments remain unchanged.</span>
-          </span>
-          <ChevronDown className={resetPasswordOpen ? "pl-accordion-chevron open" : "pl-accordion-chevron"} size={21} />
-        </button>
+        </form>
         {resetPasswordOpen && (
-        <div id="reset-project-lead-panel" className="pl-accordion-content">
+        <div id="reset-project-lead-panel" className="pl-reset-inline">
+          <h3>Reset Permanent Project Lead Password</h3>
+          <p>Set a new temporary password for the existing account.</p>
           <form onSubmit={handleResetLeadPassword}>
           <div className="pl-form-grid">
             <div className="pl-form-group">
@@ -692,88 +345,30 @@ const fetchAssignmentHistory = useCallback(async () => {
             </div>
             <div className="pl-form-group">
               <label htmlFor="reset-project-lead-password">New temporary password</label>
-              <input id="reset-project-lead-password" type="password" value={resetPassword} onChange={(e) => setResetPassword(e.target.value)} minLength={8} autoComplete="new-password" placeholder="At least 8 characters" required />
+              <div className="pl-password-input">
+                <input id="reset-project-lead-password" type={showResetPassword ? "text" : "password"} value={resetPassword} onChange={(e) => setResetPassword(e.target.value)} minLength={8} autoComplete="new-password" placeholder="At least 8 characters" required />
+                <button
+                  type="button"
+                  className="pl-password-toggle"
+                  onClick={() => setShowResetPassword((visible) => !visible)}
+                  aria-label={showResetPassword ? "Hide new temporary password" : "Show new temporary password"}
+                  aria-pressed={showResetPassword}
+                >
+                  {showResetPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+                </button>
+              </div>
             </div>
           </div>
           <button type="submit" className="pl-create-button" disabled={loading || permanentLeads.length === 0}>
             Reset Password
           </button>
           </form>
+          <button type="button" className="pl-reset-cancel" onClick={() => setResetPasswordOpen(false)}>
+            Cancel
+          </button>
         </div>
         )}
       </div>
-
-{/* PROJECT LEAD ASSIGNMENT HISTORY */}
-<div className="pl-main-card">
-
-  <button
-    type="button"
-    className="pl-section-title pl-accordion-trigger"
-    aria-expanded={assignmentHistoryOpen}
-    aria-controls="project-lead-assignment-history-panel"
-    onClick={() => setAssignmentHistoryOpen((open) => !open)}
-  >
-    <span className="pl-title-icon">
-      <Users size={22} />
-    </span>
-    <span className="pl-accordion-copy">
-      <span className="pl-accordion-title">Project Lead Assignment History</span>
-      <span className="pl-accordion-description">View previously assigned department Project Leads.</span>
-    </span>
-    <ChevronDown className={assignmentHistoryOpen ? "pl-accordion-chevron open" : "pl-accordion-chevron"} size={21} />
-  </button>
-
-  {assignmentHistoryOpen && (
-  <div id="project-lead-assignment-history-panel" className="pl-accordion-content">
-  <div className="pl-history-table-wrapper">
-
-    <table className="pl-history-table">
-
-      <thead>
-        <tr>
-          <th>Sl. No.</th>
-          <th>Project Lead</th>
-          <th>Email</th>
-          <th>Department</th>
-          <th>Assigned On</th>
-          <th>Relieved On</th>
-        </tr>
-      </thead>
-
-      <tbody>
-        {history.length > 0 ? (
-          history.map((item, index) => (
-            <tr key={item.id}>
-              <td>{index + 1}</td>
-              <td>{item.assignedName}</td>
-              <td>{item.assignedEmail}</td>
-              <td>{item.department || "Not specified"}</td>
-              <td>
-                {new Date(item.assignedAt).toLocaleDateString("en-IN")}
-              </td>
-              <td>
-                {item.relievedAt
-                  ? new Date(item.relievedAt).toLocaleDateString("en-IN")
-                  : "Currently Assigned"}
-              </td>
-            </tr>
-          ))
-        ) : (
-          <tr>
-            <td colSpan="6" className="pl-history-empty">
-              No Project Lead assignment history available.
-            </td>
-          </tr>
-        )}
-      </tbody>
-
-    </table>
-
-  </div>
-  </div>
-  )}
-
-</div>
 
     </div>
   );
