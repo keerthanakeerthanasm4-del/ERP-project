@@ -2,6 +2,10 @@ import { useCallback, useState, useEffect } from "react";
 import { API_URL } from "../../api.js";
 import {
   UserPlus,
+  Search,
+  Mail,
+  Building2,
+  FolderKanban,
   Plus,
   UserRound,
   Eye,
@@ -19,6 +23,11 @@ function CreateProjectLead() {
     temporaryPassword: "",
   });
 
+  const [search, setSearch] = useState("");
+  const [selectedLead, setSelectedLead] = useState("");
+  const [studentEmail, setStudentEmail] = useState("");
+  const [studentPassword, setStudentPassword] = useState("");
+  const [currentAssignment, setCurrentAssignment] = useState(null);
   const [message, setMessage] = useState("");
   const [resetLeadId, setResetLeadId] = useState("");
   const [resetPassword, setResetPassword] = useState("");
@@ -79,11 +88,61 @@ function CreateProjectLead() {
     }
   }, []);
 
+  const fetchRegisteredStudents = async () => {
+    try {
+      const token = localStorage.getItem("token") || sessionStorage.getItem("token");
+      const response = await fetch(`${API_URL}/api/hod/registered-students`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await readApiResponse(response);
+      if (!response.ok) throw new Error(data.message || "Failed to fetch registered users.");
+      setStudents((data.students || []).map((student) => ({
+        id: student.user_id,
+        name: student.name,
+        email: student.email,
+        department: student.dept_name || "Not specified",
+        usn: student.usn,
+      })));
+    } catch (error) {
+      console.error("Fetch Registered Students Error:", error);
+      setMessage(error.message);
+    }
+  };
+
+  // FETCH CURRENT DEPARTMENT ASSIGNMENT
+  const fetchCurrentAssignment = async () => {
+    try {
+      const token =
+        localStorage.getItem("token") ||
+        sessionStorage.getItem("token");
+
+      const response = await fetch(
+        `${API_URL}/api/hod/department-assignment`,
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+
+      const data = await readApiResponse(response);
+
+      if (!response.ok) {
+        throw new Error(data.message || "Failed to fetch assignment");
+      }
+
+      setCurrentAssignment(data.assignment || null);
+    } catch (error) {
+      console.error("Fetch Assignment Error:", error);
+      setMessage(error.message);
+    }
+  };
   // LOAD DATA WHEN PAGE OPENS
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    fetchProjectLeads();
-  }, [fetchProjectLeads]);
+  fetchProjectLeads();
+  fetchRegisteredStudents();
+  fetchCurrentAssignment();
+}, []);
 
   // CREATE PERMANENT PROJECT LEAD MODULE ACCOUNT
   const handleCreateLead = async (e) => {
@@ -170,6 +229,98 @@ function CreateProjectLead() {
     }
   };
 
+  // ASSIGN OR CHANGE DEPARTMENT PROJECT LEAD
+  const handleAssignLead = async () => {
+    if (!selectedLead || !studentEmail.trim() || !studentPassword) {
+      setMessage(
+        "Select a Project Lead account and enter its registered email and password."
+      );
+      return;
+    }
+
+    try {
+      const token =
+        localStorage.getItem("token") ||
+        sessionStorage.getItem("token");
+
+      const response = await fetch(
+        `${API_URL}/api/hod/department-assignment`,
+        {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            studentId: selectedLead,
+            email: studentEmail.trim(),
+            password: studentPassword,
+          }),
+        }
+      );
+
+      const data = await readApiResponse(response);
+
+      if (!response.ok) {
+        throw new Error(data.message || "Failed to assign Project Lead");
+      }
+
+      setMessage(data.message);
+      setSelectedLead("");
+      setStudentEmail("");
+      setStudentPassword("");
+
+      await fetchCurrentAssignment();
+    } catch (error) {
+      console.error("Assign Project Lead Error:", error);
+      setMessage(error.message);
+    }
+  };
+
+  // REMOVE DEPARTMENT PROJECT LEAD
+  const handleRemoveAssignment = async () => {
+    const confirmed = window.confirm(
+      "Are you sure you want to remove the current Project Lead assignment?"
+    );
+
+    if (!confirmed) return;
+
+    try {
+      const token =
+        localStorage.getItem("token") ||
+        sessionStorage.getItem("token");
+
+      const response = await fetch(
+        `${API_URL}/api/hod/department-assignment`,
+        {
+          method: "DELETE",
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+
+      const data = await readApiResponse(response);
+
+      if (!response.ok) {
+        throw new Error(data.message || "Failed to remove assignment");
+      }
+
+      setCurrentAssignment(null);
+      setMessage(data.message);
+    } catch (error) {
+      console.error("Remove Project Lead Error:", error);
+      setMessage(error.message);
+    }
+  };
+
+  // SEARCH PROJECT LEAD ACCOUNTS
+  const filteredLeads = leads.filter(
+    (lead) =>
+      lead.name.toLowerCase().includes(search.toLowerCase()) ||
+      lead.email.toLowerCase().includes(search.toLowerCase()) ||
+      lead.department.toLowerCase().includes(search.toLowerCase())
+  );
   const permanentLeads = leads.filter((lead) => !lead.usn);
 
   return (
@@ -368,6 +519,67 @@ function CreateProjectLead() {
           </button>
         </div>
         )}
+
+        <hr className="pl-assignment-divider" />
+
+        {/* CURRENT ASSIGNMENT */}
+        <div className="pl-section-title pl-existing-heading">
+          <div className="pl-title-icon">
+            <FolderKanban size={22} />
+          </div>
+
+          <div>
+            <h2>Current Assignment</h2>
+            <p>Current department-wide Project Lead.</p>
+          </div>
+        </div>
+
+        <div className="pl-project-list">
+
+          {currentAssignment ? (
+
+            <div className="pl-project-row">
+
+              <div className="pl-project-icon">
+                <UserRound size={22} />
+              </div>
+
+              <div className="pl-project-info">
+                <h3>{currentAssignment.name}</h3>
+
+                <p>
+                  Project Lead: {currentAssignment.email}
+                </p>
+
+                <p>
+                  Department: {currentAssignment.dept_name || "Not specified"}
+                </p>
+              </div>
+
+              <span className="pl-assigned-status">
+                Assigned
+              </span>
+
+              <button
+                className="pl-remove-button"
+                onClick={handleRemoveAssignment}
+                title="Remove department assignment"
+              >
+                <Trash2 size={17} />
+              </button>
+
+            </div>
+
+          ) : (
+
+            <p className="pl-empty-message">
+              No Project Lead is currently assigned to this department.
+            </p>
+
+          )}
+
+        </div>
+
       </div>
 
     </div>
