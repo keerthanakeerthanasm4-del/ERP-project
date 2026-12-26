@@ -1,5 +1,5 @@
 import ProjectPhases from "./ProjectPhases";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import "../css/ProjectDetails.css";
 import { API_URL } from "../../api.js";
@@ -64,6 +64,10 @@ export default function ProjectDetails() {
       setLoading(false);
     }
   }
+
+  const syncPhases = useCallback((nextPhases) => {
+    setProject((current) => current ? { ...current, phases: nextPhases } : current);
+  }, []);
 
   useEffect(() => {
     if (!token()) {
@@ -171,7 +175,7 @@ export default function ProjectDetails() {
   const phases = project?.phases || [];
 
   const completedPhases = phases.filter(
-    phase => phase.is_completed
+    phase => phase.status === "COMPLETED"
   ).length;
 
   const progressPercent = phases.length
@@ -391,7 +395,9 @@ export default function ProjectDetails() {
             {/* NEW: PROJECT PHASES COMPONENT */}
             {showPhases && (
               <ProjectPhases
+                projectId={project.project_id}
                 projectName={project.project_name}
+                onPhasesChange={syncPhases}
               />
             )}
 

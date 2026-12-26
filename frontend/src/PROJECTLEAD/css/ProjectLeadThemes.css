@@ -17,7 +17,7 @@
 }
 .pl-app-shell,.pl-app-shell *{box-sizing:border-box}
 .pl-app-shell .pl-sidebar,.pl-app-shell .pl-profile-header{background:var(--pl-surface-2)!important;color:var(--pl-text)!important;border-color:var(--pl-border)!important}
-.pl-app-shell .pl-main-area,.pl-app-shell .pl-dashboard-content,.pl-app-shell .pl-feature-page,.pl-app-shell .pl-profile-page,.pl-app-shell .create-project-page,.pl-app-shell .pd-page,.pl-app-shell .phases-page{background:var(--pl-bg)!important;color:var(--pl-text)!important}
+.pl-app-shell .pl-main-area,.pl-app-shell .pl-dashboard-content,.pl-app-shell .pl-feature-page,.pl-app-shell .pl-profile-page,.pl-app-shell .pd-page,.pl-app-shell .phases-page{background:var(--pl-bg)!important;color:var(--pl-text)!important}
 .pl-app-shell .pl-topbar{background:var(--pl-surface)!important;color:var(--pl-text)!important;border-color:var(--pl-border)!important}
 .pl-app-shell .pl-brand-lockup,.pl-app-shell .pl-brand-lockup strong,.pl-app-shell .pl-account-copy strong,.pl-app-shell .pl-breadcrumb strong,.pl-app-shell .pl-side-link,.pl-app-shell .pl-sidebar-note strong,.pl-app-shell h1,.pl-app-shell h2,.pl-app-shell h3,.pl-app-shell h4,.pl-app-shell .pl-feature-heading h1,.pl-app-shell .pl-profile-heading h2,.pl-app-shell .pd-project-card h1,.pl-app-shell .phases-header h1{color:var(--pl-text)!important}
 .pl-app-shell .pl-brand-lockup span,.pl-app-shell .pl-account-copy small,.pl-app-shell .pl-breadcrumb span,.pl-app-shell .pl-side-label,.pl-app-shell .pl-sidebar-note small,.pl-app-shell .pl-kicker,.pl-app-shell .pl-page-intro p,.pl-app-shell .pl-panel-heading p,.pl-app-shell .pl-feature-heading p,.pl-app-shell .pl-section-detail,.pl-app-shell .pl-profile-banner p,.pl-app-shell .pl-profile-heading p,.pl-app-shell .pl-profile-field label,.pl-app-shell .pd-eyebrow,.pl-app-shell .pd-meta,.pl-app-shell .pd-meta b,.pl-app-shell .phases-subtitle,.pl-app-shell .phases-project-name,.pl-app-shell .phase-description,.pl-app-shell .phase-dates,.pl-app-shell .cp-eyebrow,.pl-app-shell .cp-intro{color:var(--pl-muted)!important}
@@ -42,13 +42,14 @@
 .pl-app-shell .pl-profile-error,.pl-app-shell .pd-error,.pl-app-shell .cp-error{color:var(--pl-danger)!important}
 .pl-app-shell .progress-track,.pl-app-shell .pl-progress-track{background:var(--pl-raised)!important}
 .pl-app-shell .progress-fill,.pl-app-shell .pd-progress-bar{background:var(--pl-accent)!important}
-.pl-app-shell .pl-theme-control{display:flex;align-items:center;gap:9px;color:var(--pl-muted);font-size:12px;font-weight:650}
-.pl-app-shell .pl-theme-control select{min-height:36px;padding:7px 30px 7px 11px;border-radius:10px;cursor:pointer}
+.pl-app-shell .pl-theme-toggle{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:36px;padding:0 12px;border:1px solid var(--pl-border);border-radius:11px;background:var(--pl-surface-2);color:var(--pl-text);font:inherit;font-size:12px;font-weight:700;cursor:pointer;transition:background-color .18s ease,border-color .18s ease,transform .18s ease}
+.pl-app-shell .pl-theme-toggle:hover{border-color:var(--pl-accent);background:var(--pl-raised);transform:translateY(-1px)}
+.pl-app-shell .pl-theme-toggle svg{color:var(--pl-accent)}
 .pl-app-shell button,.pl-app-shell a{transition:background-color .18s ease,color .18s ease,border-color .18s ease}
 .pl-app-shell button:focus-visible,.pl-app-shell a:focus-visible,.pl-app-shell input:focus-visible,.pl-app-shell select:focus-visible,.pl-app-shell textarea:focus-visible{outline:2px solid var(--pl-accent)!important;outline-offset:2px}
 .pl-app-shell .pl-global-particles{opacity:.18;pointer-events:none}
 .pl-app-shell[data-pl-theme="silver"] .pl-global-particles{opacity:.035}
-@media(max-width:760px){.pl-app-shell .pl-theme-control{gap:5px}.pl-app-shell .pl-theme-control span{display:none}.pl-app-shell .pl-theme-control select{max-width:118px}}
+@media(max-width:760px){.pl-app-shell .pl-theme-toggle span{display:none}.pl-app-shell .pl-theme-toggle{width:36px;padding:0}}
 @media(prefers-reduced-motion:reduce){.pl-app-shell,.pl-app-shell *{transition-duration:.01ms!important;animation-duration:.01ms!important}}
 
 /* Profile identity: theme-aware contrast */

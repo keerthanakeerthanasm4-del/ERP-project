@@ -72,7 +72,6 @@
 .pl-dashboard-content,
 .pl-feature-page,
 .pl-profile-page,
-.create-project-page,
 .pd-page {
   animation: pl-page-arrive 520ms var(--pl-motion-ease) both;
 }
@@ -225,7 +224,6 @@
 .pl-main-area > .pl-dashboard-content,
 .pl-main-area > .pl-feature-page,
 .pl-main-area > .pl-profile-page,
-.pl-main-area > .create-project-page,
 .pl-main-area > .pd-page {
   background: transparent !important;
 }

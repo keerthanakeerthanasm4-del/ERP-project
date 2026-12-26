@@ -148,10 +148,52 @@ function ProjectCard({ project, onOpen }) {
     <button className="tl-button" onClick={onOpen}>View project <ChevronRight size={17} /></button>
   </article>;
 }
-function PhaseList({ project }) {
+function PhaseList({ project, onSaved }) {
+  const [showForm, setShowForm] = useState(false);
+  const [phaseName, setPhaseName] = useState("");
+  const [deadline, setDeadline] = useState("");
+  const [editingId, setEditingId] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const phases = project?.phases || [];
-  if (!phases.length) return <Empty>No phases have been created for this project.</Empty>;
-  return <div className="tl-phase-list">{phases.map(p => <div key={p.phase_id} className={`tl-phase-row ${p.is_completed ? "complete" : "incomplete"}`}><span>{p.phase_name}</span><strong>{p.is_completed ? "Completed" : "Not completed"}</strong></div>)}</div>;
+  async function createPhase(event) {
+    event.preventDefault();
+    setSaving(true);
+    setError("");
+    setNotice("");
+    try {
+      const response = await fetch(`${API_URL}/api/team-lead/projects/${encodeURIComponent(project.project_id)}/phases${editingId ? `/${editingId}` : ""}`, {
+        method: editingId ? "PUT" : "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${getToken()}` },
+        body: JSON.stringify({ phaseName, deadline }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.message || "Unable to create phase.");
+      setNotice(result.message || "Phase submitted for review.");
+      setPhaseName("");
+      setDeadline("");
+      setEditingId(null);
+      setShowForm(false);
+      onSaved?.();
+    } catch (err) {
+      setError(err.message || "Unable to connect to the backend.");
+    } finally {
+      setSaving(false);
+    }
+  }
+  return <>
+    <div className="tl-phase-tools"><button className="tl-button" onClick={() => { setShowForm(value => !value); setEditingId(null); setPhaseName(""); setDeadline(""); }}>{showForm ? "Cancel" : "+ Create phase"}</button></div>
+    {error && <p className="tl-phase-message is-error" role="alert">{error}</p>}
+    {notice && <p className="tl-phase-message" role="status">{notice}</p>}
+    {showForm && <form className="tl-phase-create" onSubmit={createPhase}>
+      <strong>{editingId ? "Revise phase" : "Create phase"}</strong>
+      <label>Phase name<input value={phaseName} onChange={event => setPhaseName(event.target.value)} maxLength={120} required placeholder="For example, Requirements" /></label>
+      <label>Deadline<input type="date" value={deadline} onChange={event => setDeadline(event.target.value)} required /></label>
+      <button className="tl-button" disabled={saving}>{saving ? "Submitting…" : editingId ? "Resubmit for PL review" : "Submit for PL review"}</button>
+    </form>}
+    {!phases.length ? <Empty>No phases have been created for this project.</Empty> : <div className="tl-phase-list">{phases.map(p => <div key={p.phase_id} className={`tl-phase-row ${p.is_completed ? "complete" : "incomplete"}`}><span>{p.phase_name}<small>{p.deadline ? dateText(p.deadline) : "No deadline"}</small></span><strong>{(p.status || (p.is_completed ? "COMPLETED" : "DRAFT")).replaceAll("_", " ")}</strong>{p.status === "CHANGES_REQUESTED" && <button className="tl-link" onClick={() => { setEditingId(p.phase_id); setPhaseName(p.phase_name); setDeadline(p.deadline ? new Date(p.deadline).toISOString().slice(0, 10) : ""); setShowForm(true); }}>Revise</button>}</div>)}</div>}
+  </>;
 }
 function MemberList({ project }) {
   const members = project?.members || [];
@@ -334,7 +376,7 @@ export default function TeamLeadDashboard() {
             <Panel title="Upcoming" icon={CalendarDays} className="tl-next-panel"><Upcoming projects={overviewProjects} onOpen={showProject}/></Panel>
           </div>
         </> : page === "My Projects" ? <><h2>Assigned projects</h2>{projectCards}</>
-        : page === "Project Phases" ? <><h2>Project phases</h2>{projectPicker}{selected ? <Panel title={selected.project_name} icon={Layers}><div className="tl-progress-label"><span>Overall completion</span><strong>{progressOf(selected)}%</strong></div><ProgressBar value={progressOf(selected)}/><PhaseList project={selected}/></Panel> : <Empty>No project selected.</Empty>}</>
+        : page === "Project Phases" ? <><h2>Project phases</h2>{projectPicker}{selected ? <Panel title={selected.project_name} icon={Layers}><div className="tl-progress-label"><span>Overall completion</span><strong>{progressOf(selected)}%</strong></div><ProgressBar value={progressOf(selected)}/><PhaseList project={selected} onSaved={retry}/></Panel> : <Empty>No project selected.</Empty>}</>
         : page === "Team Members" ? <><h2>Team members</h2>{projectPicker}<Panel title={selected?.project_name || "Project team"} icon={Users}><MemberList project={selected}/></Panel></>
         : page === "Deadlines" ? <Panel title="Project deadlines" icon={CalendarDays}>{deadlineRows}</Panel>
         : <Panel title="My profile" icon={UserRound}><dl className="tl-profile"><dt>Name</dt><dd>{user?.name || "Not set"}</dd><dt>USN</dt><dd>{user?.usn || "Not set"}</dd><dt>Email</dt><dd>{user?.email || "Not set"}</dd><dt>Project role</dt><dd>Team Lead</dd></dl></Panel>}

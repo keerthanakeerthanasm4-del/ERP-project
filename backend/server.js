@@ -275,6 +275,81 @@ app.put("/api/project-lead/profile", requireProjectLead, async (req, res) => {
   } catch (error) { console.error("Update project lead profile:", error); res.status(500).json({ message: "Unable to update profile." }); }
 });
 
+app.get("/api/project-lead/notifications", requireProjectLead, async (req, res) => {
+  try {
+    const accountId = await resolveProjectLeadAccountId(req.auth);
+    if (!accountId) return res.status(403).json({ message: "Project Lead access only." });
+    const notifications = await prisma.notification.findMany({ where: { recipientPLId: accountId }, orderBy: { createdAt: "desc" }, take: 20, include: { project: { select: { projectName: true } } } });
+    res.json({ notifications });
+  } catch (error) {
+    console.error("Load Project Lead notifications:", error);
+    res.status(500).json({ message: "Unable to load notifications." });
+  }
+});
+
+app.patch("/api/project-lead/notifications/:notificationId/read", requireProjectLead, async (req, res) => {
+  try {
+    const accountId = await resolveProjectLeadAccountId(req.auth);
+    if (!accountId) return res.status(403).json({ message: "Project Lead access only." });
+    const notificationId = Number(req.params.notificationId);
+    if (!Number.isInteger(notificationId) || notificationId < 1) return res.status(400).json({ message: "Invalid notification." });
+    const result = await prisma.notification.updateMany({ where: { notificationId, recipientPLId: accountId, readAt: null }, data: { readAt: new Date() } });
+    if (!result.count) return res.status(404).json({ message: "Unread notification not found." });
+    res.json({ message: "Notification marked as read." });
+  } catch (error) {
+    console.error("Mark Project Lead notification read:", error);
+    res.status(500).json({ message: "Unable to update notification." });
+  }
+});
+
+app.patch("/api/project-lead/notifications/read-all", requireProjectLead, async (req, res) => {
+  try {
+    const accountId = await resolveProjectLeadAccountId(req.auth);
+    if (!accountId) return res.status(403).json({ message: "Project Lead access only." });
+    await prisma.notification.updateMany({ where: { recipientPLId: accountId, readAt: null }, data: { readAt: new Date() } });
+    res.json({ message: "All notifications marked as read." });
+  } catch (error) {
+    console.error("Mark Project Lead notifications read:", error);
+    res.status(500).json({ message: "Unable to update notifications." });
+  }
+});
+
+app.get("/api/project-lead/meetings", requireProjectLead, async (req, res) => {
+  try {
+    const lead = await projectLeadFromAuth(req.auth);
+    if (!lead) return res.status(403).json({ message: "Project Lead access only." });
+    const meetings = await prisma.meeting.findMany({ where: { requestedByPLId: lead.accountId }, include: { project: true }, orderBy: { startAt: "desc" } });
+    res.json({ meetings: meetings.map(meetingView) });
+  } catch (error) {
+    console.error("Load Project Lead meetings:", error);
+    res.status(500).json({ message: "Unable to load meetings." });
+  }
+});
+
+app.post("/api/project-lead/meetings", requireProjectLead, async (req, res) => {
+  try {
+    const lead = await projectLeadFromAuth(req.auth);
+    if (!lead) return res.status(403).json({ message: "Project Lead access only." });
+    const { title, projectId, date, startTime, endTime, venue } = req.body;
+    if (![title, date, startTime, endTime, venue].every((value) => typeof value === "string" && value.trim())) return res.status(400).json({ message: "Complete all meeting fields." });
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(startTime) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(endTime) || endTime <= startTime) return res.status(400).json({ message: "Enter a valid date and time range." });
+    const startAt = new Date(`${date}T${startTime}:00+05:30`);
+    const endAt = new Date(`${date}T${endTime}:00+05:30`);
+    if (startAt <= new Date()) return res.status(400).json({ message: "You cannot request a meeting in the past." });
+    const project = projectId ? await prisma.project.findFirst({ where: { projectId, projectLeadAccountId: lead.accountId } }) : null;
+    if (projectId && !project) return res.status(400).json({ message: "Selected project was not found in your projects." });
+    const overlap = await prisma.meeting.findFirst({ where: { departmentId: lead.departmentId, startAt: { lt: endAt }, endAt: { gt: startAt }, status: { not: "CANCELLED" } } });
+    if (overlap) return res.status(409).json({ message: "A meeting is already scheduled during this time." });
+    const meeting = await prisma.meeting.create({ data: { title: title.trim(), startAt, endAt, venue: venue.trim(), departmentId: lead.departmentId, projectId: project?.projectId || null, requestedByPLId: lead.accountId } });
+    const hod = await prisma.hOD.findUnique({ where: { departmentId: lead.departmentId }, select: { userId: true } });
+    if (hod) await prisma.notification.create({ data: { type: "MEETING", message: `${lead.name} requested a meeting: ${meeting.title}.`, recipientId: hod.userId, projectId: project?.projectId || null } });
+    res.status(201).json({ message: "Meeting request sent to the HOD.", meeting: meetingView({ ...meeting, project }) });
+  } catch (error) {
+    console.error("Create Project Lead meeting request:", error);
+    res.status(500).json({ message: "Unable to request meeting." });
+  }
+});
+
 app.get("/api/student/my-projects", requireAuth, async (req, res) => {
   try {
     const user = await userFromAuth(req.auth);
@@ -324,6 +399,48 @@ app.get("/api/project-lead/projects/:projectId", requireProjectLead, async (req,
   } catch (error) { console.error("Load project details:", error); res.status(500).json({ message: "Unable to load project details." }); }
 });
 
+// Project Leads review phases submitted by the assigned Team Lead.
+app.get("/api/project-lead/projects/:projectId/phases", requireProjectLead, async (req, res) => {
+  try {
+    const accountId = await resolveProjectLeadAccountId(req.auth);
+    if (!accountId) return res.status(403).json({ message: "Project Lead access only." });
+    const project = await prisma.project.findFirst({ where: { projectId: req.params.projectId, projectLeadAccountId: accountId }, select: { projectId: true } });
+    if (!project) return res.status(404).json({ message: "Project not found." });
+    const phases = await prisma.projectPhase.findMany({ where: { projectId: project.projectId }, orderBy: { phaseOrder: "asc" }, include: { createdBy: { select: { userId: true, name: true } }, reviews: { where: { reviewerRole: "PL", reviewerPLId: accountId }, orderBy: { reviewedAt: "desc" }, take: 1 } } });
+    res.json({ phases });
+  } catch (error) {
+    console.error("Load project phases:", error);
+    res.status(500).json({ message: "Unable to load project phases." });
+  }
+});
+
+app.post("/api/project-lead/projects/:projectId/phases/:phaseId/review", requireProjectLead, async (req, res) => {
+  try {
+    const accountId = await resolveProjectLeadAccountId(req.auth);
+    if (!accountId) return res.status(403).json({ message: "Project Lead access only." });
+    const project = await prisma.project.findFirst({ where: { projectId: req.params.projectId, projectLeadAccountId: accountId }, select: { projectId: true } });
+    if (!project) return res.status(404).json({ message: "Project not found." });
+    const phaseId = Number(req.params.phaseId);
+    if (!Number.isInteger(phaseId) || phaseId < 1) return res.status(400).json({ message: "Invalid phase." });
+    const phase = await prisma.projectPhase.findFirst({ where: { phaseId, projectId: project.projectId } });
+    if (!phase) return res.status(404).json({ message: "Phase not found." });
+    if (phase.status !== "PENDING_REVIEW") return res.status(409).json({ message: "This phase is not waiting for review." });
+    const decision = req.body.decision;
+    if (!["APPROVED", "CHANGES_REQUESTED"].includes(decision)) return res.status(400).json({ message: "Choose approve or request changes." });
+    const feedback = typeof req.body.feedback === "string" ? req.body.feedback.trim() || null : null;
+    const existingReview = await prisma.phaseReview.findFirst({ where: { phaseId, phaseVersion: phase.version, reviewerRole: "PL", reviewerPLId: accountId } });
+    if (existingReview) return res.status(409).json({ message: "You have already reviewed this phase version." });
+    const updatedPhase = await prisma.$transaction(async (tx) => {
+      await tx.phaseReview.create({ data: { phaseId, phaseVersion: phase.version, reviewerRole: "PL", decision, feedback, reviewedAt: new Date(), reviewerPLId: accountId } });
+      return tx.projectPhase.update({ where: { phaseId }, data: { status: decision, updatedByPLId: accountId } });
+    });
+    await prisma.notification.create({ data: { type: "PHASE", message: `Your phase ${updatedPhase.phaseOrder}: ${updatedPhase.phaseName} was ${decision === "APPROVED" ? "approved" : "returned with requested changes"}.${feedback ? ` Feedback: ${feedback}` : ""}`, recipientId: updatedPhase.createdById, projectId: updatedPhase.projectId } });
+    res.json({ message: decision === "APPROVED" ? "Phase approved." : "Changes requested.", phase: updatedPhase });
+  } catch (error) {
+    console.error("Review project phase:", error);
+    res.status(500).json({ message: "Unable to save phase review." });
+  }
+});
 app.post("/api/project-lead/projects/:projectId/members", requireProjectLead, async (req, res) => {
   try {
     const lead = await projectLeadFromAuth(req.auth);
@@ -474,7 +591,11 @@ app.patch("/api/hod/meetings/:meetingId/status", requireHod, async (req, res) =>
     const meetingId = Number(req.params.meetingId);
     const meeting = await prisma.meeting.updateMany({ where: { meetingId, departmentId: req.hod.departmentId }, data: { status, reviewedById: req.hod.userId, reviewedAt: new Date() } });
     if (!meeting.count) return res.status(404).json({ message: "Meeting not found." });
-    const updated = await prisma.meeting.findUnique({ where: { meetingId }, include: { project: true } });
+    const updated = await prisma.meeting.findUnique({ where: { meetingId }, include: { project: true, requestedByPL: true } });
+    if (updated?.requestedByPLId) {
+      const reviewText = status === "APPROVED" ? "approved" : status === "REJECTED" ? "declined" : status.toLowerCase();
+      await prisma.notification.create({ data: { type: "MEETING", message: `Your meeting request ${updated.title} was ${reviewText}.`, recipientPLId: updated.requestedByPLId, projectId: updated.projectId } });
+    }
     res.json({ message: "Meeting status updated.", meeting: meetingView(updated) });
   } catch (error) { console.error("Update HOD meeting status:", error); res.status(500).json({ message: "Failed to update meeting status." }); }
 });
@@ -524,8 +645,63 @@ app.get("/api/team-lead/my-projects", requireAuth, async (req, res) => {
     const user = await userFromAuth(req.auth);
     if (!user) return res.status(401).json({ message: "User account not found." });
     const memberships = await prisma.projectMember.findMany({ where: { userId: user.userId, endedAt: null, teamLead: { isNot: null } }, include: { project: { include: { phases: { orderBy: { phaseOrder: "asc" } } } } } });
-    res.json({ projects: memberships.map(({ project }) => publicProject(project)) });
+    res.json({
+      isTeamLead: memberships.length > 0,
+      projects: memberships.map(({ project }) => ({
+        ...publicProject(project),
+        phases: project.phases.map((phase) => ({
+          ...phase,
+          phase_id: phase.phaseId,
+          phase_name: phase.phaseName,
+          phase_order: phase.phaseOrder,
+          is_completed: phase.status === "COMPLETED",
+        })),
+      })),
+    });
   } catch (error) { console.error("Load Team Lead projects:", error); res.status(500).json({ message: "Unable to load Team Lead projects." }); }
+});
+
+app.post("/api/team-lead/projects/:projectId/phases", requireAuth, async (req, res) => {
+  try {
+    const user = await userFromAuth(req.auth);
+    if (!user) return res.status(401).json({ message: "User account not found." });
+    const membership = await prisma.projectMember.findFirst({ where: { userId: user.userId, projectId: req.params.projectId, endedAt: null, teamLead: { isNot: null } }, select: { projectId: true } });
+    if (!membership) return res.status(403).json({ message: "Team Lead access is required for this project." });
+    const phaseName = typeof req.body.phaseName === "string" ? req.body.phaseName.trim() : "";
+    const deadline = req.body.deadline ? new Date(`${req.body.deadline}T00:00:00.000Z`) : null;
+    if (!phaseName || phaseName.length > 120 || !deadline || Number.isNaN(deadline.getTime())) return res.status(400).json({ message: "Enter a phase name and valid deadline." });
+    const order = await prisma.projectPhase.aggregate({ where: { projectId: membership.projectId }, _max: { phaseOrder: true } });
+    const phase = await prisma.projectPhase.create({ data: { phaseName, deadline, projectId: membership.projectId, createdById: user.userId, phaseOrder: (order._max.phaseOrder || 0) + 1, status: "PENDING_REVIEW", source: "MANUAL" } });
+    const project = await prisma.project.findUnique({ where: { projectId: membership.projectId }, select: { projectLeadAccountId: true, projectName: true } });
+    await prisma.notification.create({ data: { type: "PHASE", message: `${user.name} submitted phase ${phase.phaseOrder}: ${phase.phaseName} for review in ${project.projectName}.`, recipientPLId: project.projectLeadAccountId, projectId: membership.projectId } });
+    res.status(201).json({ message: "Phase sent to the Project Lead for review.", phase });
+  } catch (error) {
+    console.error("Create Team Lead phase:", error);
+    res.status(500).json({ message: "Unable to create phase." });
+  }
+});
+
+app.put("/api/team-lead/projects/:projectId/phases/:phaseId", requireAuth, async (req, res) => {
+  try {
+    const user = await userFromAuth(req.auth);
+    if (!user) return res.status(401).json({ message: "User account not found." });
+    const membership = await prisma.projectMember.findFirst({ where: { userId: user.userId, projectId: req.params.projectId, endedAt: null, teamLead: { isNot: null } }, select: { projectId: true } });
+    if (!membership) return res.status(403).json({ message: "Team Lead access is required for this project." });
+    const phaseId = Number(req.params.phaseId);
+    if (!Number.isInteger(phaseId) || phaseId < 1) return res.status(400).json({ message: "Invalid phase." });
+    const phase = await prisma.projectPhase.findFirst({ where: { phaseId, projectId: membership.projectId, createdById: user.userId, status: "CHANGES_REQUESTED" } });
+    if (!phase) return res.status(404).json({ message: "A phase assigned back for changes was not found." });
+    const phaseName = typeof req.body.phaseName === "string" ? req.body.phaseName.trim() : "";
+    const deadline = req.body.deadline ? new Date(`${req.body.deadline}T00:00:00.000Z`) : null;
+    if (!phaseName || phaseName.length > 120 || !deadline || Number.isNaN(deadline.getTime())) return res.status(400).json({ message: "Enter a phase name and valid deadline." });
+    const updated = await prisma.projectPhase.update({ where: { phaseId }, data: { phaseName, deadline, status: "PENDING_REVIEW", version: phase.version + 1, updatedById: user.userId } });
+    const project = await prisma.project.findUnique({ where: { projectId: membership.projectId }, select: { projectLeadAccountId: true, projectName: true } });
+    await prisma.notification.create({ data: { type: "PHASE", message: `${user.name} resubmitted phase ${updated.phaseOrder}: ${updated.phaseName} for review in ${project.projectName}.`, recipientPLId: project.projectLeadAccountId, projectId: membership.projectId } });
+    res.json({ message: "Updated phase sent to the Project Lead for review.", phase: updated });
+  } catch (error) {
+    console.error("Revise Team Lead phase:", error);
+    res.status(500).json({ message: "Unable to resubmit phase." });
+  }
 });
 
 app.use((error, _req, res, _next) => {
