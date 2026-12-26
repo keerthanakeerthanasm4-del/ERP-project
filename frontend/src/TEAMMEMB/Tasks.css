@@ -132,7 +132,7 @@
 }
 
 .tm-task-tabs button.active {
-  color: #f45a9b;
+  color: var(--tm-pink);
 }
 
 .tm-task-tabs button.active::after {
@@ -971,4 +971,229 @@ box-shadow: 0 12px 35px #00000025, 0 0 22px #65528B30;
   50% {
     transform: translateY(-7px);
   }
+}
+
+
+/* =====================================
+   SILVER THEME - TASK PAGE CORRECTION
+   Only affects the yellow-grey theme
+===================================== */
+
+.tm-tasks-page[data-theme="silver"] {
+  color: var(--tm-text);
+}
+
+/* Task heading and active controls */
+.tm-tasks-page[data-theme="silver"] .tm-tasks-title > svg,
+.tm-tasks-page[data-theme="silver"] .tm-task-tabs button.active {
+  color: var(--tm-pink);
+}
+
+.tm-tasks-page[data-theme="silver"] .tm-task-tabs button.active::after,
+.tm-tasks-page[data-theme="silver"] .tm-view-button.active {
+  background: var(--tm-pink);
+  border-color: var(--tm-pink) !important;
+  color: #ffffff;
+}
+
+/* Task hero banner */
+.tm-tasks-page[data-theme="silver"] .tm-task-hero {
+  border: 1px solid var(--tm-border);
+  background:
+    radial-gradient(circle at 80% 40%, #EAAA0030, transparent 35%),
+    linear-gradient(115deg, var(--tm-raised), var(--tm-card) 65%, var(--tm-secondary));
+  box-shadow: 0 10px 28px #30102D18;
+}
+
+.tm-tasks-page[data-theme="silver"] .tm-task-eyebrow,
+.tm-tasks-page[data-theme="silver"] .tm-hero-progress-info strong {
+  color: #805900;
+}
+
+.tm-tasks-page[data-theme="silver"] .tm-task-hero-content h1,
+.tm-tasks-page[data-theme="silver"] .tm-hero-progress-info {
+  color: var(--tm-text);
+}
+
+.tm-tasks-page[data-theme="silver"] .tm-task-hero-content p,
+.tm-tasks-page[data-theme="silver"] .tm-hero-progress small {
+  color: var(--tm-muted);
+}
+
+.tm-tasks-page[data-theme="silver"] .tm-hero-progress-track {
+  background: #C8C5CE80;
+}
+
+.tm-tasks-page[data-theme="silver"] .tm-hero-progress-fill {
+  background: linear-gradient(90deg, #EAAA00, #C18A00);
+}
+
+/* Floating illustration */
+.tm-tasks-page[data-theme="silver"] .tm-hero-clipboard,
+.tm-tasks-page[data-theme="silver"] .tm-floating-icon {
+  color: #805900;
+  background: linear-gradient(145deg, #FAF9F8, #ECE4CB);
+  border-color: #C8C5CE;
+  box-shadow: 0 8px 22px #30102D18;
+}
+
+.tm-tasks-page[data-theme="silver"] .tm-hero-clipboard span {
+  background: #EAAA00;
+}
+
+.tm-tasks-page[data-theme="silver"] .tm-orbit {
+  border-color: #BDB2C780;
+}
+
+.tm-tasks-page[data-theme="silver"] .tm-hero-sparkle {
+  color: #D69D00;
+}
+
+/* Task table */
+.tm-tasks-page[data-theme="silver"] .tm-task-number {
+  color: #805900;
+  background: linear-gradient(145deg, #ECE4CB, #FAF9F8);
+  border: 1px solid var(--tm-border);
+}
+
+.tm-tasks-page[data-theme="silver"] .tm-task-row:hover {
+  background: #EAAA0012;
+  box-shadow: 0 5px 18px #30102D12;
+}
+
+/* Priority badges */
+.tm-tasks-page[data-theme="silver"] .tm-priority-badge.high {
+  color: #9B394D;
+  background: #F5DDE2;
+  border-color: #D9AAB5;
+}
+
+.tm-tasks-page[data-theme="silver"] .tm-priority-badge.medium {
+  color: #805900;
+  background: #F5EAC8;
+  border-color: #E0C77D;
+}
+
+.tm-tasks-page[data-theme="silver"] .tm-priority-badge.low {
+  color: #28714D;
+  background: #DDECE2;
+  border-color: #A9CBB5;
+}
+
+/* Status badges */
+.tm-tasks-page[data-theme="silver"] .tm-status-badge,
+.tm-tasks-page[data-theme="silver"] .tm-status-badge.to-do,
+.tm-tasks-page[data-theme="silver"] .tm-status-badge.in-progress {
+  color: #525B82;
+  background: #E5E6ED;
+  border-color: #C8C5CE;
+}
+
+.tm-tasks-page[data-theme="silver"] .tm-status-badge.review {
+  color: #76246C;
+  background: #F0E2EF;
+  border-color: #D6B8D3;
+}
+
+.tm-tasks-page[data-theme="silver"] .tm-status-badge.completed {
+  color: #28714D;
+  background: #DDECE2;
+  border-color: #A9CBB5;
+}
+
+/* Buttons */
+.tm-tasks-page[data-theme="silver"] .tm-submit-task {
+  color: #3A0F34 !important;
+  background: linear-gradient(110deg, #F2C94C, #EAAA00) !important;
+  box-shadow: 0 3px 10px #EAAA0030;
+}
+
+.tm-tasks-page[data-theme="silver"] .tm-checklist-button {
+  color: #3A0F34 !important;
+  background: #ECE4CB !important;
+  border: 1px solid #C8C5CE !important;
+  box-shadow: none;
+}
+
+.tm-tasks-page[data-theme="silver"] .tm-checklist-button:hover {
+  color: #3A0F34 !important;
+  background: #EAAA0030 !important;
+  border-color: #EAAA00 !important;
+}
+
+/* Empty task state */
+.tm-tasks-page[data-theme="silver"] .tm-empty-icon {
+  color: #805900;
+  background: linear-gradient(145deg, #FAF9F8, #ECE4CB);
+  border: 1px solid var(--tm-border);
+  box-shadow: 0 8px 22px #30102D18;
+}
+
+.tm-tasks-page[data-theme="silver"] .tm-empty-tasks h3 {
+  color: var(--tm-text);
+}
+
+.tm-tasks-page[data-theme="silver"] .tm-empty-tasks p,
+.tm-tasks-page[data-theme="silver"] .tm-task-empty {
+  color: var(--tm-muted);
+}
+
+/* Match Tasks page with the cyan Dashboard theme */
+.tm-tasks-page[data-theme="star"] {
+  color: #E5F0FF;
+}
+
+.tm-tasks-page[data-theme="star"] .tm-tasks-title > svg,
+.tm-tasks-page[data-theme="star"] .tm-task-heading svg {
+  color: #00DFFF;
+}
+
+.tm-tasks-page[data-theme="star"] .tm-view-button.active,
+.tm-tasks-page[data-theme="star"] .tm-tab.active {
+  background: #091A30;
+  color: #00DFFF;
+  border-color: #00DFFF;
+}
+
+.tm-tasks-page[data-theme="star"] .tm-task-hero {
+  background:
+    radial-gradient(circle at 80% 40%, #00DFFF20, transparent 35%),
+    linear-gradient(115deg, #020B18, #091A30);
+  border-color: #1A3551;
+  box-shadow: 0 12px 35px #00000025;
+}
+
+.tm-tasks-page[data-theme="star"] .tm-task-hero * {
+  color: #E5F0FF;
+}
+
+.tm-tasks-page[data-theme="star"] .tm-empty-icon {
+  background: linear-gradient(135deg, #091A30, #12304A);
+  border: 1px solid #00DFFF;
+  color: #00DFFF;
+}
+
+.tm-tasks-page[data-theme="star"] .tm-empty-tasks h3 {
+  color: #E5F0FF;
+}
+
+.tm-tasks-page[data-theme="star"] .tm-empty-tasks p {
+  color: #91A5C1;
+}
+
+.tm-tasks-page[data-theme="star"] .tm-submit-task {
+  background: #00DFFF;
+  color: #020B18;
+}
+/* Fix pink underline and view button in cyan theme */
+
+.tm-tasks-page[data-theme="star"] .tm-task-tabs button.active::after {
+  background: #00DFFF !important;
+}
+
+.tm-tasks-page[data-theme="star"] .tm-view-button.active {
+  color: #00DFFF !important;
+  border-color: #00DFFF !important;
+  background: #091A30 !important;
+  box-shadow: 0 0 10px #00DFFF30 !important;
 }
