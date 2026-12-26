@@ -1,20 +1,20 @@
+
 @import "./profile.css";
 
+/* PAGE HEADING */
+
 .submission-history-page h1 {
-  margin-bottom: 8px;
+  margin-bottom: 22px;
 }
+
+/* SUBMISSION CARD */
 
 .submission-card {
   min-height: 300px;
 }
 
-.submission-header span {
-  background: #e5f5e9;
-  color: #287b47;
-  padding: 8px 14px;
-  border-radius: 20px;
-  font-size: 13px;
-}
+/* HEADER */
+
 .submission-header {
   display: flex;
   justify-content: space-between;
@@ -22,6 +22,18 @@
   gap: 15px;
   margin-bottom: 20px;
 }
+
+.submission-header span {
+  color: #90ee90 !important;
+  background: rgba(144, 238, 144, 0.12);
+  border: 1px solid rgba(144, 238, 144, 0.25);
+  padding: 7px 14px;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+/* SUBMISSION LIST */
 
 .submission-list {
   display: flex;
@@ -55,16 +67,20 @@
   gap: 12px;
 }
 
+/* STATUS */
+
 .submission-status {
-  padding: 7px 12px;
+  display: inline-block;
+  padding: 7px 14px;
   border-radius: 20px;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
 }
 
-.approved {
-  background: #e0f3e5;
-  color: #267442;
+.approved,
+.submitted {
+  background: #dff5e5;
+  color: #267442 !important;
 }
 
 .under-review {
@@ -72,10 +88,17 @@
   color: #9a6a12;
 }
 
+.pending {
+  background: #fff0d6;
+  color: #a66b12 !important;
+}
+
 .revision-required {
   background: #fde5e5;
   color: #b33b3b;
 }
+
+/* BUTTONS */
 
 .submission-item-actions button,
 .submission-done {
@@ -86,6 +109,54 @@
   padding: 9px 15px;
   cursor: pointer;
 }
+
+.submission-view-btn {
+  color: #ffffff !important;
+  cursor: pointer;
+}
+
+/* TABLE */
+
+.submission-table th,
+.submission-table td {
+  color: #ffffff !important;
+  border-bottom: none !important;
+  border-top: none !important;
+}
+
+/* TABLE HEADING */
+
+.submission-table thead,
+.submission-table thead tr,
+.submission-table thead th {
+  background: transparent !important;
+  color: #ffffff !important;
+  border: none !important;
+  box-shadow: none !important;
+  font-weight: 400 !important;
+}
+
+.submission-table thead th {
+  padding: 16px;
+}
+
+.submission-table thead tr {
+  outline: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 8px;
+}
+
+/* WHITE OUTLINE ONLY BELOW HEADING ROW */
+
+.submission-table tbody {
+  outline: 1px solid rgba(255, 255, 255, 0.45);
+  border-radius: 8px;
+}
+
+.submission-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+/* MODAL */
 
 .submission-modal-overlay {
   position: fixed;
@@ -140,6 +211,17 @@
   font-size: 13px;
 }
 
+/* UPLOAD INPUT */
+
+.submission-modal input[type="file"] {
+  display: block;
+  margin: 15px 0;
+  color: #ffffff;
+  max-width: 100%;
+}
+
+/* RESPONSIVE */
+
 @media (max-width: 650px) {
   .submission-item {
     flex-direction: column;
@@ -150,172 +232,287 @@
     align-items: flex-start;
   }
 }
-.submission-history-page h1,
-.submission-history-page > p,
-.submission-header h2,
-.submission-header span,
-.submission-table th,
-.submission-table td {
-  color: #ffffff !important;
+
+/* =================================
+   MINI CS CYBER DESIGN
+================================= */
+
+.cyber-mini {
+  width: 290px;
+  min-height: 105px;
+  margin-top: 22px;
+  margin-left: 2px;
+  padding: 12px 15px;
+
+  display: flex;
+  align-items: center;
+  gap: 17px;
+
+  /* Matching dark navy dashboard */
+  background: #0d172b;
+  border: 1px solid rgba(155, 175, 215, 0.25);
+  border-radius: 13px;
+
+  box-shadow: 0 5px 18px rgba(0, 0, 0, 0.12);
+  overflow: hidden;
 }
 
-.submission-view-btn {
-  color: #ffffff !important;
-}
-.submission-table th,
-.submission-table td {
-  border-bottom: none !important;
-  border-top: none !important;
-}
-/* Submitted and Pending status */
+/* CPU AREA */
 
-.submission-status {
-  display: inline-block;
-  padding: 7px 14px;
-  border-radius: 20px;
-  font-size: 13px;
-  font-weight: 600;
+.cyber-visual {
+  width: 88px;
+  height: 78px;
+  flex-shrink: 0;
+  position: relative;
+
+  display: flex;
+  justify-content: center;
+  align-items: center;
 }
 
-.submitted {
-  background: #dff5e5;
-  color: #267442 !important;
-}
+/* PROCESSOR */
 
-.pending {
-  background: #fff0d6;
-  color: #a66b12 !important;
-}
+.cyber-chip {
+  width: 43px;
+  height: 43px;
 
-/* White table text and no row lines */
-
-.submission-table th,
-.submission-table td {
-  color: #ffffff !important;
-  border-bottom: none !important;
-  border-top: none !important;
-}
-/* Status labels */
-.submission-status {
-  display: inline-block;
-  padding: 7px 14px;
-  border-radius: 20px;
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.submitted {
-  background: #dff5e5;
-  color: #267442 !important;
-}
-
-.pending {
-  background: #fff0d6;
-  color: #a66b12 !important;
-}
-
-/* Table text */
-.submission-table th,
-.submission-table td {
-  color: #ffffff !important;
-  border-bottom: none !important;
-  border-top: none !important;
-}
-
-/* Upload input */
-.submission-modal input[type="file"] {
-  display: block;
-  margin: 15px 0;
-  color: #ffffff;
-  max-width: 100%;
-}
-
-/* Buttons */
-.submission-view-btn,
-.submission-done {
-  cursor: pointer;
-}
-
-.submission-table thead {
-  background: white !important;
-}
-
-.submission-table thead tr {
-  background: white !important;
-}
-
-.submission-table thead th {
-  background: white !important;
-  color: #333 !important;
-  font-weight: 400 !important;
-  border: none !important;
-  box-shadow: none !important;
-  padding: 15px;
-}
-
-.submission-table thead,
-.submission-table thead tr,
-.submission-table thead th {
-  background: transparent !important;
-  color: inherit !important;
-  border: none !important;
-  box-shadow: none !important;
-  font-weight: 400 !important;
-}
-
-
-.submission-table thead th {
-  color: #ffffff !important;
-  background: transparent !important;
-  font-weight: 400 !important;
-  border: none !important;
-  box-shadow: none !important;
-}
-
-
-.submission-table thead tr {
-  outline: 1px solid rgba(255, 255, 255, 0.25);
-  border-radius: 8px;
-}
-
-.submission-table thead th {
-  color: #ffffff !important;
-  background: transparent !important;
-  font-weight: 400 !important;
-  border: none !important;
-  padding: 16px;
-}
-
-
-.submission-header span {
-  color: #90ee90 !important;
-  background: rgba(144, 238, 144, 0.12) !important;
-  border: 1px solid rgba(144, 238, 144, 0.25);
-  padding: 7px 14px;
-  border-radius: 6px;
-  font-size: 14px;
-  font-weight: 500;
-}
-
-
-.cute-robot {
-  position: fixed;
-  bottom: 20px;
-  left: 20px;
-  font-size: 65px;
-  width: 90px;
-  height: 90px;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(144, 238, 144, 0.15);
-  border: 1px solid rgba(144, 238, 144, 0.3);
-  border-radius: 22px;
-  z-index: 9999;
-  cursor: pointer;
-  transition: transform 0.3s ease;
+
+  background: linear-gradient(145deg, #193f78, #101b39);
+  border: 2px solid #55baff;
+  border-radius: 9px;
+
+  box-shadow:
+    0 0 8px rgba(65, 155, 255, 0.45),
+    inset 0 0 8px #2468c7;
+
+  z-index: 2;
+  animation: chipGlow 2s infinite alternate;
 }
 
-.cute-robot:hover {
-  transform: scale(1.1);
+.cyber-chip span {
+  color: #c4eaff;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+
+/* CIRCUIT RINGS */
+
+.cyber-orbit {
+  position: absolute;
+  border: 1px solid rgba(76, 174, 255, 0.55);
+  border-radius: 50%;
+}
+
+.orbit-one {
+  width: 65px;
+  height: 65px;
+  border-top-color: #a16cff;
+  animation: cyberRotate 7s linear infinite;
+}
+
+.orbit-two {
+  width: 80px;
+  height: 48px;
+  transform: rotate(-35deg);
+  border-right-color: #a16cff;
+  animation: cyberRotate 5s linear infinite reverse;
+}
+
+/* FLOATING CODE SYMBOLS */
+
+.cyber-code {
+  position: absolute;
+  color: #86caff;
+  font-size: 10px;
+  font-weight: bold;
+  text-shadow: 0 0 7px #279cff;
+
+  animation: codeFloat 2.5s ease-in-out infinite;
+}
+
+.code-one {
+  top: 0;
+  right: 2px;
+}
+
+.code-two {
+  bottom: 3px;
+  left: 2px;
+  animation-delay: 0.7s;
+}
+
+.code-three {
+  top: 7px;
+  left: 1px;
+  color: #b18aff;
+  animation-delay: 1.2s;
+}
+
+/* CS CAPTION */
+
+.cyber-caption {
+  min-width: 0;
+}
+
+.cyber-label {
+  color: #61d9ff;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+}
+
+.cyber-caption h3 {
+  color: #f1f3fa;
+  font-size: 10px;
+  letter-spacing: 0.7px;
+  margin: 7px 0 5px;
+  white-space: nowrap;
+}
+
+.cyber-caption p {
+  color: #aab5cc;
+  font-size: 9px;
+  margin: 0;
+  white-space: nowrap;
+}
+
+/* ANIMATIONS */
+
+@keyframes chipGlow {
+  from {
+    box-shadow: 0 0 6px rgba(65, 155, 255, 0.35);
+  }
+
+  to {
+    box-shadow: 0 0 16px rgba(65, 155, 255, 0.75);
+  }
+}
+
+@keyframes cyberRotate {
+  to {
+    rotate: 360deg;
+  }
+}
+
+@keyframes codeFloat {
+  0%, 100% {
+    translate: 0 0;
+  }
+
+  50% {
+    translate: 0 -5px;
+  }
+}
+
+/* RESPONSIVE CYBER DESIGN */
+
+
+/* CS DESIGN - FIXED INSIDE LEFT NAVIGATION AREA */
+
+
+.cyber-mini {
+  position: fixed;
+  left: 9px;
+  bottom: 14px;
+
+  width: 195px;
+  min-height: 88px;
+  padding: 10px;
+
+  display: flex;
+  align-items: center;
+  gap: 9px;
+
+  background: #0d172b;
+  border: 1px solid rgba(155, 175, 215, 0.28);
+  border-radius: 12px;
+
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+  overflow: hidden;
+  z-index: 1000;
+}
+
+.cyber-visual {
+  width: 72px;
+  height: 68px;
+  flex-shrink: 0;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cyber-chip {
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(145deg, #193f78, #101b39);
+  border: 1.5px solid #55baff;
+  border-radius: 8px;
+  box-shadow: 0 0 10px rgba(65, 155, 255, 0.5);
+  z-index: 2;
+  animation: chipGlow 2s infinite alternate;
+}
+
+.cyber-chip span {
+  color: #c4eaff;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.orbit-one {
+  width: 60px;
+  height: 60px;
+}
+
+.orbit-two {
+  width: 70px;
+  height: 43px;
+}
+
+.cyber-caption h3 {
+  color: #f1f3fa;
+  font-size: 9px;
+  letter-spacing: 0.3px;
+  margin: 6px 0;
+  white-space: normal;
+}
+
+.cyber-caption p {
+  color: #aab5cc;
+  font-size: 8px;
+  margin: 0;
+  white-space: normal;
+}
+/* BLACK TEXT ONLY IN THE THIRD THEME */
+:root[data-theme="marigold"] .submission-history-page .submission-card,
+:root[data-theme="marigold"] .submission-history-page .submission-card * {
+    color: #000000 !important;
+}
+
+/* Table headings and submission details */
+:root[data-theme="marigold"] .submission-history-page th,
+:root[data-theme="marigold"] .submission-history-page td {
+    color: #000000 !important;
+}
+
+/* Keep box outlines black */
+:root[data-theme="marigold"] .submission-history-page .submission-card {
+    border-color: #000000 !important;
+}
+/* =========================================
+   THIRD THEME – BLACK SUBMISSION TEXT
+========================================= */
+
+:root[data-theme="marigold"] .submission-table th,
+:root[data-theme="marigold"] .submission-table td,
+:root[data-theme="marigold"] .submission-table th *,
+:root[data-theme="marigold"] .submission-table td * {
+    color: #000000 !important;
 }

@@ -73,9 +73,8 @@ export default function SubmissionHistory() {
   const [selectedSubmission, setSelectedSubmission] = useState(null);
   const [selectedFile, setSelectedFile] = useState(null);
 
-  const getStatusClass = (status) => {
-    return status === "Submitted" ? "submitted" : "pending";
-  };
+  const getStatusClass = (status) =>
+    status === "Submitted" ? "submitted" : "pending";
 
   const handleSubmitWork = () => {
     if (!selectedFile || !selectedSubmission) {
@@ -119,11 +118,8 @@ export default function SubmissionHistory() {
   };
 
   return (
-  <div className="submission-history-page">
-
-    <div className="cute-robot">🤖</div>
-
-    <h1>Submission History</h1>s
+    <div className="submission-history-page">
+      <h1>Submission History</h1>
       <p>Track your previous task submissions.</p>
 
       <div className="submission-card">
@@ -150,7 +146,6 @@ export default function SubmissionHistory() {
                   <td>{item.task}</td>
                   <td>{item.project}</td>
                   <td>{item.date}</td>
-
                   <td>
                     <span
                       className={`submission-status ${getStatusClass(item.status)}`}
@@ -158,7 +153,6 @@ export default function SubmissionHistory() {
                       {item.status}
                     </span>
                   </td>
-
                   <td>
                     <button
                       type="button"
@@ -175,6 +169,26 @@ export default function SubmissionHistory() {
               ))}
             </tbody>
           </table>
+        </div>
+      </div>
+
+      {/* Small CS animated design */}
+      <div className="cyber-mini">
+        <div className="cyber-visual">
+          <div className="cyber-orbit orbit-one"></div>
+          <div className="cyber-orbit orbit-two"></div>
+          <div className="cyber-chip">
+            <span>CS</span>
+          </div>
+          <span className="cyber-code code-one">&lt;/&gt;</span>
+          <span className="cyber-code code-two">01</span>
+          <span className="cyber-code code-three">{"{ }"}</span>
+        </div>
+
+        <div className="cyber-caption">
+          <span className="cyber-label">SYSTEM ONLINE</span>
+          <h3>CODE. CREATE. INNOVATE.</h3>
+          <p>Powered by Computer Science</p>
         </div>
       </div>
 
@@ -200,18 +214,13 @@ export default function SubmissionHistory() {
 
             <div className="submission-modal-details">
               <p>
-                <strong>Task Name:</strong>{" "}
-                {selectedSubmission.task}
+                <strong>Task Name:</strong> {selectedSubmission.task}
               </p>
-
               <p>
-                <strong>Project:</strong>{" "}
-                {selectedSubmission.project}
+                <strong>Project:</strong> {selectedSubmission.project}
               </p>
-
               <p>
-                <strong>Status:</strong>{" "}
-                {selectedSubmission.status}
+                <strong>Status:</strong> {selectedSubmission.status}
               </p>
 
               {selectedSubmission.status === "Pending" ? (
@@ -229,8 +238,7 @@ export default function SubmissionHistory() {
 
                   {selectedFile && (
                     <p>
-                      <strong>Selected File:</strong>{" "}
-                      {selectedFile.name}
+                      <strong>Selected File:</strong> {selectedFile.name}
                     </p>
                   )}
 
@@ -248,11 +256,9 @@ export default function SubmissionHistory() {
                     <strong>Submission Date:</strong>{" "}
                     {selectedSubmission.date}
                   </p>
-
                   <p>
                     <strong>Team Lead Feedback:</strong>
                   </p>
-
                   <div className="submission-feedback">
                     {selectedSubmission.feedback}
                     <p>— {selectedSubmission.lead}</p>
