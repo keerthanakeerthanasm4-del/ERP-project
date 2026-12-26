@@ -9,7 +9,7 @@ export default function ProjectLeadLayout() {
   const location = useLocation();
   const [theme, setTheme] = useState(() => {
     const saved = localStorage.getItem("projectLeadTheme");
-    return ["midnight", "silver", "blue"].includes(saved) ? saved : "midnight";
+    return ["midnight", "silver"].includes(saved) ? saved : "midnight";
   });
   function changeTheme(event) {
     const nextTheme = event.target.value;
@@ -49,7 +49,7 @@ export default function ProjectLeadLayout() {
   return <main className="pl-app-shell" data-pl-theme={theme}>
     <div className="pl-global-particles" aria-hidden="true">
       <Particles
-        particleColors={["#ffffff", "#d9b8ff", "#8b5cf6"]}
+        particleColors={theme === "silver" ? ["#3A0F34", "#EAAA00", "#755000"] : ["#ffffff", "#d9b8ff", "#8b5cf6"]}
         particleCount={200}
         particleSpread={10}
         speed={0.1}
@@ -101,7 +101,7 @@ export default function ProjectLeadLayout() {
       <div className="pl-sidebar-bottom"><div className="pl-sidebar-note"><span className="pl-note-dot" /><div><strong>Project Lead</strong><small>Manage your workspace</small></div></div><button className="pl-sidebar-logout" onClick={logout}>Log out</button></div>
     </aside>
     <section className="pl-main-area">
-      <header className="pl-topbar"><div className="pl-breadcrumb"><span>Workspace</span><b>/</b><strong>{location.pathname.split("/").filter(Boolean).slice(-1)[0]?.replaceAll("-", " ") || "Dashboard"}</strong></div><label className="pl-theme-control" aria-label="Choose Project Lead theme"><span>Theme</span><select value={theme} onChange={changeTheme}><option value="midnight">Midnight</option><option value="silver">Ice Silver</option><option value="blue">Blush Blue</option></select></label><button className="pl-account-button" onClick={() => navigate("/project-lead/profile")}><span className="pl-account-avatar">{initials}</span><span className="pl-account-copy"><strong>{user.name || "Project Lead"}</strong><small>Project Lead</small></span><span className="pl-account-chevron">⌄</span></button></header>
+      <header className="pl-topbar"><div className="pl-breadcrumb"><span>Workspace</span><b>/</b><strong>{location.pathname.split("/").filter(Boolean).slice(-1)[0]?.replaceAll("-", " ") || "Dashboard"}</strong></div><label className="pl-theme-control" aria-label="Choose Project Lead theme"><span>Theme</span><select value={theme} onChange={changeTheme}><option value="midnight">☾ Midnight</option><option value="silver">☀ Ice Silver</option></select></label><button className="pl-account-button" onClick={() => navigate("/project-lead/profile")}><span className="pl-account-avatar">{initials}</span><span className="pl-account-copy"><strong>{user.name || "Project Lead"}</strong><small>Project Lead</small></span><span className="pl-account-chevron">⌄</span></button></header>
       <Outlet />
     </section>
   </main>;
