@@ -73,49 +73,70 @@ export default function SubmissionHistory() {
   const [selectedSubmission, setSelectedSubmission] = useState(null);
   const [selectedFile, setSelectedFile] = useState(null);
 
-  const getStatusClass = (status) =>
-    status === "Submitted" ? "submitted" : "pending";
-
-  const handleSubmitWork = () => {
+  const handleSubmitWork = async () => {
     if (!selectedFile || !selectedSubmission) {
       alert("Please select a file first.");
       return;
     }
 
-    const updatedSubmissions = submissions.map((item) =>
-      item.id === selectedSubmission.id
-        ? {
-            ...item,
-            file: selectedFile.name,
-            size: `${(selectedFile.size / (1024 * 1024)).toFixed(2)} MB`,
-            date: new Date().toLocaleDateString("en-GB", {
-              day: "2-digit",
-              month: "short",
-              year: "numeric",
-            }),
-            status: "Submitted",
-            feedback: "Your submission is awaiting review.",
-          }
-        : item
-    );
+    try {
+      const fileData = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
 
-    setSubmissions(updatedSubmissions);
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(new Error("File reading failed"));
 
-    localStorage.setItem(
-      "teamMemberSubmissions",
-      JSON.stringify(updatedSubmissions)
-    );
+        reader.readAsDataURL(selectedFile);
+      });
 
-    setSelectedSubmission(null);
-    setSelectedFile(null);
+      const updatedSubmissions = submissions.map((item) =>
+        item.id === selectedSubmission.id
+          ? {
+              ...item,
+              file: selectedFile.name,
+              size: `${(selectedFile.size / (1024 * 1024)).toFixed(2)} MB`,
+              fileData,
+              fileType: selectedFile.type,
+              date: new Date().toLocaleDateString("en-GB", {
+                day: "2-digit",
+                month: "short",
+                year: "numeric",
+              }),
+              status: "Submitted",
+              feedback: "Your submission is awaiting review.",
+            }
+          : item
+      );
 
-    alert("Your work has been submitted successfully!");
+      localStorage.setItem(
+        "teamMemberSubmissions",
+        JSON.stringify(updatedSubmissions)
+      );
+
+      setSubmissions(updatedSubmissions);
+      setSelectedSubmission(null);
+      setSelectedFile(null);
+
+      alert("Your work has been submitted successfully!");
+    } catch (error) {
+      alert(
+        "Unable to save this file. It may be too large for browser storage. Try a smaller file."
+      );
+    }
   };
 
   const handleClose = () => {
     setSelectedSubmission(null);
     setSelectedFile(null);
   };
+
+  const isImage = (item) =>
+    item.fileType?.startsWith("image/") ||
+    /\.(png|jpe?g|gif|webp)$/i.test(item.file || "");
+
+  const isPDF = (item) =>
+    item.fileType === "application/pdf" ||
+    /\.pdf$/i.test(item.file || "");
 
   return (
     <div className="submission-history-page">
@@ -133,9 +154,7 @@ export default function SubmissionHistory() {
             <thead>
               <tr>
                 <th>Task Name</th>
-                <th>Project</th>
                 <th>Submission Date</th>
-                <th>Status</th>
                 <th>Action</th>
               </tr>
             </thead>
@@ -144,15 +163,7 @@ export default function SubmissionHistory() {
               {submissions.map((item) => (
                 <tr key={item.id}>
                   <td>{item.task}</td>
-                  <td>{item.project}</td>
                   <td>{item.date}</td>
-                  <td>
-                    <span
-                      className={`submission-status ${getStatusClass(item.status)}`}
-                    >
-                      {item.status}
-                    </span>
-                  </td>
                   <td>
                     <button
                       type="button"
@@ -172,26 +183,28 @@ export default function SubmissionHistory() {
         </div>
       </div>
 
-      {/* Small CS animated design */}
-      <div className="cyber-mini">
-        <div className="cyber-visual">
-          <div className="cyber-orbit orbit-one"></div>
-          <div className="cyber-orbit orbit-two"></div>
-          <div className="cyber-chip">
-            <span>CS</span>
-          </div>
-          <span className="cyber-code code-one">&lt;/&gt;</span>
-          <span className="cyber-code code-two">01</span>
-          <span className="cyber-code code-three">{"{ }"}</span>
-        </div>
 
-        <div className="cyber-caption">
-          <span className="cyber-label">SYSTEM ONLINE</span>
-          <h3>CODE. CREATE. INNOVATE.</h3>
-          <p>Powered by Computer Science</p>
-        </div>
+{/* Small 3D Animated Laptop */}
+<div className="laptop-widget">
+  <div className="laptop-3d">
+    <div className="laptop-screen">
+      <div className="laptop-camera"></div>
+      <div className="laptop-code">
+        <span>01 &lt;/&gt;</span>
+        <span>const app = () =&gt; {"{"}</span>
+        <span>  return "Hello";</span>
+        <span>{"}"}</span>
+        <span className="laptop-cursor">_</span>
       </div>
+    </div>
+    <div className="laptop-base">
+      <div className="laptop-trackpad"></div>
+    </div>
+  </div>
+</div>
 
+
+      {/* VIEW SUBMISSION POPUP */}
       {selectedSubmission && (
         <div
           className="submission-modal-overlay"
@@ -210,17 +223,10 @@ export default function SubmissionHistory() {
             </button>
 
             <h2>{selectedSubmission.task}</h2>
-            <p>{selectedSubmission.project}</p>
 
             <div className="submission-modal-details">
               <p>
                 <strong>Task Name:</strong> {selectedSubmission.task}
-              </p>
-              <p>
-                <strong>Project:</strong> {selectedSubmission.project}
-              </p>
-              <p>
-                <strong>Status:</strong> {selectedSubmission.status}
               </p>
 
               {selectedSubmission.status === "Pending" ? (
@@ -256,12 +262,78 @@ export default function SubmissionHistory() {
                     <strong>Submission Date:</strong>{" "}
                     {selectedSubmission.date}
                   </p>
-                  <p>
-                    <strong>Team Lead Feedback:</strong>
-                  </p>
-                  <div className="submission-feedback">
-                    {selectedSubmission.feedback}
-                    <p>— {selectedSubmission.lead}</p>
+
+                  {/* SUBMITTED FILE */}
+                  <div className="submitted-file-section">
+                    <h3>Submitted File</h3>
+
+                    <div className="submitted-file-card">
+                      <div className="submitted-file-info">
+                        <span className="submitted-file-icon">
+                          {isPDF(selectedSubmission)
+                            ? "📄"
+                            : isImage(selectedSubmission)
+                            ? "🖼️"
+                            : "📁"}
+                        </span>
+
+                        <div>
+                          <strong>{selectedSubmission.file}</strong>
+                          <p>{selectedSubmission.size}</p>
+                        </div>
+                      </div>
+
+                      {selectedSubmission.fileData && (
+                        <a
+                          className="submission-download-btn"
+                          href={selectedSubmission.fileData}
+                          download={selectedSubmission.file}
+                        >
+                          Download
+                        </a>
+                      )}
+                    </div>
+
+                    {/* FILE PREVIEW */}
+                    <div className="submitted-file-preview">
+                      {selectedSubmission.fileData &&
+                      isPDF(selectedSubmission) ? (
+                        <iframe
+                          src={selectedSubmission.fileData}
+                          title="Submitted PDF Preview"
+                          className="submission-pdf-preview"
+                        />
+                      ) : selectedSubmission.fileData &&
+                        isImage(selectedSubmission) ? (
+                        <img
+                          src={selectedSubmission.fileData}
+                          alt="Submitted file preview"
+                          className="submission-image-preview"
+                        />
+                      ) : selectedSubmission.fileData ? (
+                        <div className="submission-no-preview">
+                          <span>📁</span>
+                          <p>Preview is not available for this file type.</p>
+                          <p>Use Download to open the submitted file.</p>
+                        </div>
+                      ) : (
+                        <div className="submission-no-preview">
+                          <span>📄</span>
+                          <p>File preview is not available for this older demo submission.</p>
+                          <p>Upload the file again to enable preview and download.</p>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* TEAM LEAD FEEDBACK */}
+                  <div className="submission-feedback-section">
+                    <h3>Team Lead Feedback</h3>
+
+                    <div className="submission-feedback">
+                      {selectedSubmission.feedback}
+                      <p>— {selectedSubmission.lead}</p>
+                    </div>
                   </div>
                 </>
               )}
