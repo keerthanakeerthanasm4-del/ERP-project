@@ -12,7 +12,8 @@ import ProjectLeadProfile from "./PROJECTLEAD/jsx/ProjectLeadProfile.jsx";
 import ProjectLeadCover from "./PROJECTLEAD/jsx/ProjectLeadCover.jsx";
 import ProjectLeadLayout from "./PROJECTLEAD/jsx/ProjectLeadLayout.jsx";
 import { ProjectLeadProjects } from "./PROJECTLEAD/jsx/ProjectLeadSections.jsx";
-import Home from "./pages/LandingPage";
+import LandingPage from "./pages/LandingPage";
+import TechLeadHome from "./TECHLEAD/Home.jsx";
 
 /* =========================================================
    API CONFIGURATION — UNCHANGED
@@ -71,7 +72,13 @@ function saveLogin(data, rememberMe, navigate) {
     }
   }
 
-  navigate(data.user?.role === "PROJECT_LEAD" ? "/project-lead/dashboard" : "/dashboard");
+  if (data.user?.role === "PROJECT_LEAD") {
+  navigate("/project-lead/dashboard");
+} else if (data.user?.role === "TECH_LEAD") {
+  navigate("/tech-lead");
+} else {
+  navigate("/dashboard");
+}
 }
 
 /* =========================================================
@@ -3345,6 +3352,9 @@ function RoleDashboard() {
   }
 
   if (storedUser?.role === "HOD") return <HODDashboard />;
+  if (storedUser?.role === "TECH_LEAD") {
+  return <Navigate to="/tech-lead" replace />;
+}
   if (storedUser?.role === "PROJECT_LEAD") return <Navigate to="/project-lead/dashboard" replace />;
   if (!storedUser) return <Navigate to="/login" replace />;
   return <Dashboard />;
@@ -3357,12 +3367,13 @@ export default function App() {
   return (
     <Routes>
       {/* HOME PAGE */}
-      <Route element={<Home saveLogin={saveLogin} />}>
+      <Route element={<LandingPage saveLogin={saveLogin} />}>
         <Route index element={null} />
         <Route path="login" element={null} />
         <Route path="register" element={null} />
       </Route>
       <Route path="/dashboard" element={<RoleDashboard />} />
+      <Route path="/tech-lead" element={<TechLeadHome />} />
       <Route path="/project-lead/welcome" element={<ProjectLeadCover />} />
       <Route path="/project-lead" element={<ProjectLeadLayout />}>
         <Route index element={<Navigate to="dashboard" replace />} />
