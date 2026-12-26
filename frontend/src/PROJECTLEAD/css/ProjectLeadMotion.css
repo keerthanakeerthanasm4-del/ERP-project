@@ -207,13 +207,12 @@
 }
 /* Shared galaxy backdrop for every route inside ProjectLeadLayout. */
 .pl-app-shell {
-  background: #03040b url("../../assets/portal-nebula.webp") center / cover fixed !important;
+  background: #03040b !important;
 }
 
 .pl-global-particles {
   background:
     linear-gradient(180deg, rgb(3 5 14 / 24%), rgb(3 4 12 / 40%)),
-    url("../../assets/portal-nebula.webp") center / cover no-repeat,
     #03040b !important;
 }
 
@@ -230,9 +229,7 @@
 
 /* Coordinate Project Lead navigation chrome with the galaxy backdrop. */
 .pl-sidebar {
-  background:
-    linear-gradient(180deg, rgb(7 10 25 / 94%), rgb(10 9 28 / 92%)),
-    url("../../assets/portal-nebula.webp") center / cover no-repeat !important;
+  background: linear-gradient(180deg, rgb(7 10 25 / 94%), rgb(10 9 28 / 92%)) !important;
   border-right: 1px solid rgb(165 145 255 / 24%);
   box-shadow: 10px 0 38px rgb(2 3 12 / 42%);
   backdrop-filter: blur(18px);

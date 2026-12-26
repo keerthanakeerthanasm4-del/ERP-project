@@ -8,6 +8,7 @@ import {
   FolderKanban,
   BellRing,
 } from "lucide-react";
+import ProjectLeadHorizon from "./ProjectLeadHorizon.jsx";
 import "../css/ProjectLeadDashboard.css";
 import { API_URL } from "../../api.js";
 
@@ -156,6 +157,7 @@ export default function ProjectLeadDashboard() {
   return (
     <div className="pl-dashboard-content pl-home-dashboard">
       <section className="pl-home-notification-bar" aria-label="Notifications">
+        <div className="pl-home-notification-horizon"><ProjectLeadHorizon /></div>
         <div className="pl-home-notification-heading"><span className="pl-home-notification-icon"><BellRing size={19} /></span><div><span className="pl-home-eyebrow">WORKSPACE UPDATES</span><h1>{unreadNotifications ? `${unreadNotifications} unread notification${unreadNotifications === 1 ? "" : "s"}` : "Notifications"}</h1><p>{greeting}{firstName ? `, ${firstName}` : ", Project Lead"}. Your latest project and meeting updates.</p></div></div>
         <div className="pl-home-notification-items">{notificationsLoading ? <span className="pl-home-notification-empty">Loading updates…</span> : notifications.length ? notifications.slice(0, 2).map(notification => <button type="button" key={notification.notificationId} className={`pl-home-notification-item${notification.readAt ? " is-read" : " is-unread"}`} onClick={() => openNotification(notification)}><span className="pl-home-notification-dot" /><span>{notification.message}</span><ArrowUpRight size={14} /></button>) : <span className="pl-home-notification-empty">You’re all caught up. New phase and meeting updates will appear here.</span>}</div>
       </section>

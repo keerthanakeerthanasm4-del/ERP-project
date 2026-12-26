@@ -2,9 +2,11 @@ import { NavLink, Navigate, Outlet, useNavigate, useLocation } from "react-route
 import { useState } from "react";
 import { CalendarDays, Moon, Sun } from "lucide-react";
 import Particles from "./Particles.jsx";
+import WorkspaceMotion from "./WorkspaceMotion.jsx";
 import "../css/ProjectLeadLayout.css";
 import "../css/ProjectLeadMotion.css";
 import "../css/ProjectLeadThemes.css";
+import "../css/FullCanvasMotion.css";
 export default function ProjectLeadLayout() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -47,6 +49,7 @@ export default function ProjectLeadLayout() {
     navigate("/login", { replace: true });
   }
   return <main className="pl-app-shell" data-pl-theme={theme}>
+    <WorkspaceMotion />
     <div className="pl-global-particles" aria-hidden="true">
       <Particles
         particleColors={theme === "silver" ? ["#3A0F34", "#EAAA00", "#755000"] : ["#ffffff", "#d9b8ff", "#8b5cf6"]}

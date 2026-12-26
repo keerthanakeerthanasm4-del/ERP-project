@@ -1,0 +1,54 @@
+/* Project Lead only. Fixed decorative layer behind all route content. */
+.pl-app-shell .pl-main-area { isolation:isolate; }
+.pl-app-shell .pl-dashboard-content,.pl-app-shell .pl-feature-page,.pl-app-shell .pl-profile-page,.pl-app-shell .create-project-page,.pl-app-shell .pd-page,.pl-app-shell .phases-page {background:transparent!important;}
+.pl-app-shell .workspace-motion {position:fixed;inset:0 0 0 256px;z-index:-1;overflow:hidden;pointer-events:none;--wm-glow:#a64bff;--wm-spark:#e8c8ff;--wm-trail:#b96aff;background:radial-gradient(ellipse at 45% 45%,#26133e,#160e29 55%,#100c1d);}
+.pl-app-shell[data-pl-theme="silver"] .workspace-motion {--wm-glow:#eaaa00;--wm-spark:#b87908;--wm-trail:#c58b16;background:radial-gradient(ellipse at 45% 45%,#fff6dc,#edf2f5 55%,#dce5eb);}
+.workspace-motion .wm-mist {position:absolute;inset:-15%;background:radial-gradient(ellipse at 24% 30%,color-mix(in srgb,var(--wm-glow) 22%,transparent),transparent 32%),radial-gradient(ellipse at 72% 58%,color-mix(in srgb,var(--wm-glow) 18%,transparent),transparent 35%),radial-gradient(ellipse at 45% 85%,color-mix(in srgb,var(--wm-glow) 15%,transparent),transparent 30%);animation:plwm-drift 18s ease-in-out infinite alternate;}
+.workspace-motion .wm-aurora {position:absolute;inset:-15%;opacity:.38;filter:blur(24px);background:conic-gradient(from 30deg at 45% 50%,transparent,color-mix(in srgb,var(--wm-glow) 28%,transparent) 35deg,transparent 80deg,transparent 175deg,color-mix(in srgb,var(--wm-glow) 20%,transparent) 220deg,transparent 265deg);animation:plwm-aurora 36s ease-in-out infinite alternate;}
+.workspace-motion .wm-stars {position:absolute;inset:-12%;background-image:radial-gradient(2px 2px at 8% 12%,var(--wm-spark) 75%,transparent),radial-gradient(2px 2px at 27% 38%,var(--wm-spark) 75%,transparent),radial-gradient(3px 3px at 65% 15%,var(--wm-spark) 75%,transparent),radial-gradient(2px 2px at 84% 62%,var(--wm-spark) 75%,transparent);background-size:270px 210px;opacity:.55;animation:plwm-stars 18s linear infinite;}
+.workspace-motion .wm-flow {position:absolute;inset:0;width:100%;height:100%;opacity:.65;}
+.workspace-motion .wm-flow path {fill:none;stroke:var(--wm-trail);stroke-width:2;stroke-dasharray:90 280;stroke-linecap:round;filter:drop-shadow(0 0 5px var(--wm-glow));animation:plwm-flow 14s linear infinite;}
+.workspace-motion .wm-flow path:nth-child(2){animation-duration:19s;animation-direction:reverse;opacity:.65;}
+.workspace-motion .wm-flow path:nth-child(3){animation-duration:23s;opacity:.5;}
+.workspace-motion .wm-spark {position:absolute;width:4px;height:4px;border-radius:50%;background:var(--wm-spark);box-shadow:0 0 10px var(--wm-glow);animation:plwm-glint 5s ease-in-out infinite;}
+.workspace-motion .wm-orb {position:absolute;right:8%;top:42%;width:72px;height:72px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3ff,#bb75ff 48%,#7031bc);box-shadow:0 0 32px var(--wm-glow),0 0 85px var(--wm-glow);opacity:.5;animation:plwm-float 8s ease-in-out infinite;}
+.pl-app-shell[data-pl-theme="midnight"] .wm-orb:after {content:"";position:absolute;inset:-4px -8px 7px 12px;border-radius:50%;background:#211332;}
+.pl-app-shell[data-pl-theme="silver"] .wm-orb {background:radial-gradient(circle,#fff9c9,#ffca40 55%,#eaaa00);opacity:.6;}
+.pl-app-shell[data-pl-theme="silver"] .wm-orb:after {content:"";position:absolute;inset:-8px;border:2px dashed #eaaa0080;border-radius:50%;animation:plwm-spin 22s linear infinite;}
+@keyframes plwm-drift {to{transform:translate(7%,-5%) scale(1.12)}}
+@keyframes plwm-aurora {from{transform:rotate(-12deg)}to{transform:rotate(16deg) scale(1.15)}}
+@keyframes plwm-stars {to{transform:translate(40px,-45px)}}
+@keyframes plwm-flow {to{stroke-dashoffset:-740}}
+@keyframes plwm-glint {0%,100%{opacity:0;transform:translateY(8px) scale(.5)}45%{opacity:.75;transform:translateY(-8px) scale(1.2)}}
+@keyframes plwm-float {50%{transform:translateY(8px)}}
+@keyframes plwm-spin {to{transform:rotate(360deg)}}
+@media(max-width:1100px){.pl-app-shell .workspace-motion{left:220px}}
+@media(max-width:720px){.pl-app-shell .workspace-motion{inset:0}}
+@media(prefers-reduced-motion:reduce){.workspace-motion *,.workspace-motion *:after{animation:none!important}}
+.pl-app-shell .pl-mood-switch{display:flex;gap:4px;padding:4px;border:1px solid var(--pl-border);border-radius:22px;background:var(--pl-raised)}
+.pl-app-shell .pl-mood-switch button{border:0;border-radius:18px;padding:7px 10px;background:transparent;color:var(--pl-text);cursor:pointer;font:inherit;font-size:12px;font-weight:650;white-space:nowrap}
+.pl-app-shell .pl-mood-switch button[aria-pressed="true"]{background:var(--pl-accent-soft);color:var(--pl-accent-ink);box-shadow:0 0 12px var(--pl-border)}
+.pl-app-shell[data-pl-theme="silver"]{--pl-text:#241326;--pl-muted:#39283b;--pl-accent-soft:#654100;}
+.pl-app-shell[data-pl-theme="silver"] .pl-stat-card,.pl-app-shell[data-pl-theme="silver"] .pl-stat-card > div:last-child span,.pl-app-shell[data-pl-theme="silver"] .pl-stat-card strong,.pl-app-shell[data-pl-theme="silver"] .pl-stat-card small{color:#241326!important;-webkit-text-fill-color:#241326!important;opacity:1!important;text-shadow:none!important;}
+.pl-app-shell[data-pl-theme="silver"] .pl-stat-card{background:#f4f6f8!important;}
+@media(max-width:760px){.pl-app-shell .pl-mood-switch button{padding:5px;font-size:11px}}
+/* Subtle motion in sidebar without covering labels. */
+.pl-app-shell .pl-sidebar{background-image:radial-gradient(ellipse at 0% 75%,#a55cff18,transparent 60%)!important;background-size:180% 180%!important;animation:plwm-side 15s ease-in-out infinite alternate;}
+.pl-app-shell[data-pl-theme="silver"] .pl-sidebar{background-image:radial-gradient(ellipse at 0% 75%,#eaaa0020,transparent 60%)!important;}
+@keyframes plwm-side{from{background-position:0% 0%}to{background-position:100% 100%}}
+@media(prefers-reduced-motion:reduce){.pl-app-shell .pl-sidebar{animation:none!important;}}
+
+/* Full viewport background: route surfaces must not cover the motion layer.
+   Cards and controls retain their existing theme surfaces for readability. */
+.pl-app-shell .pl-main-area { background: transparent !important; }
+.pl-app-shell .pl-main-area .workspace-motion {
+  position: fixed; inset: 0; z-index: 0; width: auto; height: auto;
+  pointer-events: none; isolation: isolate;
+}
+.pl-app-shell > .pl-global-particles { display: none; }
+.pl-app-shell .pl-main-area > :not(.workspace-motion) { position: relative; z-index: 1; }
+.pl-app-shell .pl-main-area .workspace-motion .wm-flow { opacity: .85; }
+.pl-app-shell .pl-main-area .workspace-motion .wm-aurora { opacity: .65; }
+.pl-app-shell .pl-main-area .workspace-motion .wm-stars { opacity: .7; }
+/* Sidebar remains above the full-screen scene, with its existing theme surface. */
+.pl-app-shell .pl-sidebar { z-index: 5; }

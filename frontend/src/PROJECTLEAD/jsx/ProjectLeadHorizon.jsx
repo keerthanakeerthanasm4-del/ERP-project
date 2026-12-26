@@ -7,6 +7,7 @@ export default function ProjectLeadHorizon() {
       <div className="pl-horizon-atmosphere" />
       <div className="pl-horizon-sun" />
       <div className="pl-horizon-planet" />
+      <div className="pl-horizon-girl" />
     </div>
   );
 }

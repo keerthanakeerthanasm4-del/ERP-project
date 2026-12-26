@@ -387,6 +387,37 @@ app.post("/api/project-lead/projects", requireProjectLead, async (req, res) => {
   }
 });
 
+app.patch("/api/project-lead/projects/:projectId", requireProjectLead, async (req, res) => {
+  try {
+    const accountId = await resolveProjectLeadAccountId(req.auth);
+    if (!accountId) return res.status(403).json({ message: "Project Lead access only." });
+    const currentId = req.params.projectId;
+    const project = await prisma.project.findFirst({ where: { projectId: currentId, projectLeadAccountId: accountId } });
+    if (!project) return res.status(404).json({ message: "Project not found." });
+
+    const { projectId, deadline, status } = req.body;
+    const nextId = typeof projectId === "string" ? projectId.trim() : "";
+    if (!nextId || nextId.length > 64) return res.status(400).json({ message: "Enter a project ID (up to 64 characters)." });
+    if (deadline && (typeof deadline !== "string" || Number.isNaN(new Date(`${deadline}T00:00:00.000Z`).getTime()))) return res.status(400).json({ message: "Enter a valid deadline." });
+    if (!["ACTIVE", "ON_HOLD", "COMPLETED", "CANCELLED"].includes(status)) return res.status(400).json({ message: "Choose a valid project status." });
+
+    const updated = await prisma.project.update({
+      where: { projectId: currentId },
+      data: {
+        projectId: nextId,
+        deadline: deadline ? new Date(`${deadline}T00:00:00.000Z`) : null,
+        status,
+      },
+    });
+    res.json({ message: "Project details updated.", project: publicProject(updated) });
+  } catch (error) {
+    console.error("Update project details:", error);
+    if (error.code === "P2002") return res.status(409).json({ message: "That project ID is already in use." });
+    if (error.code === "P2003") return res.status(409).json({ message: "This project ID is linked to project activity and cannot be changed. Deadline and status can still be updated." });
+    res.status(500).json({ message: "Unable to update project details." });
+  }
+});
+
 app.get("/api/project-lead/projects/:projectId", requireProjectLead, async (req, res) => {
   try {
     const accountId = await resolveProjectLeadAccountId(req.auth);
