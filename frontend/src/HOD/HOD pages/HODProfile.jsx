@@ -45,7 +45,11 @@ function HODProfile() {
         throw new Error(data.message || "Failed to load profile");
       }
 
-      setProfile(data.profile);
+      const savedExtras = (() => {
+        try { return JSON.parse(localStorage.getItem("hodProfileExtras") || "{}"); }
+        catch { return {}; }
+      })();
+      setProfile({ ...data.profile, institution: savedExtras.institution || data.profile.institution || "", location: savedExtras.location || data.profile.location || "" });
 
 setProfileImage(data.profile.profileImage || null);
 
@@ -116,7 +120,9 @@ if (data.profile.profileImage) {
         throw new Error(data.message || "Failed to update profile");
       }
 
-      setProfile(data.profile);
+      const profileExtras = { institution: profile.institution || "", location: profile.location || "" };
+      localStorage.setItem("hodProfileExtras", JSON.stringify(profileExtras));
+      setProfile({ ...data.profile, ...profileExtras });
       setEditMode(false);
       setMessage("Profile updated successfully!");
 
@@ -302,10 +308,11 @@ const handleImageChange = (event) => {
           </span>
         </div>
 
-        <div className="profile-status">
-          <span className="status-dot"></span>
-          Active Account
-        </div>
+        <img
+          className="profile-id-astronaut"
+          src="/nexus/asset/hod-profile-id-astronaut.png"
+          alt="Astronaut holding a futuristic profile card"
+        />
 
       </section>
 

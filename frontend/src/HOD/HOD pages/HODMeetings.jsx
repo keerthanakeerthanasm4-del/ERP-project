@@ -732,6 +732,11 @@ const HODMeetings = ({
     const start = getTimeMinutes(formData.startTime);
     const end = getTimeMinutes(formData.endTime);
 
+    if (start < 8 * 60 || end > 17 * 60) {
+      window.alert("Meetings must be scheduled between 8:00 AM and 5:00 PM.");
+      return;
+    }
+
     if (start === null || end === null || end <= start) {
       window.alert(
         "Please enter valid times in AM/PM format (example: 09:30 AM), and ensure the end time is later than the start time."
@@ -937,6 +942,11 @@ const HODMeetings = ({
           <h1>Meetings</h1>
           <p>Manage your department meetings</p>
         </div>
+        <img
+          className="hod-meeting-astronaut"
+          src="/nexus/asset/hod-meeting-astronaut.png"
+          alt="Astronauts collaborating around a holographic meeting table"
+        />
       </div>
 
       {/* TODAY'S MEETINGS */}

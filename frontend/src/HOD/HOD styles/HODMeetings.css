@@ -854,7 +854,9 @@
   text-align: left !important;
   margin: 0 !important;
   width: 100% !important;
+  position: relative;
 }
+.hod-meeting-astronaut { position: absolute; top: -22px; right: 108px; width: 180px; height: 120px; object-fit: contain; object-position: center; pointer-events: none; }
 
 /* Form fields use the available width */
 .hod-meeting-form-card .hod-form-grid {
@@ -873,6 +875,8 @@
   .hod-meetings-page {
     padding: 18px 12px 28px !important;
   }
+
+  .hod-meeting-astronaut { top: -20px; right: 104px; width: 100px; height: 68px; }
 
   .hod-meetings-card,
   .hod-meeting-form-card {

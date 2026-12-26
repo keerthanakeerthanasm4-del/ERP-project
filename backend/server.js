@@ -451,6 +451,7 @@ app.post("/api/hod/meetings", requireHod, async (req, res) => {
     const { title, project, project_id, date, startTime, endTime, venue } = req.body;
     if (![title, date, startTime, endTime, venue].every((value) => typeof value === "string" && value.trim())) return res.status(400).json({ message: "Complete all meeting fields." });
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(startTime) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(endTime) || endTime <= startTime) return res.status(400).json({ message: "Enter a valid date and time range." });
+    if (startTime < "08:00" || endTime > "17:00") return res.status(400).json({ message: "Meetings must be scheduled between 8:00 AM and 5:00 PM." });
     const startAt = new Date(`${date}T${startTime}:00+05:30`);
     const endAt = new Date(`${date}T${endTime}:00+05:30`);
     if (startAt <= new Date()) return res.status(400).json({ message: "You cannot schedule a meeting in the past." });

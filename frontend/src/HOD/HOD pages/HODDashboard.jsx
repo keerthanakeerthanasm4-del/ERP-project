@@ -1,5 +1,5 @@
 
-import { useCallback, useState, useEffect } from "react";
+import { useCallback, useState, useEffect, useRef } from "react";
 import { API_URL } from "../../api.js";
 
 import HODProjects from "./HODProjects";
@@ -15,10 +15,13 @@ import {
   UserPlus,
   LogOut,
   Bell,
+  BellRing,
   Clock,
   Plus,
   ArrowRight,
   ShieldCheck,
+  Music2,
+  VolumeX,
   Cpu,
   Bot,
   X
@@ -147,6 +150,11 @@ function HODDashboard() {
     try { return localStorage.getItem("nexus-theme") === "marigold" ? "marigold" : "lumen"; }
     catch { return "lumen"; }
   });
+  const [musicOn, setMusicOn] = useState(() => {
+    try { return localStorage.getItem("nexus-music") !== "off"; } catch { return true; }
+  });
+  const [astronautWaving, setAstronautWaving] = useState(false);
+  const ambientRef = useRef(null);
   const [openCreateMeeting, setOpenCreateMeeting] = useState(false);
   const [meetingInitialSection, setMeetingInitialSection] =
     useState("today");
@@ -160,8 +168,15 @@ function HODDashboard() {
 
   const [selectedMeeting, setSelectedMeeting] = useState(null);
   const [selectedProject, setSelectedProject] = useState(null);
+  const [projectTeamOpen, setProjectTeamOpen] = useState(false);
 
   const [projectsLoading, setProjectsLoading] = useState(true);
+
+  useEffect(() => {
+    if (!selectedProject) return;
+    const latest = projects.find((item) => item.project_id === selectedProject.project_id);
+    if (latest && latest !== selectedProject) setSelectedProject(latest);
+  }, [projects, selectedProject]);
 
   useEffect(() => {
     document.documentElement.dataset.theme = hodTheme;
@@ -170,6 +185,22 @@ function HODDashboard() {
     window.addEventListener("nexus:theme", onTheme);
     return () => window.removeEventListener("nexus:theme", onTheme);
   }, [hodTheme]);
+
+  const toggleAmbientMusic = async () => {
+    const audio = ambientRef.current;
+    if (!audio) return;
+    if (musicOn) {
+      audio.pause();
+      setMusicOn(false);
+      try { localStorage.setItem("nexus-music", "off"); } catch {}
+      return;
+    }
+    try {
+      await audio.play();
+      setMusicOn(true);
+      try { localStorage.setItem("nexus-music", "on"); } catch {}
+    } catch { setMusicOn(false); }
+  };
 
   // =====================================
   // DATE HELPERS
@@ -321,7 +352,7 @@ function HODDashboard() {
   const getTodayTimeBlocks = () => {
     const today = getLocalDate();
 
-    const DAY_START = 9 * 60;
+    const DAY_START = 8 * 60;
     const DAY_END = 17 * 60;
 
     const todayMeetings = meetings
@@ -442,23 +473,11 @@ function HODDashboard() {
         const status = project.status || "Not available";
         const projectPhases = project.phases || [];
 
-        const phases =
-          projectPhases.length > 0
-            ? projectPhases
-            : Array.from({ length: 5 }, (_, index) => ({
-                phase_id: `placeholder-${project.project_id}-${index + 1}`,
-                phase_name: `Phase ${index + 1}`,
-                is_completed: status.toLowerCase() === "completed",
-                is_current:
-                  status.toLowerCase() === "active" && index === 0,
-                is_placeholder: true
-              }));
-
         return {
           ...project,
           name,
           status,
-          phases,
+          phases: projectPhases,
           icon
         };
       });
@@ -806,7 +825,6 @@ function HODDashboard() {
       return Number.isNaN(date.getTime()) ? "Not available" : date.toLocaleDateString();
     };
     const projectPhases = (project.phases || []).filter((phase) => !phase.is_placeholder);
-    const currentPhaseIndex = projectPhases.findIndex((phase) => !phase.is_completed);
 
     return (
       <div
@@ -869,24 +887,18 @@ function HODDashboard() {
               <label>Created On</label>
               <p>{formatProjectDate(project.created_at)}</p>
             </div>
-            {projectPhases.length > 0 && (
-              <div className="project-detail-item project-detail-item-wide">
-                <label>Project Phases</label>
-                <p>
-                  {projectPhases
-                    .map((phase, index) => {
-                      const status = phase.is_completed
-                        ? "Completed"
-                        : String(project.status).toLowerCase() === "active" &&
-                            index === currentPhaseIndex
-                          ? "In progress"
-                          : "Not started";
-                      return `${phase.phase_name}: ${status}`;
-                    })
-                    .join(" · ")}
-                </p>
-              </div>
-            )}
+            <div className="project-detail-item project-detail-item-wide">
+              <label className="hod-project-team-heading">Project Team <button type="button" className="hod-team-toggle" aria-expanded={projectTeamOpen} onClick={() => setProjectTeamOpen((open) => !open)}>{projectTeamOpen ? "Hide team" : "Show team"}</button></label>
+              {projectTeamOpen && (project.members || []).length ? <div className="hod-project-team-list">{[...(project.members || [])].sort((a,b) => ({TECH_LEAD:0,TEAM_LEAD:1,TEAM_MEMBER:2}[a.role] ?? 3)-({TECH_LEAD:0,TEAM_LEAD:1,TEAM_MEMBER:2}[b.role] ?? 3)).map((member,index) => <div className="hod-project-team-row" key={member.user_id || member.userId || index}><strong>{member.name || "Unnamed member"}</strong><span>{String(member.role || "UNASSIGNED").replaceAll("_"," ")}</span>{member.email && <small>{member.email}</small>}</div>)}</div> : projectTeamOpen ? <p>No project team members assigned.</p> : null}
+            </div>
+            <div className="project-detail-item project-detail-item-wide">
+              <label>Project Phases</label>
+              {projectPhases.length > 0 ? (
+                <div className="hod-project-phase-list">
+                  {projectPhases.map((phase,index) => <div className="hod-project-phase-row" key={phase.phaseId || phase.phase_id || index}><strong>{phase.phaseName || phase.phase_name || `Phase ${index + 1}`}</strong><span>{phase.status || (phase.is_completed ? "COMPLETED" : "NOT STARTED")}</span>{(phase.objective || phase.deadline) && <small>{phase.objective || ""}{phase.objective && phase.deadline ? " · " : ""}{phase.deadline ? `Due ${formatProjectDate(phase.deadline)}` : ""}</small>}</div>)}
+                </div>
+              ) : <p>No phases have been created.</p>}
+            </div>
           </div>
 
           <button
@@ -935,7 +947,7 @@ function HODDashboard() {
 
           <header className="hod-header">
             <div>
-              <h1>WELCOME TO PROGRIS PROJECT PORTAL</h1>
+              <h1>WELCOME TO NEXUS ERP</h1>
               <p>
                 Manage your department's projects and meetings efficiently
               </p>
@@ -952,6 +964,18 @@ function HODDashboard() {
                 <span aria-hidden="true">{hodTheme === "lumen" ? "◐" : "◑"}</span>
                 {hodTheme === "lumen" ? "Midnight" : "Ice Silver"}
               </button>
+              <button
+                type="button"
+                className="hod-theme-toggle hod-music-toggle"
+                aria-label={musicOn ? "Turn background music off" : "Turn background music on"}
+                title={musicOn ? "Turn background music off" : "Turn background music on"}
+                aria-pressed={musicOn}
+                onClick={toggleAmbientMusic}
+              >
+                {musicOn ? <Music2 size={18} /> : <VolumeX size={18} />}
+                Music {musicOn ? "On" : "Off"}
+              </button>
+              <audio ref={ambientRef} src="/nexus/asset/ambient.mp3" loop preload="none" />
               <button
                 className="notification-button"
                 onClick={() => setActivePage("Notifications")}
@@ -988,7 +1012,7 @@ function HODDashboard() {
             style={{ cursor: "pointer" }}
           >
             <div className="banner-icon">
-              <Bell />
+              <BellRing />
             </div>
 
             <div className="banner-divider"></div>
@@ -1015,6 +1039,25 @@ function HODDashboard() {
 
             </div>
 
+            <div className="banner-action-group">
+            <div
+              className={`banner-astronaut${astronautWaving ? " is-waving" : ""}`}
+              role="img"
+              aria-label={astronautWaving ? "Astronaut waving" : "Relaxed astronaut floating"}
+              onPointerMove={(event) => {
+                setAstronautWaving(true);
+                const box = event.currentTarget.getBoundingClientRect();
+                const tilt = ((event.clientX - box.left) / box.width - 0.5) * 10;
+                event.currentTarget.style.setProperty("--astronaut-tilt", `${tilt}deg`);
+              }}
+              onPointerLeave={(event) => {
+                setAstronautWaving(false);
+                event.currentTarget.style.setProperty("--astronaut-tilt", "0deg");
+              }}
+            >
+              <img src="/nexus/asset/hod-relaxed-astronaut.png" alt="" />
+              <img src="/nexus/asset/hod-waving-astronaut.png" alt="" />
+            </div>
             <button
               className="banner-button"
               onClick={(e) => {
@@ -1029,6 +1072,7 @@ function HODDashboard() {
             >
               View Details <ArrowRight size={20} />
             </button>
+            </div>
           </section>
 
           {/* QUICK ACTIONS */}
@@ -1066,6 +1110,8 @@ function HODDashboard() {
               <ArrowRight className="quick-arrow" />
             </button>
           </section>
+
+
 
           {/* TODAY'S DYNAMIC MEETING SLOTS */}
 
@@ -1258,23 +1304,13 @@ function HODDashboard() {
                           <span
                             key={phase.phase_id || index}
                             className={`phase-block ${
-                              phase.is_completed
+                              phase.is_completed || String(phase.status).toUpperCase() === "COMPLETED"
                                 ? "completed"
-                                : phase.is_current
+                                : phase.is_current || ["IN_PROGRESS", "APPROVED"].includes(String(phase.status).toUpperCase())
                                   ? "current"
                                   : "pending"
                             }`}
-                            title={`${phase.phase_name}${
-                              phase.is_placeholder
-                                ? ` • ${
-                                    phase.is_current
-                                      ? "In progress"
-                                      : phase.is_completed
-                                        ? "Completed"
-                                        : "Not started"
-                                  }`
-                                : ""
-                            }`}
+                            title={`${phase.phaseName || phase.phase_name || `Phase ${index + 1}`} • ${phase.status || (phase.is_completed ? "Completed" : "Not started")}`}
                           />
                         ))}
                       </div>

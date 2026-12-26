@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="720" viewBox="0 0 1200 720">
+<defs>
+ <linearGradient id="bg" x2="0" y2="1"><stop stop-color="#f3f5f7"/><stop offset="1" stop-color="#e6eaee"/></linearGradient>
+ <linearGradient id="bar" x2="1"><stop stop-color="#3a0f34"/><stop offset="1" stop-color="#67415f"/></linearGradient>
+ <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#3a0f34" flood-opacity=".09"/></filter>
+</defs>
+<rect width="1200" height="720" fill="url(#bg)"/>
+<text x="56" y="58" font-family="Inter,Segoe UI,Arial" font-size="15" font-weight="700" letter-spacing="2" fill="#78536f">HOD DASHBOARD  /  ANALYTICS</text>
+<text x="56" y="108" font-family="Inter,Segoe UI,Arial" font-size="34" font-weight="750" fill="#3a0f34">Project overview</text>
+<text x="56" y="140" font-family="Inter,Segoe UI,Arial" font-size="17" fill="#62465f">A quick read on project health and phase progress</text>
+<rect x="1020" y="78" width="124" height="42" rx="12" fill="#fff" stroke="#c8cdd3"/><text x="1045" y="104" font-family="Inter,Segoe UI,Arial" font-size="14" font-weight="650" fill="#3a0f34">This semester</text>
+<!-- cards -->
+<rect x="56" y="178" width="380" height="470" rx="22" fill="#fff" stroke="#d3d8de" filter="url(#shadow)"/>
+<text x="84" y="220" font-family="Inter,Segoe UI,Arial" font-size="20" font-weight="700" fill="#3a0f34">Project status</text>
+<text x="84" y="247" font-family="Inter,Segoe UI,Arial" font-size="14" fill="#746274">Current portfolio</text>
+<!-- donut base -->
+<circle cx="246" cy="386" r="94" fill="none" stroke="#e6e9ed" stroke-width="24"/>
+<circle cx="246" cy="386" r="94" fill="none" stroke="#3a0f34" stroke-width="24" stroke-dasharray="220 371" stroke-dashoffset="0" transform="rotate(-90 246 386)"/>
+<circle cx="246" cy="386" r="94" fill="none" stroke="#eaaa00" stroke-width="24" stroke-dasharray="132 459" stroke-dashoffset="-226" transform="rotate(-90 246 386)"/>
+<circle cx="246" cy="386" r="94" fill="none" stroke="#94738e" stroke-width="24" stroke-dasharray="94 497" stroke-dashoffset="-365" transform="rotate(-90 246 386)"/>
+<text x="246" y="381" text-anchor="middle" font-family="Inter,Segoe UI,Arial" font-size="38" font-weight="750" fill="#3a0f34">12</text><text x="246" y="406" text-anchor="middle" font-family="Inter,Segoe UI,Arial" font-size="14" fill="#746274">projects</text>
+<!-- legend -->
+<circle cx="92" cy="526" r="6" fill="#3a0f34"/><text x="109" y="531" font-family="Inter,Segoe UI,Arial" font-size="15" fill="#3a0f34">Active</text><text x="391" y="531" text-anchor="end" font-family="Inter,Segoe UI,Arial" font-size="15" font-weight="700" fill="#3a0f34">7</text>
+<circle cx="92" cy="558" r="6" fill="#eaaa00"/><text x="109" y="563" font-family="Inter,Segoe UI,Arial" font-size="15" fill="#3a0f34">On hold</text><text x="391" y="563" text-anchor="end" font-family="Inter,Segoe UI,Arial" font-size="15" font-weight="700" fill="#3a0f34">3</text>
+<circle cx="92" cy="590" r="6" fill="#94738e"/><text x="109" y="595" font-family="Inter,Segoe UI,Arial" font-size="15" fill="#3a0f34">Completed</text><text x="391" y="595" text-anchor="end" font-family="Inter,Segoe UI,Arial" font-size="15" font-weight="700" fill="#3a0f34">2</text>
+<!-- right card -->
+<rect x="460" y="178" width="684" height="470" rx="22" fill="#fff" stroke="#d3d8de" filter="url(#shadow)"/>
+<text x="492" y="220" font-family="Inter,Segoe UI,Arial" font-size="20" font-weight="700" fill="#3a0f34">Phase progress</text>
+<text x="492" y="247" font-family="Inter,Segoe UI,Arial" font-size="14" fill="#746274">Progress and next deadline by project</text>
+<text x="492" y="294" font-family="Inter,Segoe UI,Arial" font-size="13" font-weight="700" letter-spacing="1" fill="#806d7e">PROJECT</text><text x="808" y="294" font-family="Inter,Segoe UI,Arial" font-size="13" font-weight="700" letter-spacing="1" fill="#806d7e">PROGRESS</text><text x="1088" y="294" text-anchor="end" font-family="Inter,Segoe UI,Arial" font-size="13" font-weight="700" letter-spacing="1" fill="#806d7e">NEXT DEADLINE</text>
+<!-- rows -->
+<g font-family="Inter,Segoe UI,Arial">
+ <text x="492" y="343" font-size="16" font-weight="700" fill="#3a0f34">Campus ERP</text><text x="492" y="365" font-size="13" fill="#746274">4 phases · 2 complete</text><rect x="808" y="333" width="170" height="10" rx="5" fill="#e3e6ea"/><rect x="808" y="333" width="85" height="10" rx="5" fill="url(#bar)"/><text x="988" y="344" font-size="14" font-weight="700" fill="#3a0f34">50%</text><text x="1088" y="350" text-anchor="end" font-size="14" fill="#3a0f34">Jun 18</text>
+ <line x1="492" y1="390" x2="1112" y2="390" stroke="#e7e9ec"/>
+ <text x="492" y="430" font-size="16" font-weight="700" fill="#3a0f34">Smart Attendance</text><text x="492" y="452" font-size="13" fill="#746274">5 phases · 3 complete</text><rect x="808" y="420" width="170" height="10" rx="5" fill="#e3e6ea"/><rect x="808" y="420" width="102" height="10" rx="5" fill="url(#bar)"/><text x="988" y="431" font-size="14" font-weight="700" fill="#3a0f34">60%</text><text x="1088" y="437" text-anchor="end" font-size="14" fill="#3a0f34">Jun 24</text>
+ <line x1="492" y1="477" x2="1112" y2="477" stroke="#e7e9ec"/>
+ <text x="492" y="517" font-size="16" font-weight="700" fill="#3a0f34">Library Portal</text><text x="492" y="539" font-size="13" fill="#746274">3 phases · 1 complete</text><rect x="808" y="507" width="170" height="10" rx="5" fill="#e3e6ea"/><rect x="808" y="507" width="57" height="10" rx="5" fill="url(#bar)"/><text x="988" y="518" font-size="14" font-weight="700" fill="#3a0f34">33%</text><text x="1088" y="524" text-anchor="end" font-size="14" fill="#3a0f34">Jul 02</text>
+ <line x1="492" y1="564" x2="1112" y2="564" stroke="#e7e9ec"/>
+ <text x="492" y="604" font-size="16" font-weight="700" fill="#3a0f34">Blood Donation</text><text x="492" y="626" font-size="13" fill="#746274">4 phases · 4 complete</text><rect x="808" y="594" width="170" height="10" rx="5" fill="#e3e6ea"/><rect x="808" y="594" width="170" height="10" rx="5" fill="#eaaa00"/><text x="988" y="605" font-size="14" font-weight="700" fill="#3a0f34">100%</text><text x="1088" y="611" text-anchor="end" font-size="14" fill="#3a0f34">Complete</text>
+</g>
+</svg>
