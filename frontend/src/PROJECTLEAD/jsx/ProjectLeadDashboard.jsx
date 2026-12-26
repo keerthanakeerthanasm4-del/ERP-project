@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import ProjectLeadHorizon from "./ProjectLeadHorizon.jsx";
+import ProjectStatusCharts from "./ProjectStatusCharts.jsx";
 import "../css/ProjectLeadDashboard.css";
 import { API_URL } from "../../api.js";
 
@@ -124,6 +125,8 @@ export default function ProjectLeadDashboard() {
             </article>
 
           </section>
+
+          <ProjectStatusCharts total={projects.length} active={activeProjects} completed={completedProjects} />
 
           <section className="pl-quick-actions">
             <button

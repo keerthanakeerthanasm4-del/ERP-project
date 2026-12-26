@@ -96,3 +96,61 @@
     animation: none;
   }
 }
+
+/* Decorative motion only: no layout or content changes. */
+.pl-horizon-girl {
+  position: absolute;
+  z-index: 4;
+  right: 16%;
+  bottom: 5%;
+  width: min(26%, 250px);
+  height: 84%;
+  background: url("../assets/pl-girl-midnight.png") center bottom / contain no-repeat;
+  transform-origin: center bottom;
+  animation: pl-girl-float 5s ease-in-out infinite;
+  pointer-events: none;
+}
+.pl-app-shell[data-pl-theme="silver"] .pl-horizon-girl {
+  background-image: url("../assets/pl-girl-silver.png");
+}
+.pl-app-shell[data-pl-theme="silver"] .pl-horizon-scene {
+  background: radial-gradient(ellipse at 75% 72%, #fff2c6 0%, transparent 45%),
+    linear-gradient(150deg, #f5f7fa, #dDE3E8);
+}
+.pl-app-shell[data-pl-theme="silver"] .pl-horizon-stars {
+  filter: sepia(1) saturate(2);
+}
+.pl-app-shell[data-pl-theme="silver"] .pl-horizon-atmosphere {
+  background: radial-gradient(ellipse at 50% 100%, #ffdb78aa, #eaaa0033 35%, transparent 72%);
+}
+.pl-app-shell[data-pl-theme="silver"] .pl-horizon-sun {
+  background: radial-gradient(circle, #fff 0%, #ffe5a0 16%, #eaaa0055 38%, transparent 70%);
+}
+.pl-app-shell[data-pl-theme="silver"] .pl-horizon-planet {
+  background: linear-gradient(180deg, #e5d6e2, #d5dce3 55%);
+  filter: drop-shadow(0 -2px 3px #eaaa00);
+}
+@keyframes pl-girl-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+.pl-app-shell .pl-global-particles::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 12% 85%, #a55cff20, transparent 36%),
+    radial-gradient(ellipse at 90% 10%, #c881ff16, transparent 32%);
+  animation: pl-ambient-glow 9s ease-in-out infinite alternate;
+}
+.pl-app-shell[data-pl-theme="silver"] .pl-global-particles::after {
+  background: radial-gradient(ellipse at 12% 85%, #eaaa0024, transparent 36%),
+    radial-gradient(ellipse at 90% 10%, #ffffff55, transparent 32%);
+}
+@keyframes pl-ambient-glow { from { opacity: .35; } to { opacity: 1; } }
+@media (max-width: 900px) {
+  .pl-horizon-girl { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pl-horizon-girl, .pl-app-shell .pl-global-particles::after { animation: none; }
+}
