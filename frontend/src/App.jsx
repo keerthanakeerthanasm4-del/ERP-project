@@ -12,6 +12,12 @@ import ProjectLeadProfile from "./PROJECTLEAD/jsx/ProjectLeadProfile.jsx";
 import ProjectLeadCover from "./PROJECTLEAD/jsx/ProjectLeadCover.jsx";
 import ProjectLeadLayout from "./PROJECTLEAD/jsx/ProjectLeadLayout.jsx";
 import { ProjectLeadProjects } from "./PROJECTLEAD/jsx/ProjectLeadSections.jsx";
+import TeamLeadDashboard from "./TEAMLEAD/pages/TeamLeadDashboard.jsx";
+import TeamLeadProfile from "./TEAMLEAD/pages/TeamLeadProfile.jsx";
+import TeamLeadMeetings from "./TEAMLEAD/pages/TeamLeadMeetings.jsx";
+import TeamLeadTasks from "./TEAMLEAD/pages/TeamLeadTasks.jsx";
+import TeamLeadAssignedWorks from "./TEAMLEAD/pages/TeamLeadAssignedWorks.jsx";
+
 import Home from "./pages/LandingPage";
 
 /* =========================================================
@@ -3372,6 +3378,24 @@ export default function App() {
         <Route path="create-project" element={<CreateProject />} />
         <Route path="projects/:projectId" element={<ProjectDetails />} />
       </Route>
+      <Route
+  path="/team-lead/dashboard"
+  element={<TeamLeadDashboard />}
+/>
+
+<Route
+  path="/team-lead/profile"
+  element={<TeamLeadProfile />}
+/>
+<Route
+  path="/team-lead/meetings"
+  element={<TeamLeadMeetings />}
+/>
+<Route path="/team-lead/tasks" element={<TeamLeadTasks />} />
+<Route
+  path="/team-lead/assigned-works"
+  element={<TeamLeadAssignedWorks />}
+/>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );

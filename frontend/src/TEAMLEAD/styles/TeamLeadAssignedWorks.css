@@ -1,0 +1,1169 @@
+
+/* =========================================
+   NEXUS ERP - TEAM LEAD ASSIGNED WORKS
+   Midnight Lumen + Ice Silver
+========================================= */
+
+.aw-app {
+  --bg: #100E18;
+  --sidebar: #211B30;
+  --card: #211B30;
+  --card2: #292237;
+  --text: #F3EDF9;
+  --muted: #B4AABF;
+  --border: rgba(180,170,191,.19);
+  --accent: #FF947D;
+  --accent2: #D2B7FF;
+  --button-text: #21131B;
+
+  min-height: 100vh;
+  display: flex;
+  background: var(--bg);
+  color: var(--text);
+  font-family: Inter, "Segoe UI", sans-serif;
+  overflow-x: hidden;
+  transition: background .4s, color .4s;
+}
+
+html[data-tl-theme="midnight"] .aw-app {
+  --bg: #100E18;
+  --sidebar: #211B30;
+  --card: #211B30;
+  --card2: #292237;
+  --text: #F3EDF9;
+  --muted: #B4AABF;
+  --border: rgba(180,170,191,.19);
+  --accent: #FF947D;
+  --accent2: #D2B7FF;
+  --button-text: #21131B;
+}
+
+html[data-tl-theme="ice-silver"] .aw-app {
+  --bg: #DDE3E8;
+  --sidebar: #E5E9ED;
+  --card: #F3F5F7;
+  --card2: #FFFFFF;
+  --text: #3A0F34;
+  --muted: #62465F;
+  --border: rgba(58,15,52,.18);
+  --accent: #EAAA00;
+  --accent2: #755000;
+  --button-text: #3A0F34;
+}
+
+.aw-app * {
+  box-sizing: border-box;
+}
+
+.aw-app button {
+  font: inherit;
+}
+
+/* =========================================
+   SIDEBAR
+========================================= */
+
+.aw-sidebar {
+  width: 205px;
+  flex-shrink: 0;
+  min-height: 100vh;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  padding: 20px 12px;
+  display: flex;
+  flex-direction: column;
+  background: var(--sidebar);
+  border-right: 1px solid var(--border);
+  z-index: 10;
+}
+
+/* BRAND - LOGO SYMBOL REMOVED */
+
+.aw-brand {
+  display: flex;
+  align-items: center;
+  height: 44px;
+  padding: 0 8px;
+  margin-bottom: 35px;
+}
+
+.aw-brand strong {
+  display: block;
+  font-size: 19px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  color: var(--text);
+}
+
+.aw-brand small {
+  display: block;
+  color: var(--muted);
+  font-size: 9px;
+  letter-spacing: 3px;
+  margin-top: 2px;
+}
+
+/* WORKSPACE */
+
+.aw-workspace {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 12px 9px;
+  background: var(--card2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  margin-bottom: 27px;
+}
+
+.aw-workspace > span {
+  color: var(--accent);
+  font-size: 19px;
+}
+
+.aw-workspace strong,
+.aw-workspace small {
+  display: block;
+  font-size: 11px;
+}
+
+.aw-workspace small {
+  color: var(--muted);
+  margin-top: 3px;
+}
+
+/* SIDEBAR LABEL */
+
+.aw-side-label {
+  color: var(--muted);
+  font-size: 9px;
+  letter-spacing: 2px;
+  font-weight: 800;
+  padding-left: 10px;
+}
+
+/* NAVIGATION */
+
+.aw-navigation {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.aw-navigation a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 10px;
+  border-radius: 9px;
+  color: var(--muted);
+  font-size: 12px;
+  text-decoration: none;
+  transition: .25s;
+}
+
+.aw-navigation a span {
+  font-size: 15px;
+}
+
+.aw-navigation a:hover {
+  background: var(--card2);
+  color: var(--text);
+  transform: translateX(3px);
+}
+
+.aw-navigation a.active {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  border: 1px solid var(--border);
+}
+
+/* LOGOUT */
+
+.aw-logout {
+  margin-top: auto;
+  padding: 12px;
+  background: transparent;
+  border: 0;
+  text-align: left;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.aw-logout:hover {
+  color: var(--accent);
+}
+
+/* =========================================
+   MAIN AND TOPBAR
+========================================= */
+
+.aw-main {
+  min-width: 0;
+  flex: 1;
+}
+
+.aw-topbar {
+  min-height: 65px;
+  padding: 10px 25px;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  background: var(--sidebar);
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  z-index: 8;
+}
+
+.aw-top-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-left: auto;
+}
+
+/* =========================================
+   THEME SELECTOR
+========================================= */
+
+.aw-theme-wrapper {
+  position: relative;
+}
+
+.aw-theme-button {
+  height: 42px;
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  background: var(--card);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  cursor: pointer;
+  font-size: 13px;
+  transition: .25s;
+}
+
+.aw-theme-button:hover {
+  border-color: var(--accent);
+  transform: translateY(-2px);
+}
+
+.aw-theme-button > span:first-child {
+  color: var(--accent);
+  font-size: 18px;
+}
+
+.aw-theme-menu {
+  position: absolute;
+  top: 50px;
+  right: 0;
+  width: 310px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  background: var(--sidebar);
+  border-radius: 16px;
+  box-shadow: 0 18px 50px rgba(0,0,0,.3);
+  z-index: 20;
+  animation: aw-menu-in .25s ease both;
+}
+
+@keyframes aw-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-9px) scale(.97);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.aw-theme-heading {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  color: var(--muted);
+  padding: 0 10px;
+}
+
+.aw-theme-option {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 10px;
+  margin: 5px 0;
+  background: transparent;
+  color: var(--text);
+  border: 1px solid transparent;
+  border-radius: 10px;
+  text-align: left;
+  cursor: pointer;
+  transition: .25s;
+}
+
+.aw-theme-option:hover,
+.aw-theme-option.selected {
+  background: var(--card2);
+  border-color: var(--accent);
+}
+
+.aw-theme-icon {
+  font-size: 21px;
+  color: var(--accent);
+}
+
+.aw-theme-name {
+  flex: 1;
+}
+
+.aw-theme-name strong,
+.aw-theme-name small {
+  display: block;
+  font-size: 12px;
+}
+
+.aw-theme-name small {
+  color: var(--muted);
+  margin-top: 3px;
+}
+
+/* THEME PREVIEW */
+
+.aw-theme-preview {
+  display: flex;
+  gap: 2px;
+}
+
+.aw-theme-preview i {
+  width: 12px;
+  height: 20px;
+  border-radius: 3px;
+  display: block;
+}
+
+.aw-theme-preview.midnight i:nth-child(1) {
+  background: #100E18;
+}
+
+.aw-theme-preview.midnight i:nth-child(2) {
+  background: #211B30;
+}
+
+.aw-theme-preview.midnight i:nth-child(3) {
+  background: #FF947D;
+}
+
+.aw-theme-preview.ice-silver i:nth-child(1) {
+  background: #DDE3E8;
+}
+
+.aw-theme-preview.ice-silver i:nth-child(2) {
+  background: #3A0F34;
+}
+
+.aw-theme-preview.ice-silver i:nth-child(3) {
+  background: #EAAA00;
+}
+
+/* =========================================
+   USER PROFILE
+========================================= */
+
+.aw-top-user {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.aw-top-user > span {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  background: var(--card2);
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  font-size: 14px;
+  color: var(--accent);
+}
+
+.aw-top-user strong,
+.aw-top-user small {
+  display: block;
+  font-size: 12px;
+}
+
+.aw-top-user small {
+  color: var(--muted);
+  font-size: 10px;
+  margin-top: 3px;
+}
+
+/* =========================================
+   HERO SECTION
+========================================= */
+
+.aw-hero {
+  position: relative;
+  min-height: 270px;
+  margin: 25px 25px 22px;
+  padding: 35px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+
+  background:
+    radial-gradient(
+      ellipse at 85% 45%,
+      color-mix(in srgb, var(--accent) 13%, transparent),
+      transparent 35%
+    ),
+    linear-gradient(
+      110deg,
+      var(--bg),
+      var(--card2)
+    );
+
+  isolation: isolate;
+}
+
+.aw-hero-grid {
+  position: absolute;
+  inset: 0;
+  opacity: .18;
+
+  background-image:
+    linear-gradient(var(--border) 1px, transparent 1px),
+    linear-gradient(90deg, var(--border) 1px, transparent 1px);
+
+  background-size: 27px 27px;
+
+  mask-image: linear-gradient(
+    90deg,
+    transparent,
+    black
+  );
+
+  animation: aw-grid-move 15s linear infinite;
+  z-index: -1;
+}
+
+@keyframes aw-grid-move {
+  from {
+    background-position: 0 0;
+  }
+
+  to {
+    background-position: 54px 54px;
+  }
+}
+
+.aw-hero-content {
+  position: relative;
+  z-index: 3;
+  max-width: 540px;
+  animation: aw-text-reveal .9s ease both;
+}
+
+.aw-hero-label {
+  display: inline-block;
+  color: var(--accent);
+  border: 1px solid var(--accent);
+  padding: 6px 12px;
+  border-radius: 20px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+
+.aw-hero h1 {
+  font-size: clamp(28px, 3vw, 43px);
+  letter-spacing: -1.5px;
+  margin: 14px 0 9px;
+}
+
+.aw-hero h1 span {
+  color: var(--accent);
+}
+
+.aw-hero-content > p {
+  max-width: 430px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.aw-date {
+  margin-top: 17px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent2);
+}
+
+@keyframes aw-text-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(17px);
+    filter: blur(5px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
+  }
+}
+
+/* =========================================
+   3D STUDENT IMAGE
+   Image appears ONLY in the hero section.
+========================================= */
+
+.aw-hero-decoration {
+  position: absolute;
+  width: 410px;
+  height: 260px;
+  right: 2%;
+  bottom: 0;
+
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+
+  z-index: 2;
+  pointer-events: none;
+}
+
+.aw-student-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center bottom;
+
+  filter: drop-shadow(
+    0 15px 20px rgba(0,0,0,.2)
+  );
+
+  animation: aw-student-float 4s ease-in-out infinite;
+}
+
+@keyframes aw-student-float {
+  0%, 100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
+/* =========================================
+   STATISTICS
+========================================= */
+
+.aw-stats-grid {
+  margin: 0 25px 22px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 15px;
+}
+
+.aw-stat-card {
+  padding: 19px;
+  min-width: 0;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 15px;
+
+  opacity: 0;
+  transform: translateY(20px);
+
+  animation: aw-card-in .7s ease forwards;
+  animation-delay: var(--delay);
+
+  transition:
+    transform .3s,
+    box-shadow .3s,
+    border-color .3s;
+}
+
+@keyframes aw-card-in {
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.aw-stat-card:hover {
+  transform: translateY(-6px);
+  border-color: var(--accent);
+  box-shadow: 0 12px 28px rgba(0,0,0,.15);
+}
+
+.aw-stat-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.aw-stat-icon {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  background: var(--card2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--accent);
+  font-size: 18px;
+}
+
+.icon-1,
+.icon-3 {
+  color: var(--accent2);
+}
+
+.icon-2 {
+  color: var(--accent);
+}
+
+.aw-stat-arrow {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.aw-stat-card p {
+  color: var(--muted);
+  font-size: 13px;
+  margin: 17px 0 5px;
+}
+
+.aw-stat-card h2 {
+  font-size: 34px;
+  margin: 0 0 7px;
+}
+
+.aw-stat-card small {
+  font-size: 11px;
+  color: var(--accent);
+  font-weight: 700;
+}
+
+/* =========================================
+   ASSIGNED WORK PANEL
+========================================= */
+
+.aw-panel,
+.aw-workflow {
+  margin: 0 25px 22px;
+  padding: 23px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 17px;
+  transition: border-color .3s, transform .3s;
+}
+
+.aw-panel:hover,
+.aw-workflow:hover {
+  border-color: var(--accent);
+}
+
+.aw-panel-heading,
+.aw-workflow-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+}
+
+.aw-section-label {
+  display: inline-block;
+  color: var(--accent);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 2px;
+}
+
+.aw-panel-heading h2,
+.aw-workflow-heading h2 {
+  font-size: 19px;
+  margin: 8px 0 6px;
+}
+
+.aw-panel-heading p,
+.aw-workflow-heading p {
+  color: var(--muted);
+  font-size: 12px;
+  margin: 0;
+}
+
+.aw-total-badge {
+  padding: 9px 13px;
+  border-radius: 20px;
+  background: var(--card2);
+  border: 1px solid var(--border);
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+/* =========================================
+   EMPTY STATE
+   No student image or 3D animation here.
+========================================= */
+
+.aw-empty-state {
+  min-height: 300px;
+  margin-top: 22px;
+  padding: 30px 15px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+
+  text-align: center;
+
+  border: 1px dashed var(--border);
+  border-radius: 14px;
+
+  background: color-mix(
+    in srgb,
+    var(--card2) 55%,
+    transparent
+  );
+}
+
+.aw-empty-icon {
+  width: 65px;
+  height: 65px;
+  position: relative;
+
+  display: grid;
+  place-items: center;
+
+  margin-bottom: 15px;
+
+  border-radius: 18px;
+  background: var(--card2);
+  border: 1px solid var(--accent);
+
+  color: var(--accent);
+  font-size: 28px;
+
+  box-shadow: 0 0 25px color-mix(
+    in srgb,
+    var(--accent) 15%,
+    transparent
+  );
+}
+
+.aw-empty-icon i {
+  position: absolute;
+  top: -10px;
+  right: -10px;
+
+  color: var(--accent2);
+  font-size: 18px;
+  font-style: normal;
+}
+
+.aw-empty-tag {
+  color: var(--accent);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 2px;
+}
+
+.aw-empty-state h3 {
+  font-size: 20px;
+  margin: 10px 0 7px;
+}
+
+.aw-empty-state > p {
+  max-width: 390px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.7;
+  margin: 0;
+}
+
+.aw-empty-info {
+  margin-top: 17px;
+  padding: 9px 14px;
+
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  border-radius: 20px;
+
+  background: color-mix(
+    in srgb,
+    var(--accent) 10%,
+    transparent
+  );
+
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.aw-empty-info span {
+  font-size: 14px;
+}
+
+/* =========================================
+   WORKFLOW
+========================================= */
+
+.aw-workflow-steps {
+  margin-top: 30px;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.aw-step {
+  flex: 1;
+  min-width: 0;
+  min-height: 155px;
+
+  padding: 17px 12px;
+  position: relative;
+
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  text-align: center;
+
+  background: var(--card2);
+  border: 1px solid var(--border);
+  border-radius: 13px;
+
+  transition:
+    transform .3s,
+    border-color .3s,
+    box-shadow .3s;
+}
+
+.aw-step:hover {
+  transform: translateY(-6px);
+  border-color: var(--accent);
+  box-shadow: 0 10px 24px rgba(0,0,0,.12);
+}
+
+.aw-step-number {
+  position: absolute;
+  top: 9px;
+  right: 11px;
+
+  color: var(--muted);
+  opacity: .7;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.aw-step-icon {
+  width: 43px;
+  height: 43px;
+
+  display: grid;
+  place-items: center;
+
+  margin: 12px 0;
+
+  border-radius: 12px;
+  background: var(--card);
+  border: 1px solid var(--border);
+
+  color: var(--accent);
+  font-size: 19px;
+}
+
+.aw-step strong {
+  font-size: 12px;
+  margin-bottom: 7px;
+}
+
+.aw-step small {
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.aw-step-line {
+  width: 25px;
+  height: 1px;
+  flex-shrink: 0;
+  background: var(--accent);
+  opacity: .65;
+}
+
+/* =========================================
+   FOOTER
+========================================= */
+
+.aw-footer {
+  padding: 22px;
+  text-align: center;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+/* =========================================
+   SCROLL REVEAL
+========================================= */
+
+.aw-reveal {
+  opacity: 0;
+  transform: translateY(30px);
+  filter: blur(4px);
+
+  transition:
+    opacity .8s ease,
+    transform .8s cubic-bezier(.2,.7,.2,1),
+    filter .8s ease;
+}
+
+.aw-reveal.aw-visible {
+  opacity: 1;
+  transform: translateY(0);
+  filter: blur(0);
+}
+
+/* =========================================
+   RESPONSIVE - TABLET
+========================================= */
+
+@media(max-width:1100px) {
+  .aw-sidebar {
+    width: 180px;
+  }
+
+  .aw-stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .aw-workflow-steps {
+    flex-wrap: wrap;
+  }
+
+  .aw-step {
+    flex: 1 1 40%;
+  }
+
+  .aw-step-line {
+    display: none;
+  }
+
+  .aw-hero-decoration {
+    width: 340px;
+    height: 230px;
+    right: 0;
+  }
+
+  .aw-hero-content {
+    max-width: 55%;
+  }
+}
+
+/* =========================================
+   RESPONSIVE - SMALL TABLET
+========================================= */
+
+@media(max-width:750px) {
+  .aw-sidebar {
+    width: 65px;
+    padding: 15px 7px;
+  }
+
+  .aw-brand {
+    justify-content: center;
+    padding: 0;
+  }
+
+  .aw-brand > div,
+  .aw-workspace,
+  .aw-side-label {
+    display: none;
+  }
+
+  .aw-navigation a {
+    justify-content: center;
+    font-size: 0;
+  }
+
+  .aw-navigation a span {
+    font-size: 17px;
+  }
+
+  .aw-topbar {
+    padding: 10px;
+  }
+
+  .aw-top-actions {
+    flex-wrap: wrap;
+  }
+
+  .aw-hero {
+    padding: 25px;
+  }
+
+  .aw-hero-decoration {
+    width: 280px;
+    height: 200px;
+    right: -35px;
+    opacity: .85;
+  }
+
+  .aw-hero-content {
+    max-width: 65%;
+  }
+
+  .aw-panel,
+  .aw-workflow {
+    padding: 17px;
+  }
+}
+
+/* =========================================
+   RESPONSIVE - MOBILE
+========================================= */
+
+@media(max-width:480px) {
+  .aw-app {
+    flex-direction: column;
+  }
+
+  .aw-sidebar {
+    width: 100%;
+    height: auto;
+    min-height: auto;
+    position: relative;
+  }
+
+  .aw-brand {
+    justify-content: flex-start;
+  }
+
+  .aw-brand > div {
+    display: block;
+  }
+
+  .aw-navigation {
+    flex-direction: row;
+    overflow-x: auto;
+  }
+
+  .aw-navigation a {
+    white-space: nowrap;
+    font-size: 10px;
+  }
+
+  .aw-navigation a span {
+    font-size: 14px;
+  }
+
+  .aw-logout {
+    display: none;
+  }
+
+  .aw-topbar {
+    position: relative;
+  }
+
+  .aw-top-user > div {
+    display: none;
+  }
+
+  .aw-theme-menu {
+    width: min(310px, calc(100vw - 20px));
+  }
+
+  .aw-hero {
+    margin: 10px;
+    padding: 18px;
+    min-height: 260px;
+    align-items: flex-start;
+  }
+
+  .aw-hero-content {
+    max-width: 100%;
+    z-index: 3;
+  }
+
+  .aw-hero-content > p {
+    max-width: 100%;
+  }
+
+  .aw-hero-decoration {
+    width: 175px;
+    height: 140px;
+    right: -12px;
+    bottom: 0;
+    opacity: .42;
+  }
+
+  .aw-stats-grid,
+  .aw-panel,
+  .aw-workflow {
+    margin-left: 10px;
+    margin-right: 10px;
+  }
+
+  .aw-stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .aw-stat-card {
+    padding: 12px;
+  }
+
+  .aw-stat-card h2 {
+    font-size: 27px;
+  }
+
+  .aw-panel-heading {
+    align-items: flex-start;
+  }
+
+  .aw-total-badge {
+    white-space: nowrap;
+  }
+
+  .aw-workflow-steps {
+    flex-direction: column;
+  }
+
+  .aw-step {
+    width: 100%;
+    min-height: 130px;
+  }
+}
+
+/* =========================================
+   REDUCED MOTION
+========================================= */
+
+@media(prefers-reduced-motion: reduce) {
+  .aw-app *,
+  .aw-app *::before,
+  .aw-app *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}

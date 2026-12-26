@@ -1,0 +1,971 @@
+
+/* =========================================
+   NEXUS ERP - TEAM LEAD MEETINGS
+   THEMES: MIDNIGHT LUMEN & ICE SILVER
+
+   Shared sidebar styles are imported from
+   TeamLeadDashboard.css
+========================================= */
+
+/* =========================================
+   MEETINGS PAGE LAYOUT
+========================================= */
+
+.tl-app {
+  display: flex;
+  min-height: 100vh;
+  width: 100%;
+  overflow-x: hidden;
+}
+
+.tl-main {
+  flex: 1;
+  min-width: 0;
+  overflow-x: hidden;
+}
+
+.tlm-hero,
+.tlm-stats,
+.tlm-panel,
+.tlm-message {
+  box-sizing: border-box;
+}
+
+.tlm-modal,
+.tlm-modal * {
+  box-sizing: border-box;
+}
+
+/* =========================================
+   MEETINGS HERO
+========================================= */
+
+.tlm-hero {
+  position: relative;
+  min-height: 145px;
+  margin: 20px 20px 15px;
+  padding: 25px;
+  border-radius: 15px;
+  border: 1px solid var(--border);
+  overflow: hidden;
+
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+
+  background:
+    radial-gradient(
+      ellipse at 90% 30%,
+      var(--accent-soft),
+      transparent 40%
+    ),
+    linear-gradient(
+      110deg,
+      var(--card2),
+      var(--card)
+    );
+
+  animation: tlm-hero-in .8s ease both;
+}
+
+@keyframes tlm-hero-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.tlm-hero-grid {
+  position: absolute;
+  inset: 0;
+  opacity: .18;
+  pointer-events: none;
+
+  background-image:
+    linear-gradient(var(--border) 1px, transparent 1px),
+    linear-gradient(90deg, var(--border) 1px, transparent 1px);
+
+  background-size: 25px 25px;
+  mask-image: linear-gradient(90deg, transparent, black);
+
+  animation: tlm-grid 16s linear infinite;
+}
+
+@keyframes tlm-grid {
+  to {
+    background-position: 50px 50px;
+  }
+}
+
+.tlm-hero-content {
+  position: relative;
+  z-index: 1;
+}
+
+.tlm-eyebrow {
+  display: inline-block;
+  color: var(--accent);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 2px;
+
+  animation: tl-text-reveal .8s ease both;
+}
+
+.tlm-hero h1 {
+  font-size: clamp(25px, 3vw, 34px);
+  margin: 9px 0 6px;
+  letter-spacing: -1px;
+
+  animation: tl-text-reveal .9s .1s ease both;
+}
+
+.tlm-hero-content p {
+  max-width: 440px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.7;
+  margin: 0;
+
+  animation: tl-text-reveal 1s .2s ease both;
+}
+
+@keyframes tl-text-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* =========================================
+   SCHEDULE BUTTON
+========================================= */
+
+.tlm-schedule-button,
+.tlm-submit-button {
+  position: relative;
+  z-index: 2;
+  padding: 12px 17px;
+
+  border: 0;
+  border-radius: 9px;
+
+  background: var(--accent);
+  color: var(--button-text);
+
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+
+  transition:
+    transform .25s,
+    box-shadow .25s,
+    filter .25s;
+}
+
+.tlm-schedule-button:hover,
+.tlm-submit-button:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 9px 22px rgba(0, 0, 0, .2);
+  filter: brightness(1.08);
+}
+
+/* =========================================
+   SUCCESS / ERROR MESSAGE
+========================================= */
+
+.tlm-message {
+  margin: 0 20px 14px;
+  padding: 12px 15px;
+
+  color: var(--accent);
+  background: var(--card);
+
+  border: 1px solid var(--accent);
+  border-radius: 9px;
+
+  font-size: 11px;
+
+  animation: tlm-hero-in .3s ease both;
+}
+
+/* =========================================
+   STATISTICS
+========================================= */
+
+.tlm-stats {
+  margin: 0 20px 16px;
+
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.tlm-stat-card {
+  min-width: 0;
+
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  padding: 15px;
+
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+
+  opacity: 0;
+  transform: translateY(18px);
+
+  animation: tl-card-in .7s ease forwards;
+  animation-delay: var(--delay);
+
+  transition:
+    transform .3s,
+    border-color .3s,
+    box-shadow .3s;
+}
+
+@keyframes tl-card-in {
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.tlm-stat-card:hover {
+  transform: translateY(-5px);
+  border-color: var(--accent);
+  box-shadow: 0 10px 25px rgba(0, 0, 0, .14);
+}
+
+.tlm-stat-icon {
+  flex-shrink: 0;
+
+  width: 38px;
+  height: 38px;
+
+  display: grid;
+  place-items: center;
+
+  border-radius: 10px;
+
+  color: var(--accent);
+  background: var(--card2);
+  border: 1px solid var(--border);
+
+  font-size: 19px;
+}
+
+.tlm-stat-info {
+  min-width: 0;
+}
+
+.tlm-stat-info p {
+  color: var(--muted);
+  font-size: 10px;
+  margin: 0 0 5px;
+}
+
+.tlm-stat-info h2 {
+  font-size: 22px;
+  margin: 0 0 3px;
+  color: var(--text);
+}
+
+.tlm-stat-info small {
+  color: var(--muted);
+  font-size: 9px;
+}
+
+/* =========================================
+   COMMON PANELS
+========================================= */
+
+.tlm-panel {
+  margin: 0 20px 16px;
+  padding: 18px;
+
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 13px;
+
+  min-width: 0;
+
+  transition:
+    border-color .3s,
+    box-shadow .3s;
+}
+
+.tlm-panel:hover {
+  border-color: var(--accent);
+}
+
+.tlm-section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.tlm-section-heading h2 {
+  font-size: 14px;
+  margin: 0 0 5px;
+  color: var(--text);
+}
+
+.tlm-section-heading p {
+  color: var(--muted);
+  font-size: 10px;
+  margin: 0;
+}
+
+.tlm-pending,
+.tlm-count {
+  padding: 6px 10px;
+
+  color: var(--accent);
+  background: var(--card2);
+
+  border: 1px solid var(--border);
+  border-radius: 20px;
+
+  font-size: 9px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* =========================================
+   EMPTY STATES
+========================================= */
+
+.tlm-empty-state {
+  min-height: 165px;
+  margin-top: 15px;
+  padding: 25px 15px;
+
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+
+  text-align: center;
+
+  border: 1px dashed var(--border);
+  border-radius: 11px;
+
+  animation: tlm-hero-in .7s ease both;
+}
+
+.tlm-empty-icon {
+  width: 43px;
+  height: 43px;
+
+  display: grid;
+  place-items: center;
+
+  margin-bottom: 10px;
+
+  border-radius: 12px;
+
+  color: var(--accent);
+  background: var(--card2);
+  border: 1px solid var(--border);
+
+  font-size: 21px;
+
+  animation: tlm-icon-float 3s ease-in-out infinite;
+}
+
+@keyframes tlm-icon-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+.tlm-empty-state h3 {
+  color: var(--text);
+  font-size: 12px;
+  margin: 0 0 6px;
+}
+
+.tlm-empty-state p {
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.6;
+  margin: 0;
+}
+
+.tlm-meetings-empty {
+  min-height: 180px;
+}
+
+/* =========================================
+   MEETING TABS
+========================================= */
+
+.tlm-tabs {
+  display: flex;
+  gap: 22px;
+  margin-top: 19px;
+
+  border-bottom: 1px solid var(--border);
+}
+
+.tlm-tabs button {
+  position: relative;
+
+  padding: 11px 5px;
+
+  background: transparent;
+  color: var(--muted);
+
+  border: 0;
+
+  font-size: 10px;
+  cursor: pointer;
+
+  transition: color .25s;
+}
+
+.tlm-tabs button:hover,
+.tlm-tabs button.active {
+  color: var(--accent);
+}
+
+.tlm-tabs button.active::after {
+  content: "";
+
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+
+  height: 2px;
+
+  background: var(--accent);
+  border-radius: 5px;
+
+  animation: tlm-tab-in .3s ease both;
+}
+
+@keyframes tlm-tab-in {
+  from {
+    transform: scaleX(.3);
+  }
+
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* =========================================
+   SCHEDULE FIRST MEETING BUTTON
+========================================= */
+
+.tlm-text-button {
+  margin-top: 14px;
+  padding: 9px 13px;
+
+  background: var(--card2);
+  color: var(--accent);
+
+  border: 1px solid var(--border);
+  border-radius: 8px;
+
+  font-size: 10px;
+  cursor: pointer;
+
+  transition: .25s;
+}
+
+.tlm-text-button:hover {
+  border-color: var(--accent);
+  transform: translateY(-2px);
+}
+
+/* =========================================
+   MEETING CARDS
+========================================= */
+
+.tlm-meeting-list {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+
+  margin-top: 15px;
+}
+
+.tlm-meeting-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+
+  padding: 13px;
+
+  border: 1px solid var(--border);
+  border-radius: 10px;
+
+  background: var(--card2);
+
+  transition:
+    transform .25s,
+    border-color .25s;
+
+  animation: tlm-hero-in .45s ease both;
+}
+
+.tlm-meeting-card:hover {
+  transform: translateX(4px);
+  border-color: var(--accent);
+}
+
+.tlm-date-box {
+  flex-shrink: 0;
+
+  width: 48px;
+  height: 53px;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+
+  border-radius: 9px;
+
+  background: var(--card);
+  border: 1px solid var(--border);
+}
+
+.tlm-date-box strong {
+  font-size: 17px;
+  color: var(--accent);
+}
+
+.tlm-date-box span {
+  font-size: 9px;
+  color: var(--muted);
+}
+
+.tlm-meeting-details {
+  min-width: 0;
+  flex: 1;
+}
+
+.tlm-meeting-details h3 {
+  margin: 0 0 6px;
+  font-size: 12px;
+  color: var(--text);
+}
+
+.tlm-meeting-details p {
+  margin: 3px 0;
+
+  color: var(--muted);
+  font-size: 9px;
+
+  overflow-wrap: anywhere;
+}
+
+.tlm-meeting-status {
+  flex-shrink: 0;
+
+  padding: 6px 9px;
+
+  border: 1px solid var(--border);
+  border-radius: 20px;
+
+  color: var(--accent);
+  background: var(--card);
+
+  font-size: 9px;
+}
+
+/* =========================================
+   SCROLL REVEAL
+========================================= */
+
+.tlm-reveal {
+  opacity: 0;
+  transform: translateY(25px);
+  filter: blur(3px);
+
+  transition:
+    opacity .8s ease,
+    transform .8s cubic-bezier(.2, .7, .2, 1),
+    filter .8s ease;
+}
+
+.tlm-reveal.tl-visible {
+  opacity: 1;
+  transform: translateY(0);
+  filter: blur(0);
+}
+
+/* =========================================
+   SCHEDULE MODAL
+========================================= */
+
+.tlm-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+
+  padding: 20px;
+
+  display: flex;
+  justify-content: center;
+  align-items: center;
+
+  overflow-y: auto;
+
+  background: rgba(0, 0, 0, .65);
+  backdrop-filter: blur(7px);
+
+  animation: tlm-overlay-in .25s ease both;
+}
+
+@keyframes tlm-overlay-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+.tlm-modal {
+  width: 100%;
+  max-width: 510px;
+  max-height: 90vh;
+
+  overflow-y: auto;
+  padding: 23px;
+
+  color: var(--text);
+  background: var(--sidebar);
+
+  border: 1px solid var(--border);
+  border-radius: 16px;
+
+  box-shadow: 0 25px 70px rgba(0, 0, 0, .35);
+
+  animation: tlm-modal-in .35s ease both;
+}
+
+@keyframes tlm-modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(20px) scale(.97);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* =========================================
+   MODAL HEADING
+========================================= */
+
+.tlm-modal-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 15px;
+
+  margin-bottom: 20px;
+}
+
+.tlm-modal-heading > div > span {
+  color: var(--accent);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+}
+
+.tlm-modal-heading h2 {
+  font-size: 20px;
+  margin: 8px 0 5px;
+  color: var(--text);
+}
+
+.tlm-modal-heading p {
+  color: var(--muted);
+  font-size: 10px;
+  margin: 0;
+}
+
+/* =========================================
+   CLOSE BUTTON
+========================================= */
+
+.tlm-close {
+  flex-shrink: 0;
+
+  width: 31px;
+  height: 31px;
+
+  border-radius: 8px;
+
+  color: var(--muted);
+  background: var(--card);
+
+  border: 1px solid var(--border);
+
+  font-size: 20px;
+  cursor: pointer;
+
+  transition: .25s;
+}
+
+.tlm-close:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+  transform: rotate(90deg);
+}
+
+/* =========================================
+   MODAL FORM
+========================================= */
+
+.tlm-modal form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.tlm-modal label {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+
+  color: var(--text);
+
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.tlm-modal input,
+.tlm-modal textarea {
+  width: 100%;
+  min-width: 0;
+
+  padding: 11px 12px;
+
+  border: 1px solid var(--border);
+  border-radius: 8px;
+
+  outline: none;
+
+  color: var(--text);
+  background: var(--card);
+
+  font-size: 11px;
+
+  transition:
+    border-color .25s,
+    box-shadow .25s;
+}
+
+.tlm-modal input:focus,
+.tlm-modal textarea:focus {
+  border-color: var(--accent);
+
+  box-shadow:
+    0 0 0 3px var(--accent-soft);
+}
+
+.tlm-modal input::placeholder,
+.tlm-modal textarea::placeholder {
+  color: var(--muted);
+  opacity: .8;
+}
+
+.tlm-modal input[type="date"],
+.tlm-modal input[type="time"] {
+  color-scheme: light dark;
+}
+
+.tlm-modal textarea {
+  resize: vertical;
+  min-height: 90px;
+}
+
+.tlm-form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+/* =========================================
+   MODAL ACTION BUTTONS
+========================================= */
+
+.tlm-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+
+  margin-top: 5px;
+}
+
+.tlm-cancel-button {
+  padding: 11px 16px;
+
+  color: var(--text);
+  background: var(--card2);
+
+  border: 1px solid var(--border);
+  border-radius: 8px;
+
+  font-size: 10px;
+  cursor: pointer;
+
+  transition: .25s;
+}
+
+.tlm-cancel-button:hover {
+  border-color: var(--accent);
+  transform: translateY(-2px);
+}
+
+.tlm-submit-button {
+  padding: 11px 16px;
+}
+
+/* =========================================
+   RESPONSIVE - TABLETS
+========================================= */
+
+@media (max-width: 1000px) {
+  .tlm-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* =========================================
+   RESPONSIVE - SMALL SCREENS
+========================================= */
+
+@media (max-width: 750px) {
+  .tlm-hero {
+    margin: 12px;
+    padding: 18px;
+
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .tlm-stats,
+  .tlm-panel {
+    margin-left: 12px;
+    margin-right: 12px;
+  }
+
+  .tlm-schedule-button {
+    align-self: flex-start;
+  }
+
+  .tlm-message {
+    margin-left: 12px;
+    margin-right: 12px;
+  }
+}
+
+/* =========================================
+   RESPONSIVE - MOBILE
+========================================= */
+
+@media (max-width: 480px) {
+  .tlm-stats {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .tlm-stat-card {
+    padding: 10px;
+    gap: 8px;
+  }
+
+  .tlm-stat-icon {
+    width: 31px;
+    height: 31px;
+    font-size: 15px;
+  }
+
+  .tlm-stat-info h2 {
+    font-size: 19px;
+  }
+
+  .tlm-panel {
+    padding: 13px;
+  }
+
+  .tlm-section-heading {
+    align-items: flex-start;
+  }
+
+  .tlm-tabs {
+    gap: 12px;
+  }
+
+  .tlm-tabs button {
+    font-size: 9px;
+  }
+
+  .tlm-meeting-card {
+    flex-wrap: wrap;
+  }
+
+  .tlm-meeting-status {
+    margin-left: 61px;
+  }
+
+  .tlm-form-row {
+    grid-template-columns: 1fr;
+  }
+
+  .tlm-modal {
+    padding: 17px;
+  }
+
+  .tlm-modal-overlay {
+    padding: 12px;
+  }
+}
+
+/* =========================================
+   ACCESSIBILITY
+========================================= */
+
+@media (prefers-reduced-motion: reduce) {
+  .tl-app *,
+  .tl-app *::before,
+  .tl-app *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
