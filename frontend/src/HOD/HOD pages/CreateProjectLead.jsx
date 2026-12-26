@@ -2,7 +2,6 @@ import { useState, useEffect } from "react";
 import { API_URL } from "../../api.js";
 import {
   UserPlus,
-  Users,
   Search,
   Mail,
   Building2,
@@ -30,7 +29,6 @@ function CreateProjectLead() {
   const [studentEmail, setStudentEmail] = useState("");
   const [studentPassword, setStudentPassword] = useState("");
   const [currentAssignment, setCurrentAssignment] = useState(null);
-  const [history, setHistory] = useState([]);
   const [message, setMessage] = useState("");
   const [resetLeadId, setResetLeadId] = useState("");
   const [resetPassword, setResetPassword] = useState("");
@@ -137,40 +135,11 @@ function CreateProjectLead() {
       setMessage(error.message);
     }
   };
-// FETCH PROJECT LEAD ASSIGNMENT HISTORY
-const fetchAssignmentHistory = async () => {
-  try {
-    const token =
-      localStorage.getItem("token") ||
-      sessionStorage.getItem("token");
-
-    const response = await fetch(
-      `${API_URL}/api/hod/department-assignment-history`,
-      {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      }
-    );
-
-    const data = await readApiResponse(response);
-
-    if (!response.ok) {
-      throw new Error(data.message || "Failed to fetch assignment history");
-    }
-
-    setHistory(data || []);
-  } catch (error) {
-    console.error("Fetch Assignment History Error:", error);
-    setMessage(error.message);
-  }
-};
   // LOAD DATA WHEN PAGE OPENS
   useEffect(() => {
   fetchProjectLeads();
   fetchRegisteredStudents();
   fetchCurrentAssignment();
-  fetchAssignmentHistory();
 }, []);
 
   // CREATE PERMANENT PROJECT LEAD MODULE ACCOUNT
@@ -285,7 +254,6 @@ const fetchAssignmentHistory = async () => {
       setStudentPassword("");
 
       await fetchCurrentAssignment();
-      await fetchAssignmentHistory();
     } catch (error) {
       console.error("Assign Project Lead Error:", error);
       setMessage(error.message);
@@ -323,7 +291,6 @@ const fetchAssignmentHistory = async () => {
 
       setCurrentAssignment(null);
       setMessage(data.message);
-      await fetchAssignmentHistory();
     } catch (error) {
       console.error("Remove Project Lead Error:", error);
       setMessage(error.message);
@@ -644,68 +611,6 @@ const fetchAssignmentHistory = async () => {
         </div>
 
       </div>
-
-{/* PROJECT LEAD ASSIGNMENT HISTORY */}
-<div className="pl-main-card">
-
-  <div className="pl-section-title">
-    <div className="pl-title-icon">
-      <Users size={22} />
-    </div>
-
-    <div>
-      <h2>Project Lead Assignment History</h2>
-      <p>View previously assigned department Project Leads.</p>
-    </div>
-  </div>
-
-  <div className="pl-history-table-wrapper">
-
-    <table className="pl-history-table">
-
-      <thead>
-        <tr>
-          <th>Sl. No.</th>
-          <th>Project Lead</th>
-          <th>Email</th>
-          <th>Department</th>
-          <th>Assigned On</th>
-          <th>Relieved On</th>
-        </tr>
-      </thead>
-
-      <tbody>
-        {history.length > 0 ? (
-          history.map((item, index) => (
-            <tr key={item.id}>
-              <td>{index + 1}</td>
-              <td>{item.assignedName}</td>
-              <td>{item.assignedEmail}</td>
-              <td>{item.department || "Not specified"}</td>
-              <td>
-                {new Date(item.assignedAt).toLocaleDateString("en-IN")}
-              </td>
-              <td>
-                {item.relievedAt
-                  ? new Date(item.relievedAt).toLocaleDateString("en-IN")
-                  : "Currently Assigned"}
-              </td>
-            </tr>
-          ))
-        ) : (
-          <tr>
-            <td colSpan="6" className="pl-history-empty">
-              No Project Lead assignment history available.
-            </td>
-          </tr>
-        )}
-      </tbody>
-
-    </table>
-
-  </div>
-
-</div>
 
     </div>
   );
