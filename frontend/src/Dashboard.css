@@ -1,35 +1,120 @@
-/* ==========================================
-   ERP DASHBOARD — NAVY & ELECTRIC BLUE
-========================================== */
+
+/* =====================================================
+   NEXUS ERP — STUDENT DASHBOARD
+   THEMES: MIDNIGHT + SILVER
+   60% Background | 30% Surfaces | 10% Accents
+===================================================== */
+
+/* =====================================================
+   1. MIDNIGHT — DARK THEME (DEFAULT)
+===================================================== */
 
 .dashboard-page {
-  --space-black: #020714;
-  --space-night: #030817;
-  --space-indigo: #07123a;
-  --space-cyan: #35c8ff;
-  --space-lavender: #9b8bea;
-  --space-muted: #c1c4d4;
+  --bg-primary: #080D1B;
+  --bg-secondary: #0D1529;
+  --bg-tertiary: #111D36;
+
+  --surface: #121C32;
+  --surface-raised: #172440;
+  --surface-glass: rgba(20, 32, 57, 0.88);
+
+  --accent-blue: #1677FF;
+  --accent-cyan: #08C3EF;
+  --accent-purple: #743CFF;
+  --accent-pink: #E94BD0;
+
+  --text-primary: #F5F7FF;
+  --text-secondary: #B7C3DA;
+  --text-muted: #8795B0;
+
+  --border: rgba(100, 135, 190, 0.25);
+  --border-accent: rgba(8, 195, 239, 0.55);
+
+  --glow-blue: rgba(22, 119, 255, 0.24);
+  --glow-purple: rgba(116, 60, 255, 0.23);
 
   min-height: 100vh;
-  background:
-    radial-gradient(ellipse at 50% -20%, #172f86 0%, #09163e 38%, #030817 85%),
-    #030817;
-  color: #fff;
-  font-family: Inter, Arial, sans-serif;
   overflow-x: hidden;
+
+  color: var(--text-primary);
+  font-family: Inter, Arial, sans-serif;
+
+  background:
+    radial-gradient(
+      ellipse at 90% 10%,
+      rgba(116, 60, 255, 0.13),
+      transparent 35%
+    ),
+    radial-gradient(
+      ellipse at 10% 55%,
+      rgba(8, 195, 239, 0.07),
+      transparent 40%
+    ),
+    var(--bg-primary);
+
+  transition:
+    background 0.35s ease,
+    color 0.35s ease;
 }
 
 .dashboard-page * {
   box-sizing: border-box;
 }
 
-/* HEADER */
+/* =====================================================
+   2. SILVER — LIGHT THEME
+   Activated by html[data-theme="silver"]
+===================================================== */
+
+html[data-theme="silver"] .dashboard-page,
+body[data-theme="silver"] .dashboard-page,
+.theme-silver .dashboard-page {
+  --bg-primary: #EEF2F8;
+  --bg-secondary: #F5F7FC;
+  --bg-tertiary: #E5EBF5;
+
+  --surface: #FFFFFF;
+  --surface-raised: #F8FAFF;
+  --surface-glass: rgba(255, 255, 255, 0.91);
+
+  --accent-blue: #1677FF;
+  --accent-cyan: #08AFCF;
+  --accent-purple: #743CFF;
+  --accent-pink: #D64BC6;
+
+  --text-primary: #17243D;
+  --text-secondary: #52627C;
+  --text-muted: #7D8AA1;
+
+  --border: rgba(65, 91, 133, 0.16);
+  --border-accent: rgba(22, 119, 255, 0.35);
+
+  --glow-blue: rgba(22, 119, 255, 0.10);
+  --glow-purple: rgba(116, 60, 255, 0.09);
+
+  background:
+    radial-gradient(
+      ellipse at 90% 10%,
+      rgba(116, 60, 255, 0.09),
+      transparent 38%
+    ),
+    radial-gradient(
+      ellipse at 10% 55%,
+      rgba(8, 195, 239, 0.08),
+      transparent 40%
+    ),
+    var(--bg-primary);
+
+  color: var(--text-primary);
+}
+
+/* =====================================================
+   3. HEADER
+===================================================== */
 
 .dashboard-header {
   height: 70px;
   padding: 0 4%;
-  background: var(--space-black);
-  border-bottom: 1px solid #087bdf;
 
   display: flex;
   align-items: center;
@@ -37,6 +122,11 @@
 
   position: relative;
   z-index: 10;
+
+  background: var(--bg-secondary);
+  border-bottom: 1px solid var(--border);
+
+  box-shadow: 0 4px 18px var(--glow-blue);
 }
 
 .dashboard-brand {
@@ -46,11 +136,15 @@
 
   font-size: 24px;
   font-weight: 800;
+  color: var(--text-primary);
 }
 
 .dashboard-logo {
   font-size: 33px;
-  filter: drop-shadow(0 0 8px #00aaff);
+
+  filter: drop-shadow(
+    0 0 8px var(--accent-cyan)
+  );
 }
 
 .dashboard-user {
@@ -58,6 +152,7 @@
   align-items: center;
   gap: 15px;
 
+  color: var(--text-primary);
   font-size: 17px;
   font-weight: 600;
 }
@@ -65,14 +160,20 @@
 .user-profile-icon {
   width: 38px;
   height: 38px;
-  border-radius: 50%;
 
   display: grid;
   place-items: center;
 
-  background: linear-gradient(135deg, #53cfff, #1768e9);
-  color: white;
+  border-radius: 50%;
 
+  background: linear-gradient(
+    135deg,
+    var(--accent-cyan),
+    var(--accent-blue),
+    var(--accent-purple)
+  );
+
+  color: #FFFFFF;
   font-weight: 800;
 }
 
@@ -80,10 +181,15 @@
   padding: 10px 25px;
   margin-left: 15px;
 
-  background: #063b86;
-  color: #fff;
+  background: linear-gradient(
+    110deg,
+    var(--accent-blue),
+    var(--accent-purple)
+  );
 
-  border: 1px solid #4ad3ff;
+  color: #FFFFFF;
+
+  border: 1px solid var(--border-accent);
   border-radius: 999px;
 
   font-size: 16px;
@@ -91,21 +197,22 @@
 
   cursor: pointer;
 
-  box-shadow:
-    0 0 7px #00aaff,
-    inset 0 0 8px rgba(36, 171, 255, 0.4);
+  box-shadow: 0 4px 15px var(--glow-blue);
 
-  transition: 0.25s;
+  transition: 0.25s ease;
 }
 
 .dashboard-logout:hover {
-  background: #0866d5;
-  box-shadow: 0 0 18px #00baff;
+  transform: translateY(-2px);
+
+  box-shadow:
+    0 0 15px var(--glow-blue),
+    0 0 20px var(--glow-purple);
 }
 
-/* ==========================================
-   WELCOME HERO
-========================================== */
+/* =====================================================
+   4. WELCOME HERO
+===================================================== */
 
 .college-welcome-banner {
   height: 430px;
@@ -115,15 +222,52 @@
   isolation: isolate;
   overflow: hidden;
 
-  background:
-    radial-gradient(ellipse at 86% 18%, rgba(30, 80, 230, 0.38), transparent 40%),
-    radial-gradient(ellipse at 10% 96%, rgba(23, 47, 134, 0.18), transparent 52%),
-    linear-gradient(145deg, #020714 0%, #030919 58%, #07123a 100%);
-
   display: flex;
   align-items: center;
 
   padding: 0 8%;
+
+  background:
+    radial-gradient(
+      ellipse at 88% 8%,
+      rgba(116, 60, 255, 0.30),
+      transparent 42%
+    ),
+    radial-gradient(
+      ellipse at 12% 92%,
+      rgba(8, 195, 239, 0.13),
+      transparent 46%
+    ),
+    linear-gradient(
+      145deg,
+      #080D1B,
+      #0D1530 55%,
+      #17133A
+    );
+}
+
+/* Silver hero */
+
+html[data-theme="silver"] .college-welcome-banner,
+body[data-theme="silver"] .college-welcome-banner,
+.theme-silver .college-welcome-banner {
+  background:
+    radial-gradient(
+      ellipse at 88% 8%,
+      rgba(116, 60, 255, 0.13),
+      transparent 42%
+    ),
+    radial-gradient(
+      ellipse at 12% 92%,
+      rgba(8, 195, 239, 0.12),
+      transparent 46%
+    ),
+    linear-gradient(
+      145deg,
+      #E9EEF7,
+      #F6F8FD 55%,
+      #E8EAF8
+    );
 }
 
 .welcome-overlay {
@@ -133,45 +277,59 @@
 
   background: radial-gradient(
     ellipse at 50% 100%,
-    rgba(0, 87, 255, 0.17),
+    rgba(22, 119, 255, 0.12),
     transparent 70%
   );
 }
 
-/* STARS */
+/* =====================================================
+   5. STARS
+===================================================== */
 
 .dashboard-stars {
   position: absolute;
   inset: 0;
+
   pointer-events: none;
 
   background-image:
-    radial-gradient(circle, #e8e9ff 1px, transparent 2px),
-    radial-gradient(circle, #7895e8 1px, transparent 2px),
-    radial-gradient(circle, #a79bff 1px, transparent 2px);
+    radial-gradient(circle, #F5EAFF 1px, transparent 2px),
+    radial-gradient(circle, #7895E8 1px, transparent 2px),
+    radial-gradient(circle, #D16BF0 1px, transparent 2px);
 
-  background-size: 177px 151px, 263px 213px, 347px 281px;
-  background-position: 22px 29px, 95px 82px, 63px 117px;
+  background-size:
+    177px 151px,
+    263px 213px,
+    347px 281px;
 
-  opacity: 0.5;
+  background-position:
+    22px 29px,
+    95px 82px,
+    63px 117px;
+
+  opacity: 0.45;
 
   animation: dashboardTwinkle 3s ease-in-out infinite alternate;
 }
 
-@keyframes dashboardTwinkle {
-  from {
-    opacity: 0.25;
-  }
-
-  to {
-    opacity: 0.75;
-  }
+html[data-theme="silver"] .dashboard-stars,
+body[data-theme="silver"] .dashboard-stars,
+.theme-silver .dashboard-stars {
+  opacity: 0.16;
 }
 
-/* BLUE LIGHT */
+@keyframes dashboardTwinkle {
+  from { opacity: 0.2; }
+  to { opacity: 0.65; }
+}
+
+/* =====================================================
+   6. LIGHT RAYS
+===================================================== */
 
 .dashboard-light-rays {
   position: absolute;
+
   right: -90px;
   top: -190px;
 
@@ -184,9 +342,9 @@
     from 220deg at 77% 17%,
     transparent 0deg,
     rgba(77, 102, 206, 0.04) 4deg,
-    rgba(112, 89, 207, 0.28) 7deg,
-    rgba(205, 194, 255, 0.55) 8deg,
-    rgba(76, 113, 224, 0.12) 10deg,
+    rgba(116, 60, 255, 0.3) 7deg,
+    rgba(205, 194, 255, 0.45) 8deg,
+    rgba(8, 195, 239, 0.16) 10deg,
     transparent 16deg
   );
 
@@ -194,7 +352,15 @@
   opacity: 0.7;
 }
 
-/* LEFT WELCOME TEXT */
+html[data-theme="silver"] .dashboard-light-rays,
+body[data-theme="silver"] .dashboard-light-rays,
+.theme-silver .dashboard-light-rays {
+  opacity: 0.28;
+}
+
+/* =====================================================
+   7. WELCOME CONTENT
+===================================================== */
 
 .welcome-left-content {
   position: relative;
@@ -208,18 +374,18 @@
 
   padding: 12px 20px;
 
-  border: 1px solid #32c8ff;
+  border: 1px solid var(--accent-cyan);
   border-radius: 999px;
 
-  background: rgba(7, 54, 111, 0.4);
+  background: rgba(8, 195, 239, 0.09);
 
-  color: #f4fbff;
+  color: var(--text-primary);
 
   font-size: 14px;
   font-weight: 800;
   letter-spacing: 0.4px;
 
-  box-shadow: 0 0 12px rgba(0, 149, 255, 0.35);
+  box-shadow: 0 0 15px var(--glow-blue);
 }
 
 .welcome-left-content h1 {
@@ -230,50 +396,65 @@
 
   font-weight: 800;
   letter-spacing: -2px;
+
+  color: var(--text-primary);
 }
 
 .welcome-user-name {
-  color: #30c5ff;
-  text-shadow: 0 0 15px rgba(0, 156, 255, 0.35);
+  color: var(--accent-cyan);
+
+  text-shadow: 0 0 15px var(--glow-blue);
 }
 
-/* EXPLORE BUTTON */
+html[data-theme="silver"] .welcome-user-name,
+body[data-theme="silver"] .welcome-user-name,
+.theme-silver .welcome-user-name {
+  color: var(--accent-purple);
+  text-shadow: none;
+}
+
+/* =====================================================
+   8. EXPLORE BUTTON
+===================================================== */
 
 .welcome-explore-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 18px;
 
+  gap: 18px;
   padding: 16px 30px;
 
-  border: 1px solid #6fe7ff;
+  border: 1px solid var(--accent-cyan);
   border-radius: 999px;
 
   background: linear-gradient(
     100deg,
-    #25c9ff,
-    #075de7,
-    #128cff
+    var(--accent-cyan),
+    var(--accent-blue),
+    var(--accent-purple)
   );
 
-  color: white;
+  color: #FFFFFF;
+
   font-size: 18px;
   font-weight: 800;
 
   cursor: pointer;
 
   box-shadow:
-    0 0 9px #12baff,
-    0 0 25px rgba(0, 123, 255, 0.5),
-    inset 0 0 8px rgba(255, 255, 255, 0.2);
+    0 0 12px var(--glow-blue),
+    0 0 24px var(--glow-purple);
 
-  transition: 0.25s;
+  transition: 0.25s ease;
 }
 
 .welcome-explore-btn:hover {
   transform: translateY(-3px);
-  box-shadow: 0 0 25px #13baff;
+
+  box-shadow:
+    0 0 18px var(--glow-blue),
+    0 0 30px var(--glow-purple);
 }
 
 .welcome-explore-btn span {
@@ -281,9 +462,9 @@
   font-weight: 400;
 }
 
-/* ==========================================
-   RIGHT SIDE LAPTOP ILLUSTRATION
-========================================== */
+/* =====================================================
+   9. LAPTOP ILLUSTRATION
+===================================================== */
 
 .dashboard-hero-art {
   position: absolute;
@@ -306,14 +487,14 @@
   left: 0;
   top: 95px;
 
-  border: 2px solid #20baff;
+  border: 2px solid var(--accent-cyan);
   border-radius: 50%;
 
   transform: rotate(-9deg);
 
   box-shadow:
-    0 0 12px #009dff,
-    inset 0 0 10px rgba(0, 156, 255, 0.3);
+    0 0 12px var(--glow-blue),
+    inset 0 0 10px var(--glow-purple);
 }
 
 .dashboard-floating-icon {
@@ -326,22 +507,34 @@
   display: grid;
   place-items: center;
 
-  border: 1px solid #70dfff;
+  border: 1px solid var(--accent-cyan);
   border-radius: 15px;
 
   background: linear-gradient(
     145deg,
-    #0c4d9d,
-    #031c46
+    #174B91,
+    #101A38
   );
 
   font-size: 31px;
 
   box-shadow:
-    0 0 12px #088cff,
-    inset 0 0 12px rgba(30, 149, 255, 0.35);
+    0 0 12px var(--glow-blue),
+    inset 0 0 12px rgba(30, 149, 255, 0.25);
 
   animation: dashboardFloat 4s ease-in-out infinite;
+}
+
+html[data-theme="silver"] .dashboard-floating-icon,
+body[data-theme="silver"] .dashboard-floating-icon,
+.theme-silver .dashboard-floating-icon {
+  background: linear-gradient(
+    145deg,
+    #FFFFFF,
+    #DFE8F8
+  );
+
+  box-shadow: 0 5px 20px rgba(22, 119, 255, 0.15);
 }
 
 .dashboard-icon-team {
@@ -377,7 +570,7 @@
   }
 }
 
-/* LAPTOP */
+/* LAPTOP SCREEN */
 
 .dashboard-laptop {
   position: absolute;
@@ -390,22 +583,22 @@
 
   transform: rotate(7deg);
 
-  filter: drop-shadow(0 0 15px rgba(0, 128, 255, 0.55));
+  filter: drop-shadow(0 0 15px var(--glow-blue));
 }
 
 .dashboard-laptop-screen {
   height: 190px;
 
-  border: 5px solid #5cd7ff;
+  border: 5px solid var(--accent-cyan);
   border-radius: 14px;
 
-  background: #051b43;
+  background: #101B38;
 
   padding: 12px;
 
   box-shadow:
-    0 0 12px #139cff,
-    inset 0 0 12px rgba(0, 115, 255, 0.3);
+    0 0 12px var(--glow-blue),
+    inset 0 0 12px rgba(0, 115, 255, 0.2);
 }
 
 .dashboard-screen-top {
@@ -417,10 +610,10 @@
 
   padding: 0 8px;
 
-  background: #0c3269;
+  background: #1A3765;
   border-radius: 5px;
 
-  color: #b8edff;
+  color: #B8EDFF;
   font-size: 13px;
 }
 
@@ -447,12 +640,11 @@
 .dashboard-screen-sidebar span {
   height: 6px;
   border-radius: 3px;
-
-  background: #175eae;
+  background: #175EAE;
 }
 
 .dashboard-screen-sidebar span:first-child {
-  background: #49caff;
+  background: #49CAFF;
 }
 
 .dashboard-screen-main {
@@ -469,8 +661,7 @@
   padding: 5px 10px;
 
   border-radius: 6px;
-
-  background: #082c61;
+  background: #142F5B;
 }
 
 .dashboard-chart div {
@@ -478,8 +669,8 @@
 
   background: linear-gradient(
     to top,
-    #0759da,
-    #52ddff
+    #0759DA,
+    #52DDFF
   );
 
   border-radius: 3px 3px 0 0;
@@ -488,7 +679,6 @@
 .dashboard-screen-lines {
   display: flex;
   gap: 6px;
-
   margin-top: 9px;
 }
 
@@ -497,7 +687,7 @@
   flex: 1;
 
   border-radius: 3px;
-  background: #1265ba;
+  background: #1265BA;
 }
 
 .dashboard-donut {
@@ -505,12 +695,11 @@
   height: 57px;
 
   margin-top: 10px;
-
   border-radius: 50%;
 
   background: conic-gradient(
-    #47d8ff 0 65%,
-    #0d4d9e 65% 100%
+    #47D8FF 0 65%,
+    #743CFF 65% 100%
   );
 
   position: relative;
@@ -523,7 +712,7 @@
   inset: 12px;
 
   border-radius: 50%;
-  background: #051b43;
+  background: #101B38;
 }
 
 .dashboard-laptop-base {
@@ -533,15 +722,15 @@
   margin-left: -25px;
 
   background: linear-gradient(
-    #4ed4ff,
-    #0c69dc,
-    #073c99
+    #4ED4FF,
+    #0C69DC,
+    #25216F
   );
 
-  border: 2px solid #8aeaff;
+  border: 2px solid #8AEAFF;
   border-radius: 5px 5px 35px 35px;
 
-  box-shadow: 0 0 15px #008dff;
+  box-shadow: 0 0 15px var(--glow-blue);
 }
 
 .dashboard-laptop-trackpad {
@@ -563,15 +752,17 @@
   left: 70px;
   bottom: 0;
 
-  border: 2px solid #26caff;
+  border: 2px solid var(--accent-cyan);
   border-radius: 50%;
 
   box-shadow:
-    0 0 15px #0c9fff,
-    0 0 35px rgba(0, 109, 255, 0.5);
+    0 0 15px var(--glow-blue),
+    0 0 35px var(--glow-purple);
 }
 
-/* HERO BOTTOM CURVE */
+/* =====================================================
+   10. HERO BOTTOM CURVE
+===================================================== */
 
 .welcome-bottom-shape {
   position: absolute;
@@ -582,25 +773,25 @@
   width: 120%;
   height: 175px;
 
-  border-top: 3px solid #49d6ff;
+  border-top: 3px solid var(--accent-purple);
   border-radius: 50% 50% 0 0;
 
   background: linear-gradient(
     to bottom,
-    rgba(4, 70, 165, 0.6),
+    rgba(22, 119, 255, 0.18),
     transparent
   );
 
   box-shadow:
-    0 -5px 15px #168cff,
-    0 -15px 35px rgba(0, 98, 255, 0.5);
+    0 -5px 15px var(--glow-purple),
+    0 -15px 35px var(--glow-blue);
 
   pointer-events: none;
 }
 
-/* ==========================================
-   MY ASSIGNED PROJECTS
-========================================== */
+/* =====================================================
+   11. ASSIGNED PROJECTS SECTION
+===================================================== */
 
 .assigned-projects {
   position: relative;
@@ -608,9 +799,17 @@
   padding: 38px max(6%, calc((100% - 1280px) / 2)) 45px;
 
   background:
-    radial-gradient(ellipse at 92% 12%, rgba(41, 94, 255, 0.32), transparent 44%),
-    radial-gradient(ellipse at 6% 82%, rgba(112, 89, 207, 0.15), transparent 48%),
-    linear-gradient(180deg, var(--space-night), var(--space-indigo));
+    radial-gradient(
+      ellipse at 92% 12%,
+      var(--glow-blue),
+      transparent 44%
+    ),
+    radial-gradient(
+      ellipse at 6% 82%,
+      var(--glow-purple),
+      transparent 48%
+    ),
+    var(--bg-secondary);
 
   min-height: 360px;
 }
@@ -625,7 +824,7 @@
 }
 
 .projects-subtitle {
-  color: #2ccfff;
+  color: var(--accent-cyan);
 
   font-size: 14px;
   font-weight: 800;
@@ -636,7 +835,7 @@
 .projects-heading h2 {
   margin: 12px 0 8px;
 
-  color: white;
+  color: var(--text-primary);
 
   font-size: 33px;
   font-weight: 800;
@@ -645,7 +844,7 @@
 .projects-heading p {
   margin: 0;
 
-  color: #d5e6ff;
+  color: var(--text-secondary);
   font-size: 17px;
 }
 
@@ -660,18 +859,20 @@
 
   flex-shrink: 0;
 
-  border: 1px solid #5bdfff;
+  border: 1px solid var(--accent-purple);
   border-radius: 16px;
 
   background: linear-gradient(
     135deg,
-    #0d55b2,
-    #031c4b
+    var(--accent-blue),
+    var(--accent-purple)
   );
 
+  color: #FFFFFF;
+
   box-shadow:
-    0 0 10px #009cff,
-    inset 0 0 12px rgba(20, 152, 255, 0.3);
+    0 0 12px var(--glow-blue),
+    0 0 18px var(--glow-purple);
 }
 
 .projects-count span {
@@ -684,7 +885,9 @@
   font-weight: 600;
 }
 
-/* MESSAGES */
+/* =====================================================
+   12. LOADING AND ERROR MESSAGES
+===================================================== */
 
 .dashboard-message {
   min-height: 145px;
@@ -696,26 +899,26 @@
 
   gap: 12px;
 
-  border: 1px solid #238fe2;
+  border: 1px solid var(--border-accent);
   border-radius: 15px;
 
-  background: rgba(6, 31, 72, 0.8);
+  background: var(--surface);
 
-  color: #e9f5ff;
+  color: var(--text-primary);
   text-align: center;
 }
 
 .dashboard-error {
-  color: #ffaaaa;
-  border-color: #d75a6c;
+  color: #E85B70;
+  border-color: #D75A6C;
 }
 
 .loading-spinner {
   width: 34px;
   height: 34px;
 
-  border: 3px solid rgba(51, 180, 255, 0.25);
-  border-top-color: #44d7ff;
+  border: 3px solid var(--border);
+  border-top-color: var(--accent-cyan);
 
   border-radius: 50%;
 
@@ -728,7 +931,9 @@
   }
 }
 
-/* EMPTY PROJECT STATE */
+/* =====================================================
+   13. EMPTY PROJECT STATE
+===================================================== */
 
 .empty-project-state {
   min-height: 185px;
@@ -738,18 +943,22 @@
   align-items: center;
   justify-content: center;
 
-  padding: 20px;
+  padding: 25px;
 
-  border: 1px solid #43c9ff;
+  border: 1px solid var(--border);
   border-radius: 17px;
 
   background:
-    radial-gradient(ellipse at 90% 0%, rgba(66, 86, 180, 0.2), transparent 55%),
-    linear-gradient(145deg, rgba(8, 16, 35, 0.96), rgba(4, 9, 23, 0.98));
+    radial-gradient(
+      ellipse at 90% 0%,
+      var(--glow-purple),
+      transparent 55%
+    ),
+    var(--surface);
 
   box-shadow:
-    0 0 8px rgba(0, 132, 255, 0.3),
-    inset 0 0 20px rgba(10, 102, 219, 0.15);
+    0 5px 20px var(--glow-blue),
+    inset 0 0 20px var(--glow-purple);
 
   text-align: center;
 }
@@ -760,15 +969,19 @@
 
 .empty-illustration-circle {
   font-size: 42px;
-  filter: drop-shadow(0 0 9px #008dff);
+
+  filter: drop-shadow(
+    0 0 9px var(--accent-blue)
+  );
 }
 
 .empty-sparkle {
   position: absolute;
+
   right: -15px;
   top: -5px;
 
-  color: #59dfff;
+  color: var(--accent-cyan);
 }
 
 .empty-dot {
@@ -778,7 +991,7 @@
 .empty-project-content h3 {
   margin: 9px 0;
 
-  color: white;
+  color: var(--text-primary);
 
   font-size: 24px;
 }
@@ -786,7 +999,7 @@
 .empty-project-content p {
   margin: 0;
 
-  color: #dcecff;
+  color: var(--text-secondary);
 
   font-size: 16px;
   line-height: 1.6;
@@ -797,13 +1010,17 @@
   display: none;
 }
 
-/* ==========================================
-   ASSIGNED PROJECT CARDS
-========================================== */
+/* =====================================================
+   14. PROJECT CARDS
+===================================================== */
 
 .project-list {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+
+  grid-template-columns: repeat(
+    3,
+    minmax(0, 1fr)
+  );
 
   gap: 20px;
 }
@@ -811,23 +1028,30 @@
 .student-project-card {
   padding: 25px;
 
-  border: 1px solid #236eb9;
+  border: 1px solid var(--border);
   border-radius: 18px;
 
   background:
-    radial-gradient(ellipse at 100% 0%, rgba(47, 69, 156, 0.24), transparent 56%),
-    linear-gradient(145deg, #0a1023, #050b18);
+    radial-gradient(
+      ellipse at 100% 0%,
+      var(--glow-purple),
+      transparent 56%
+    ),
+    var(--surface);
 
-  box-shadow: 0 0 12px rgba(0, 96, 255, 0.15);
+  box-shadow: 0 5px 18px var(--glow-blue);
 
-  transition: 0.25s;
+  transition: 0.25s ease;
 }
 
 .student-project-card:hover {
   transform: translateY(-5px);
 
-  border-color: #4bd6ff;
-  box-shadow: 0 0 18px rgba(0, 149, 255, 0.35);
+  border-color: var(--accent-cyan);
+
+  box-shadow:
+    0 8px 25px var(--glow-blue),
+    0 0 18px var(--glow-purple);
 }
 
 .project-card-top {
@@ -846,13 +1070,20 @@
   place-items: center;
 
   border-radius: 13px;
-  background: #0c4b9c;
+
+  background: linear-gradient(
+    135deg,
+    rgba(22, 119, 255, 0.22),
+    rgba(116, 60, 255, 0.20)
+  );
+
+  border: 1px solid var(--border);
 
   font-size: 27px;
 }
 
 .project-number {
-  color: #75caff;
+  color: var(--accent-cyan);
 
   font-size: 13px;
   font-weight: 800;
@@ -863,14 +1094,14 @@
 .student-project-card h3 {
   margin: 0 0 12px;
 
-  color: white;
+  color: var(--text-primary);
   font-size: 22px;
 }
 
 .student-project-card > p {
   min-height: 50px;
 
-  color: #b9d2f2;
+  color: var(--text-secondary);
   line-height: 1.6;
 
   font-size: 16px;
@@ -886,11 +1117,11 @@
   margin-top: 20px;
   padding-top: 17px;
 
-  border-top: 1px solid #1c477b;
+  border-top: 1px solid var(--border);
 }
 
 .project-status-label {
-  color: #8db8e7;
+  color: var(--text-muted);
 
   font-size: 13px;
   font-weight: 800;
@@ -905,29 +1136,34 @@
   font-weight: 700;
 }
 
+/* =====================================================
+   15. PROJECT STATUS COLOURS
+   SAME IN BOTH THEMES
+===================================================== */
+
 .status-completed {
-  color: #80ffd6;
-  background: rgba(0, 175, 115, 0.17);
+  color: #16B981;
+  background: rgba(16, 185, 129, 0.13);
 }
 
 .status-progress {
-  color: #78dfff;
-  background: rgba(0, 143, 255, 0.2);
+  color: #3B9DFF;
+  background: rgba(59, 130, 246, 0.13);
 }
 
 .status-assigned {
-  color: #ffe49a;
-  background: rgba(255, 176, 0, 0.15);
+  color: #E6A323;
+  background: rgba(245, 158, 11, 0.14);
 }
 
 .status-default {
-  color: #d5e7ff;
-  background: rgba(135, 167, 205, 0.16);
+  color: var(--text-secondary);
+  background: rgba(135, 167, 205, 0.13);
 }
 
-/* ==========================================
-   FOOTER
-========================================== */
+/* =====================================================
+   16. FOOTER
+===================================================== */
 
 .dashboard-footer {
   min-height: 65px;
@@ -936,9 +1172,9 @@
   align-items: center;
   justify-content: center;
 
-  border-top: 1px solid #1767b9;
+  border-top: 1px solid var(--border);
 
-  background: var(--space-black);
+  background: var(--bg-secondary);
 
   text-align: center;
 }
@@ -946,19 +1182,61 @@
 .dashboard-footer p {
   margin: 0;
 
-  color: #e7f1ff;
+  color: var(--text-secondary);
 
   font-size: 15px;
   font-style: italic;
 }
 
-/* ==========================================
-   RESPONSIVE
-========================================== */
+/* =====================================================
+   17. SILVER THEME LAPTOP ILLUSTRATION
+===================================================== */
+
+html[data-theme="silver"] .dashboard-laptop-screen,
+body[data-theme="silver"] .dashboard-laptop-screen,
+.theme-silver .dashboard-laptop-screen {
+  background: #F0F4FC;
+}
+
+html[data-theme="silver"] .dashboard-screen-top,
+body[data-theme="silver"] .dashboard-screen-top,
+.theme-silver .dashboard-screen-top {
+  background: #DCE8FA;
+  color: #173B70;
+}
+
+html[data-theme="silver"] .dashboard-screen-sidebar span,
+body[data-theme="silver"] .dashboard-screen-sidebar span,
+.theme-silver .dashboard-screen-sidebar span {
+  background: #A8C2EA;
+}
+
+html[data-theme="silver"] .dashboard-chart,
+body[data-theme="silver"] .dashboard-chart,
+.theme-silver .dashboard-chart {
+  background: #DCE8FA;
+}
+
+html[data-theme="silver"] .dashboard-screen-lines span,
+body[data-theme="silver"] .dashboard-screen-lines span,
+.theme-silver .dashboard-screen-lines span {
+  background: #9BB8E8;
+}
+
+html[data-theme="silver"] .dashboard-donut::after,
+body[data-theme="silver"] .dashboard-donut::after,
+.theme-silver .dashboard-donut::after {
+  background: #F0F4FC;
+}
+
+/* =====================================================
+   18. RESPONSIVE — TABLETS
+===================================================== */
 
 @media (max-width: 1100px) {
   .dashboard-hero-art {
     right: -90px;
+
     transform: scale(0.8);
     transform-origin: center right;
   }
@@ -968,13 +1246,26 @@
   }
 
   .project-list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(
+      2,
+      minmax(0, 1fr)
+    );
   }
 }
 
+/* =====================================================
+   19. RESPONSIVE — MOBILE
+===================================================== */
+
 @media (max-width: 750px) {
   .dashboard-header {
-    padding: 0 16px;
+    height: auto;
+    min-height: 65px;
+
+    padding: 12px 16px;
+
+    gap: 10px;
+    flex-wrap: wrap;
   }
 
   .dashboard-brand {
@@ -993,6 +1284,8 @@
   .dashboard-logout {
     padding: 8px 12px;
     margin-left: 0;
+
+    font-size: 13px;
   }
 
   .college-welcome-banner {
@@ -1028,6 +1321,10 @@
     padding: 35px 20px;
   }
 
+  .projects-heading {
+    align-items: flex-start;
+  }
+
   .projects-heading h2 {
     font-size: 26px;
   }
@@ -1050,272 +1347,53 @@
   }
 }
 
+/* =====================================================
+   20. SMALL MOBILE
+===================================================== */
+
+@media (max-width: 400px) {
+  .dashboard-brand {
+    font-size: 15px;
+  }
+
+  .dashboard-user {
+    font-size: 12px;
+  }
+
+  .welcome-left-content h1 {
+    font-size: 34px;
+  }
+
+  .welcome-explore-btn {
+    padding: 13px 20px;
+    font-size: 15px;
+  }
+
+  .projects-heading h2 {
+    font-size: 22px;
+  }
+
+  .projects-count {
+    width: 65px;
+    height: 65px;
+  }
+
+  .project-card-footer {
+    flex-wrap: wrap;
+  }
+}
+
+/* =====================================================
+   21. ACCESSIBILITY
+===================================================== */
+
 @media (prefers-reduced-motion: reduce) {
   .dashboard-stars,
   .dashboard-floating-icon,
-  .loading-spinner {
+  .loading-spinner,
+  .student-project-card,
+  .welcome-explore-btn {
     animation: none;
+    transition: none;
   }
-}
-/* LOGIN PALETTE SYNC */
-.dashboard-page {
-  --login-cyan: #08c3ef;
-  --login-blue: #1677ff;
-  --login-purple: #743cff;
-  --login-pink: #e94bd0;
-
-  background:
-    radial-gradient(ellipse at 92% 18%, rgba(116, 60, 255, 0.2), transparent 38%),
-    radial-gradient(ellipse at 50% -20%, #172f86 0%, #09163e 38%, #030817 85%),
-    #030817;
-}
-
-.dashboard-header {
-  border-bottom-color: rgba(116, 60, 255, 0.72);
-  box-shadow: 0 1px 16px rgba(116, 60, 255, 0.18);
-}
-
-.dashboard-logo {
-  filter: drop-shadow(0 0 8px var(--login-purple));
-}
-
-.dashboard-logout {
-  border-color: rgba(116, 60, 255, 0.9);
-  background: linear-gradient(110deg, #073d8b, #25216f);
-  box-shadow:
-    0 0 8px rgba(8, 195, 239, 0.55),
-    0 0 18px rgba(116, 60, 255, 0.3),
-    inset 0 0 8px rgba(36, 171, 255, 0.35);
-}
-
-.dashboard-logout:hover {
-  background: linear-gradient(110deg, #0866d5, #743cff);
-  box-shadow: 0 0 20px rgba(116, 60, 255, 0.65);
-}
-
-.college-welcome-banner {
-  background:
-    radial-gradient(ellipse at 86% 18%, rgba(116, 60, 255, 0.34), transparent 42%),
-    radial-gradient(ellipse at 10% 96%, rgba(8, 195, 239, 0.13), transparent 52%),
-    linear-gradient(145deg, #020714 0%, #030919 58%, #07123a 100%);
-}
-
-.dashboard-stars {
-  background-image:
-    radial-gradient(circle, #f5eaff 1px, transparent 2px),
-    radial-gradient(circle, #7895e8 1px, transparent 2px),
-    radial-gradient(circle, #d16bf0 1px, transparent 2px);
-}
-
-.dashboard-light-rays {
-  background: repeating-conic-gradient(
-    from 220deg at 77% 17%,
-    transparent 0deg,
-    rgba(77, 102, 206, 0.04) 4deg,
-    rgba(116, 60, 255, 0.3) 7deg,
-    rgba(205, 194, 255, 0.55) 8deg,
-    rgba(8, 195, 239, 0.16) 10deg,
-    transparent 16deg
-  );
-}
-
-.welcome-eyebrow {
-  border-color: rgba(8, 195, 239, 0.9);
-  box-shadow:
-    0 0 12px rgba(8, 195, 239, 0.3),
-    0 0 20px rgba(116, 60, 255, 0.18);
-}
-
-.welcome-user-name {
-  background: linear-gradient(95deg, #08c3ef 0%, #6a9cff 48%, #d16bf0 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  text-shadow: none;
-}
-
-.welcome-explore-btn {
-  border-color: rgba(209, 107, 240, 0.85);
-  background: linear-gradient(100deg, #08c5ec 0%, #2368ff 50%, #c02be9 100%);
-  box-shadow:
-    0 0 9px rgba(8, 195, 239, 0.8),
-    0 0 25px rgba(116, 60, 255, 0.42),
-    inset 0 0 8px rgba(255, 255, 255, 0.2);
-}
-
-.welcome-explore-btn:hover {
-  box-shadow:
-    0 0 18px rgba(8, 195, 239, 0.8),
-    0 0 30px rgba(192, 43, 233, 0.55);
-}
-
-.welcome-bottom-shape {
-  border-top-color: #8a77ff;
-  box-shadow:
-    0 -5px 15px rgba(116, 60, 255, 0.72),
-    0 -15px 35px rgba(8, 104, 255, 0.45);
-}
-
-.assigned-projects {
-  background:
-    radial-gradient(ellipse at 92% 12%, rgba(41, 94, 255, 0.25), transparent 44%),
-    radial-gradient(ellipse at 6% 82%, rgba(116, 60, 255, 0.22), transparent 48%),
-    linear-gradient(180deg, var(--space-night), var(--space-indigo));
-}
-
-.projects-subtitle,
-.empty-sparkle {
-  color: #5ad9ff;
-}
-
-.projects-count {
-  border-color: rgba(209, 107, 240, 0.85);
-  background: linear-gradient(135deg, #174d9d 0%, #25216f 60%, #301554 100%);
-  box-shadow:
-    0 0 10px rgba(8, 195, 239, 0.65),
-    0 0 22px rgba(116, 60, 255, 0.34),
-    inset 0 0 12px rgba(209, 107, 240, 0.2);
-}
-
-.dashboard-message {
-  border-color: rgba(116, 60, 255, 0.72);
-  box-shadow: 0 0 14px rgba(116, 60, 255, 0.16);
-}
-
-.loading-spinner {
-  border-top-color: #d16bf0;
-}
-
-.empty-project-state {
-  border-color: rgba(116, 60, 255, 0.82);
-  background:
-    radial-gradient(ellipse at 90% 0%, rgba(116, 60, 255, 0.24), transparent 55%),
-    linear-gradient(145deg, rgba(8, 16, 35, 0.96), rgba(4, 9, 23, 0.98));
-  box-shadow:
-    0 0 10px rgba(8, 195, 239, 0.2),
-    0 0 18px rgba(116, 60, 255, 0.24),
-    inset 0 0 20px rgba(10, 102, 219, 0.15);
-}
-
-.student-project-card {
-  border-color: rgba(116, 60, 255, 0.5);
-  background:
-    radial-gradient(ellipse at 100% 0%, rgba(116, 60, 255, 0.2), transparent 56%),
-    linear-gradient(145deg, #0a1023, #050b18);
-}
-
-.student-project-card:hover {
-  border-color: #8a77ff;
-  box-shadow:
-    0 0 12px rgba(8, 195, 239, 0.22),
-    0 0 20px rgba(116, 60, 255, 0.38);
-}
-
-.dashboard-footer {
-  border-top-color: rgba(116, 60, 255, 0.62);
-}
-/* FULL PAGE LOGIN COLOR MATCH */
-.dashboard-page {
-  background:
-    radial-gradient(ellipse at 86% 14%, rgba(116, 60, 255, 0.27), transparent 36%),
-    radial-gradient(ellipse at 12% 58%, rgba(8, 195, 239, 0.12), transparent 42%),
-    linear-gradient(145deg, #020714 0%, #07112d 48%, #101039 100%);
-}
-
-.dashboard-header,
-.dashboard-footer {
-  background: linear-gradient(105deg, #020714 0%, #07112d 58%, #111039 100%);
-}
-
-.college-welcome-banner {
-  background:
-    radial-gradient(ellipse at 88% 8%, rgba(209, 107, 240, 0.38), transparent 42%),
-    radial-gradient(ellipse at 75% 50%, rgba(116, 60, 255, 0.27), transparent 48%),
-    radial-gradient(ellipse at 12% 92%, rgba(8, 195, 239, 0.2), transparent 46%),
-    linear-gradient(145deg, #020714 0%, #07112d 55%, #111039 100%);
-}
-
-.assigned-projects {
-  background:
-    radial-gradient(ellipse at 92% 14%, rgba(116, 60, 255, 0.3), transparent 42%),
-    radial-gradient(ellipse at 9% 78%, rgba(8, 195, 239, 0.13), transparent 44%),
-    linear-gradient(145deg, #030817 0%, #09122f 55%, #111039 100%);
-}
-
-.dashboard-message,
-.empty-project-state,
-.student-project-card {
-  border-color: rgba(138, 119, 255, 0.62);
-  background:
-    radial-gradient(ellipse at 88% 0%, rgba(116, 60, 255, 0.2), transparent 54%),
-    radial-gradient(ellipse at 8% 100%, rgba(8, 195, 239, 0.09), transparent 48%),
-    linear-gradient(145deg, rgba(11, 18, 43, 0.96), rgba(5, 9, 26, 0.98));
-  box-shadow:
-    0 0 14px rgba(116, 60, 255, 0.2),
-    inset 0 0 24px rgba(8, 195, 239, 0.07);
-}
-
-.dashboard-message {
-  border-style: solid;
-}
-
-.student-project-card:hover {
-  border-color: #d16bf0;
-  box-shadow:
-    0 0 16px rgba(8, 195, 239, 0.28),
-    0 0 26px rgba(116, 60, 255, 0.42);
-}
-
-.projects-count {
-  background: linear-gradient(145deg, #0c4d9d 0%, #25216f 58%, #301554 100%);
-}
-
-.dashboard-footer {
-  border-top-color: rgba(138, 119, 255, 0.7);
-}
-/* KEEP WELCOME NAME PLAIN */
-.welcome-user-name {
-  color: #fff;
-  background: none;
-  -webkit-text-fill-color: #fff;
-  text-shadow: none;
-}
-/* BLACK LOGIN PAGE BACKGROUND */
-.dashboard-page {
-  background: #020207;
-}
-
-.dashboard-header,
-.dashboard-footer {
-  background: #020207;
-}
-
-.college-welcome-banner {
-  background:
-    radial-gradient(ellipse at 88% 8%, rgba(116, 60, 255, 0.2), transparent 42%),
-    radial-gradient(ellipse at 75% 50%, rgba(79, 48, 177, 0.13), transparent 48%),
-    radial-gradient(ellipse at 12% 92%, rgba(8, 195, 239, 0.1), transparent 46%),
-    #020207;
-}
-
-.assigned-projects {
-  background:
-    radial-gradient(ellipse at 92% 14%, rgba(116, 60, 255, 0.16), transparent 42%),
-    radial-gradient(ellipse at 9% 78%, rgba(8, 195, 239, 0.08), transparent 44%),
-    #020207;
-}
-
-.dashboard-message,
-.empty-project-state,
-.student-project-card {
-  background:
-    radial-gradient(ellipse at 88% 0%, rgba(116, 60, 255, 0.13), transparent 54%),
-    radial-gradient(ellipse at 8% 100%, rgba(8, 195, 239, 0.06), transparent 48%),
-    #07070d;
-}
-
-.projects-count {
-  background:
-    radial-gradient(ellipse at 85% 0%, rgba(116, 60, 255, 0.16), transparent 65%),
-    #07070d;
 }
