@@ -1,357 +1,265 @@
 
-import { useState } from "react";
+
+import { useMemo, useState } from "react";
 import {
-  ClipboardList, CalendarDays, Clock3, CheckCircle2,
-  Circle, ChevronDown, ChevronUp, Upload, FileText,
-  Send, AlertCircle, X, Paperclip
+  ClipboardList, CalendarDays, Search, Send, CheckCircle2,
+  Upload, X, Paperclip, List, Grid2X2,
+  Target, BookOpen, Code2, Sparkles
 } from "lucide-react";
 import "./Tasks.css";
 
-const initialTasks = [
-  {
-    id: 1,
-    title: "Design Login Page",
-    project: "ERP Management System",
-    phase: "Phase 1",
-    description: "Create the responsive login page according to the approved project design.",
-    priority: "High",
-    deadline: "28 December 2026",
-    status: "In Progress",
-    assignedBy: "Team Lead",
-    checklist: [
-      "Study the approved UI design",
-      "Create the login page layout",
-      "Implement form validation",
-      "Test the login page",
-    ],
-  },
-  {
-    id: 2,
-    title: "Develop Dashboard UI",
-    project: "ERP Management System",
-    phase: "Phase 1",
-    description: "Develop the dashboard interface and connect the required UI components.",
-    priority: "Medium",
-    deadline: "30 December 2026",
-    status: "Pending",
-    assignedBy: "Team Lead",
-    checklist: [
-      "Create dashboard structure",
-      "Build dashboard cards",
-      "Implement responsive layout",
-    ],
-  },
-  {
-    id: 3,
-    title: "Prepare Project Documentation",
-    project: "ERP Management System",
-    phase: "Phase 1",
-    description: "Prepare the technical documentation and upload the completed document.",
-    priority: "Low",
-    deadline: "2 January 2027",
-    status: "In Progress",
-    assignedBy: "Team Lead",
-    checklist: [
-      "Prepare introduction",
-      "Document project objectives",
-      "Add system architecture",
-      "Review final document",
-    ],
-  },
-];
+const initialTasks = [];
 
-export default function Tasks({ theme = "dark" }) {
+const tabs = ["All Tasks", "To Do", "In Progress", "Review", "Completed"];
+
+export default function Tasks({
+  theme = "dark",
+  onOpenChecklist = () => {}
+}) {
   const [tasks, setTasks] = useState(initialTasks);
-  const [expanded, setExpanded] = useState(1);
-  const [selectedTask, setSelectedTask] = useState(null);
-  const [selectedFile, setSelectedFile] = useState(null);
-  const [remarks, setRemarks] = useState("");
-  const [filter, setFilter] = useState("All");
+  const [activeTab, setActiveTab] = useState("All Tasks");
+  const [search, setSearch] = useState("");
+  const [priority, setPriority] = useState("All");
 
-  const updateChecklist = (taskId, index) => {
-    setTasks(previous =>
-      previous.map(task =>
-        task.id === taskId
-          ? {
-              ...task,
-              checklist: task.checklist.map((item, i) =>
-                i === index
-                  ? { ...item, completed: !item.completed }
-                  : item
-              ),
-            }
-          : task
-      )
-    );
-  };
+  const [view, setView] = useState("list");
 
-  const completedCount = task =>
-    task.checklist.filter(item =>
-      typeof item === "object" && item.completed
-    ).length;
+  const counts = useMemo(() => ({
+    "All Tasks": tasks.length,
+    "To Do": tasks.filter(t => t.status === "To Do").length,
+    "In Progress": tasks.filter(t => t.status === "In Progress").length,
+    "Review": tasks.filter(t => t.status === "Review").length,
+    "Completed": tasks.filter(t => t.status === "Completed").length
+  }), [tasks]);
+  const completedCount = tasks.filter(
+  task => task.status === "Completed"
+).length;
 
-  const progress = task =>
-    Math.round((completedCount(task) / task.checklist.length) * 100);
+const completionRate = tasks.length
+  ? Math.round((completedCount / tasks.length) * 100)
+  : 0;
 
-  const filteredTasks = tasks.filter(task =>
-    filter === "All" || task.status === filter
-  );
+  const filteredTasks = tasks.filter(task => {
+    const matchesTab =
+      activeTab === "All Tasks" || task.status === activeTab;
 
-  const submitTask = () => {
-    if (!selectedFile) {
-      alert("Please attach your completed work or proof.");
-      return;
-    }
+    const matchesPriority =
+      priority === "All" || task.priority === priority;
 
-    setTasks(previous =>
-      previous.map(task =>
-        task.id === selectedTask.id
-          ? {
-              ...task,
-              status: "Submitted",
-              submittedFile: selectedFile.name,
-              remarks,
-            }
-          : task
-      )
-    );
+    const matchesSearch =
+      `${task.title} ${task.category}`
+        .includes(search.toLowerCase());
 
-    setSelectedTask(null);
-    setSelectedFile(null);
-    setRemarks("");
-  };
+    return matchesTab && matchesPriority && matchesSearch;
+  });
 
-  const counts = {
-    total: tasks.length,
-    pending: tasks.filter(t => t.status === "Pending").length,
-    progress: tasks.filter(t => t.status === "In Progress").length,
-    submitted: tasks.filter(t => t.status === "Submitted").length,
-  };
-
+  
   return (
     <div className="tm-tasks-page" data-theme={theme}>
+     {/* ANIMATED TASK HERO */}
+<section className="tm-task-hero">
 
-      <div className="tm-tasks-heading">
-        <div>
-          <span className="tm-tasks-eyebrow">TEAM MEMBER WORKSPACE</span>
-          <h1>Assigned Tasks</h1>
-          <p>View your assigned work, track progress and submit completed tasks.</p>
+  <div className="tm-task-hero-content">
+    <span className="tm-task-eyebrow">
+      <Sparkles size={14} /> YOUR WORKSPACE
+    </span>
+
+    <h1>Task Command Center</h1>
+
+    
+
+    <div className="tm-hero-progress">
+      <div className="tm-hero-progress-info">
+        <span>Overall completion</span>
+        <strong>{completionRate}%</strong>
+      </div>
+
+      <div className="tm-hero-progress-track">
+        <div
+          className="tm-hero-progress-fill"
+          style={{ width: `${completionRate}%` }}
+        />
+      </div>
+
+      <small>
+        {completedCount} of {tasks.length} tasks completed
+      </small>
+    </div>
+  </div>
+
+  <div className="tm-task-hero-art">
+
+    <div className="tm-orbit tm-orbit-one" />
+    <div className="tm-orbit tm-orbit-two" />
+
+    <div className="tm-floating-icon tm-float-book">
+      <BookOpen size={29} />
+    </div>
+
+    <div className="tm-floating-icon tm-float-code">
+      <Code2 size={30} />
+    </div>
+
+    <div className="tm-floating-icon tm-float-target">
+      <Target size={34} />
+    </div>
+
+    <div className="tm-hero-clipboard">
+      <ClipboardList size={58} />
+      <span />
+      <span />
+      <span />
+    </div>
+
+    <div className="tm-hero-sparkle sparkle-one">✦</div>
+    <div className="tm-hero-sparkle sparkle-two">✧</div>
+    <div className="tm-hero-sparkle sparkle-three">✦</div>
+
+  </div>
+
+</section>
+      <div className="tm-tasks-toolbar">
+        <div className="tm-tasks-title">
+          <ClipboardList size={23} />
+          <h1>All Tasks</h1>
+          <span className="tm-total-badge">{tasks.length} tasks</span>
         </div>
-        <div className="tm-task-project-label">
-          <ClipboardList size={19}/>
-          <span>ERP Management System</span>
+
+        <div className="tm-tasks-controls">
+          <label className="tm-task-search">
+            <Search size={17} />
+            <input
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+              placeholder="Search tasks..."
+            />
+          </label>
+
+          <select
+            className="tm-priority-select"
+            value={priority}
+            onChange={e => setPriority(e.target.value)}
+            aria-label="Filter by priority"
+          >
+            <option value="All">All priorities</option>
+            <option value="High">High</option>
+            <option value="Medium">Medium</option>
+            <option value="Low">Low</option>
+          </select>
+
+          <button
+            className={`tm-view-button ${view === "list" ? "active" : ""}`}
+            onClick={() => setView("list")}
+            aria-label="List view"
+          >
+            <List size={19} />
+          </button>
+
+          <button
+            className={`tm-view-button ${view === "grid" ? "active" : ""}`}
+            onClick={() => setView("grid")}
+            aria-label="Grid view"
+          >
+            <Grid2X2 size={19} />
+          </button>
         </div>
       </div>
 
-      <div className="tm-task-summary">
-        <div className="tm-task-summary-card">
-          <ClipboardList/>
-          <div><strong>{counts.total}</strong><span>Total Tasks</span></div>
-        </div>
-        <div className="tm-task-summary-card">
-          <Clock3/>
-          <div><strong>{counts.pending}</strong><span>Pending</span></div>
-        </div>
-        <div className="tm-task-summary-card">
-          <AlertCircle/>
-          <div><strong>{counts.progress}</strong><span>In Progress</span></div>
-        </div>
-        <div className="tm-task-summary-card">
-          <CheckCircle2/>
-          <div><strong>{counts.submitted}</strong><span>Submitted</span></div>
+      <div className="tm-task-tabs">
+        {tabs.map(tab => (
+          <button
+            key={tab}
+            className={activeTab === tab ? "active" : ""}
+            onClick={() => setActiveTab(tab)}
+          >
+            {tab}
+            <span>{counts[tab]}</span>
+            
+          </button>
+        ))}
+      </div>
+
+      <div className={`tm-task-table-wrap ${view === "grid" ? "grid-view" : ""}`}>
+        <div className="tm-task-table-header">
+  <span>TASK NAME</span>
+  <span>PRIORITY</span>
+  <span>DUE DATE</span>
+  <span>STATUS</span>
+  <span>ACTIONS</span>
+</div>{filteredTasks.length === 0 ? (
+  <div className="tm-empty-tasks">
+    <div className="tm-empty-icon">
+      <ClipboardList size={38} />
+    </div>
+
+    <h3>No Tasks Assigned</h3>
+    <p>Your assigned tasks will appear here.</p>
+  </div>
+) : (
+  filteredTasks.map(task => (
+    <div className="tm-task-row" key={task.id}>
+
+      <div className="tm-task-name-cell">
+        <span className="tm-task-number">{task.id}</span>
+        <div>
+          <strong>{task.title}</strong>
+          <small>
+            {task.category} · {task.comments} comments
+          </small>
         </div>
       </div>
 
-      <div className="tm-task-list-heading">
-        <div>
-          <h2>Work Assignments</h2>
-          <p>Tasks assigned to you by your Team Lead</p>
-        </div>
+      <div>
+        <span className={`tm-priority-badge ${task.priority.toLowerCase()}`}>
+          <i />
+          {task.priority}
+        </span>
+      </div>
 
-        <select
-          value={filter}
-          onChange={e => setFilter(e.target.value)}
-          aria-label="Filter tasks"
+      <div className="tm-task-date">
+        <CalendarDays size={14} />
+        {task.deadline}
+      </div>
+
+      <div>
+        <span className={`tm-status-badge ${task.status.toLowerCase().replace(" ", "-")}`}>
+          {task.status}
+        </span>
+      </div>
+
+      <div className="tm-task-row-actions">
+        <button
+          className="tm-submit-task"
+          disabled={task.status === "Completed"}
+          onClick={() => {
+            setSelectedTask(task);
+            setSelectedFile(null);
+            setRemarks("");
+          }}
         >
-          <option>All</option>
-          <option>Pending</option>
-          <option>In Progress</option>
-          <option>Submitted</option>
-        </select>
+          <Send size={14} />
+          Submit
+        </button>
+
+        <button
+          className="tm-checklist-button"
+          onClick={() => onOpenChecklist(task.id)}
+        >
+          <CheckCircle2 size={15} />
+          Checklist
+        </button>
       </div>
 
-      <div className="tm-task-cards">
-        {filteredTasks.map(task => {
-          const isExpanded = expanded === task.id;
-          const percentage = progress(task);
-
-          return (
-            <article className="tm-task-card" key={task.id}>
-
-              <div className="tm-task-card-top">
-                <div className="tm-task-icon">
-                  <FileText size={23}/>
-                </div>
-
-                <div className="tm-task-main-info">
-                  <div className="tm-task-labels">
-                    <span>{task.phase}</span>
-                    <span className={"tm-task-priority " + task.priority.toLowerCase()}>
-                      {task.priority} Priority
-                    </span>
-                  </div>
-
-                  <h3>{task.title}</h3>
-                  <p>{task.project}</p>
-                </div>
-
-                <span className={"tm-task-status " +
-                  task.status.toLowerCase().replace(" ", "-")}>
-                  {task.status}
-                </span>
-              </div>
-
-              <p className="tm-task-description">{task.description}</p>
-
-              <div className="tm-task-information">
-                <span><CalendarDays size={16}/> {task.deadline}</span>
-                <span><Clock3 size={16}/> Assigned by {task.assignedBy}</span>
-              </div>
-
-              <div className="tm-task-progress-heading">
-                <span>Task Progress</span>
-                <strong>{percentage}%</strong>
-              </div>
-
-              <div className="tm-task-progress-track">
-                <div style={{ width: `${percentage}%` }}/>
-              </div>
-
-              <button
-                className="tm-task-expand"
-                onClick={() => setExpanded(isExpanded ? null : task.id)}
-              >
-                <span>
-                  Checklist ({completedCount(task)}/{task.checklist.length})
-                </span>
-                {isExpanded ? <ChevronUp/> : <ChevronDown/>}
-              </button>
-
-              {isExpanded && (
-                <div className="tm-task-checklist">
-                  {task.checklist.map((item, index) => {
-                    const completed =
-                      typeof item === "object" && item.completed;
-
-                    return (
-                      <label key={index} className="tm-task-check-item">
-                        <input
-                          type="checkbox"
-                          checked={!!completed}
-                          disabled={task.status === "Submitted"}
-                          onChange={() => updateChecklist(task.id, index)}
-                        />
-                        {completed
-                          ? <CheckCircle2 size={18}/>
-                          : <Circle size={18}/>}
-                        <span>{typeof item === "string" ? item : item.text}</span>
-                      </label>
-                    );
-                  })}
-                </div>
-              )}
-
-              {task.submittedFile && (
-                <div className="tm-task-submitted-file">
-                  <Paperclip size={16}/>
-                  Submitted file: {task.submittedFile}
-                </div>
-              )}
-
-              <div className="tm-task-actions">
-                <span>
-                  {task.status === "Submitted"
-                    ? "Awaiting review from Team Lead"
-                    : "Complete your work and submit it"}
-                </span>
-
-                <button
-                  className="tm-submit-task"
-                  disabled={task.status === "Submitted"}
-                  onClick={() => setSelectedTask(task)}
-                >
-                  <Send size={17}/>
-                  {task.status === "Submitted" ? "Submitted" : "Submit Task"}
-                </button>
-              </div>
-
-            </article>
-          );
-        })}
-
+    </div>
+  ))
+)}
         {filteredTasks.length === 0 && (
-          <div className="tm-task-no-results">
-            <ClipboardList size={35}/>
-            <h3>No tasks found</h3>
-            <p>There are no tasks under this filter.</p>
+          <div className="tm-task-empty">
+            No tasks found. Try changing your search or filters.
           </div>
         )}
       </div>
 
-      {selectedTask && (
-        <div className="tm-task-modal-overlay">
-          <div className="tm-task-modal">
-
-            <button
-              className="tm-task-modal-close"
-              onClick={() => {
-                setSelectedTask(null);
-                setSelectedFile(null);
-              }}
-              aria-label="Close submission window"
-            >
-              <X/>
-            </button>
-
-            <span className="tm-tasks-eyebrow">WORK SUBMISSION</span>
-            <h2>{selectedTask.title}</h2>
-            <p>Attach your completed work or required proof.</p>
-
-            <label className="tm-upload-area">
-              <Upload size={30}/>
-              <strong>{selectedFile ? selectedFile.name : "Upload your completed work"}</strong>
-              <span>Choose a file from your computer</span>
-              <input
-                type="file"
-                onChange={e => setSelectedFile(e.target.files?.[0] || null)}
-              />
-            </label>
-
-            <label className="tm-task-remarks-label">
-              Submission remarks
-              <textarea
-                value={remarks}
-                onChange={e => setRemarks(e.target.value)}
-                placeholder="Describe the work you have completed..."
-                rows={4}
-              />
-            </label>
-
-            <div className="tm-task-modal-actions">
-              <button
-                className="tm-task-cancel"
-                onClick={() => setSelectedTask(null)}
-              >
-                Cancel
-              </button>
-              <button className="tm-submit-task" onClick={submitTask}>
-                <Send size={17}/> Submit Work
-              </button>
-            </div>
-
-          </div>
-        </div>
-      )}
+      
     </div>
   );
 }

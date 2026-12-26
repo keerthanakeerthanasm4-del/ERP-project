@@ -787,49 +787,110 @@ export default function TeamMemberDashboard() {
         </nav>
       </aside>
 
-      <main className="tm-main">
-        <header className="tm-header">
-          <div className="tm-header-controls">
-            <button className="tm-icon-button" aria-label="Notifications coming soon" disabled><Bell size={24}/></button>
-            <button
-              className="tm-icon-button tm-theme-button"
-              onClick={cycleTheme}
-              aria-label={"Current theme: " + theme + ". Click to switch themes."}
-              title={theme === "dark" ? "Dark mode" : theme === "silver" ? "Silver mode" : "Star theme"}
-            ><ThemeIcon size={20}/></button>
-            <span className="tm-divider"/>
-            <button className="tm-user-button" disabled aria-label="Profile coming soon">
-              <span className="tm-avatar"><UserRound size={21}/></span>
-              <span>Team Member</span><ChevronDown size={16}/>
+      
+<main className="tm-main">
+  <header className="tm-header">
+    <div className="tm-header-controls">
+      <button
+        className="tm-icon-button"
+        aria-label="Notifications coming soon"
+        disabled
+      >
+        <Bell size={24} />
+      </button>
+
+      <button
+        className="tm-icon-button tm-theme-button"
+        onClick={cycleTheme}
+        aria-label={"Current theme: " + theme + ". Click to switch themes."}
+        title={
+          theme === "dark"
+            ? "Dark mode"
+            : theme === "silver"
+            ? "Silver mode"
+            : "Star theme"
+        }
+      >
+        <ThemeIcon size={20} />
+      </button>
+
+      <span className="tm-divider" />
+
+      <button
+        className="tm-user-button"
+        disabled
+        aria-label="Profile coming soon"
+      >
+        <span className="tm-avatar">
+          <UserRound size={21} />
+        </span>
+        <span>Team Member</span>
+        <ChevronDown size={16} />
+      </button>
+    </div>
+  </header>
+
+  {/* HOME PAGE ONLY */}
+  {activePage === "Home" && (
+    <>
+      <TeamBanner theme={theme} />
+
+      <section className="tm-stats" aria-label="Task summary">
+        {stats.map(([label, Icon], index) => (
+          <div className={"tm-stat tm-stat-" + index} key={label}>
+            <span className="tm-stat-icon">
+              <Icon size={36} />
+            </span>
+            <div>
+              <strong>—</strong>
+              <span>{label}</span>
+            </div>
+          </div>
+        ))}
+      </section>
+
+      <div className="tm-panels">
+        <section className="tm-card">
+          <div className="tm-card-heading">
+            <h2>
+              <ClipboardList size={22} /> My Tasks
+            </h2>
+            <button className="tm-link" disabled>
+              View All <ArrowRight size={18} />
             </button>
           </div>
-        </header>
 
-        {activePage === "Home" && <TeamBanner theme={theme} />}
-        <section className="tm-stats" aria-label="Task summary">
-          {stats.map(([label, Icon], index) => (
-            <div className={"tm-stat tm-stat-" + index} key={label}>
-              <span className="tm-stat-icon"><Icon size={36}/></span>
-              <div><strong>—</strong><span>{label}</span></div>
-            </div>
-          ))}
+          <div className="tm-empty">
+            <ClipboardList size={30} />
+            <p>No tasks assigned yet.</p>
+          </div>
         </section>
 
-        <div className="tm-panels">
-          <section className="tm-card">
-            <div className="tm-card-heading">
-              <h2><ClipboardList size={22}/> My Tasks</h2>
-              <button className="tm-link" disabled>View All <ArrowRight size={18}/></button>
-            </div>
-            <div className="tm-empty"><ClipboardList size={30}/><p>No tasks assigned yet.</p></div>
-          </section>
-          <section className="tm-card tm-project-card">
-            <div className="tm-card-heading"><h2><FolderOpen size={22}/> Project Details</h2></div>
-            <div className="tm-empty"><FolderOpen size={30}/><p>Project details will appear here.</p></div>
-          </section>
-        </div>
-        {activePage === "Task" && <Tasks theme={theme} />}
-      </main>
+        <section className="tm-card tm-project-card">
+          <div className="tm-card-heading">
+            <h2>
+              <FolderOpen size={22} /> Project Details
+            </h2>
+          </div>
+
+          <div className="tm-empty">
+            <FolderOpen size={30} />
+            <p>Project details will appear here.</p>
+          </div>
+        </section>
+      </div>
+    </>
+  )}
+
+  {/* TASK PAGE ONLY */}
+  {activePage === "Task" && (
+    <Tasks
+      theme={theme}
+      onOpenChecklist={() => setActivePage("Checklist")}
+    />
+  )}
+</main>
+
     </div>
   );
 }
