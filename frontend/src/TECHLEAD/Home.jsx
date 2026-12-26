@@ -2072,7 +2072,7 @@ export default function Home({
             <div className="tl-brand-lockup">
               <NexusMark />
               <div>
-                <strong>nexus.<em>ERP</em></strong>
+                <strong>NEXUS.<em>erp</em></strong>
                 <small>TECH LEAD PORTAL</small>
               </div>
             </div>

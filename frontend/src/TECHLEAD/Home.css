@@ -13,6 +13,13 @@
   --tl-accent: #FF947D;
   --tl-action: #D2B7FF;
   --tl-action-text: #211B30;
+  --tl-navigation: #211B30;
+--tl-login-panel: #100E18DB;
+--tl-login-hint: #D3C9DB;
+--tl-signup-panel: #F3EDF9;
+--tl-signup-hint: #51475C;
+--tl-signup-accent: #A44232;
+--tl-hero-button-text: #21131B;
   --tl-logo-hole: #100E18;
 
   display: flex;
@@ -32,12 +39,20 @@
   --tl-sidebar: #DDE3E8;
   --tl-card: #E7EBEF;
   --tl-raised: #F0F2F4;
-  --tl-border: #3A0F344D;
+  --tl-border: #3A0F3430;
   --tl-text: #3A0F34;
   --tl-muted: #62465F;
   --tl-accent: #EAAA00;
   --tl-action: #3A0F34;
   --tl-action-text: #DDE3E8;
+  --tl-navigation: #3A0F34;
+--tl-login-panel: #3A0F34;
+--tl-login-hint: #DED0DF;
+--tl-signup-panel: #DDE3E8;
+--tl-signup-hint: #62465F;
+--tl-signup-accent: #755000;
+--tl-gold-on-silver: #755000;
+--tl-button-text: #3A0F34;
   --tl-logo-hole: #DDE3E8;
 }
 
@@ -110,11 +125,13 @@
 
 .tl-brand-lockup {
   display: flex;
+  flex-direction: column;
   align-items: center;
+  justify-content: center;
+  gap: 4px;
   flex: 1;
-  gap: 9px;
   min-width: 0;
-  padding-top: 4px;
+  text-align: center;
 }
 
 .tl-brand-lockup .tl-nexus-mark {
