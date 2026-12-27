@@ -1,10 +1,37 @@
+
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   ArrowRight, Bell, ChevronDown, CircleAlert, CircleCheck, ClipboardList,
-  Clock3, FolderOpen, History, House, ListChecks, Menu, Moon, Star, Sun,
+  Clock3, FolderOpen, History, House, ListChecks, Menu, Moon, Sun,
   UserRound, UsersRound,
 } from "lucide-react";
-import "./Dashboard.css";
+import "./Home.css";
+
+// Self-contained Home artwork and colour mode.
+const artColor = hex => hex;
+const artRgba = (r, g, b, a) => `rgba(${r},${g},${b},${a})`;
+function useNexusMode() {
+  const [mode, update] = useState(() => {
+    let value = "dark";
+    try { value = localStorage.getItem("nexus-theme") === "marigold" ? "light" : "dark"; } catch { /* Storage unavailable. */ }
+    document.documentElement.dataset.nexusMode = value;
+    return value;
+  });
+  useEffect(() => {
+    const sync = () => update(document.documentElement.dataset.nexusMode || "dark");
+    window.addEventListener("team-member-theme", sync);
+    return () => window.removeEventListener("team-member-theme", sync);
+  }, []);
+  return mode;
+}
+function setNexusMode(mode) {
+  document.documentElement.dataset.nexusMode = mode;
+  const value = mode === "light" ? "marigold" : "lumen";
+  try { localStorage.setItem("nexus-theme", value); } catch { /* Storage unavailable. */ }
+  window.dispatchEvent(new Event("team-member-theme"));
+  window.dispatchEvent(new StorageEvent("storage", { key: "nexus-theme", newValue: value }));
+}
 
 const navigation = [
   { label: "Home", icon: House },
@@ -90,16 +117,16 @@ function tube(mesh, y, radius, height, color, segments = 20, endRadius = radius)
 
 function makeLaptop() {
   const m = [];
-  box(m, 0, 0, 0, 100, 5, 65, ["#a9bdf3","#8798cf","#52638d"]);
-  box(m, 0, -3, 0, 94, 1.5, 61, ["#62749e","#435478","#354565"]);
-  box(m, 0, 2.8, -7, 83, 1, 33, ["#293a5b","#334767","#334767"]);
+  box(m, 0, 0, 0, 100, 5, 65, [artColor("#a9bdf3"),artColor("#8798cf"),artColor("#52638d")]);
+  box(m, 0, -3, 0, 94, 1.5, 61, [artColor("#62749e"),artColor("#435478"),artColor("#354565")]);
+  box(m, 0, 2.8, -7, 83, 1, 33, [artColor("#293a5b"),artColor("#334767"),artColor("#334767")]);
   for (let r = 0; r < 5; r++) {
     for (let c = 0; c < 13; c++) {
       box(m, -37+c*6.15, 3.6, -20+r*6.1, 4.9, .8, 4.5,
-        ["#556889","#344462","#263653"]);
+        [artColor("#556889"),artColor("#344462"),artColor("#263653")]);
     }
   }
-  box(m, 0, 3, 20, 29, .5, 13, ["#849ac7","#758ab7","#61759e"]);
+  box(m, 0, 3, 20, 29, .5, 13, [artColor("#849ac7"),artColor("#758ab7"),artColor("#61759e")]);
   // The display leans back from the hinge. Its details share the same plane.
   const screenPoint = (x,y,z = 0) => [x, 3+y, -29-y*.23+z];
   const screenFace = (coords, color, z = 0) => face(m, coords.map(([x,y]) => screenPoint(x,y,z)), color);
@@ -117,45 +144,45 @@ function makeLaptop() {
     return points;
   }
   const lid = roundedScreen(-49,0,98,59,4);
-  screenFace(lid,"#9aaee1");
+  screenFace(lid,artColor("#9aaee1"));
   lid.forEach(([x,y],i) => {
     const [xx,yy] = lid[(i+1)%lid.length];
-    face(m,[screenPoint(x,y),screenPoint(xx,yy),screenPoint(xx,yy,-2),screenPoint(x,y,-2)],"#53668e");
+    face(m,[screenPoint(x,y),screenPoint(xx,yy),screenPoint(xx,yy,-2),screenPoint(x,y,-2)],artColor("#53668e"));
   });
-  screenFace(roundedScreen(-47,2,94,55,3),"#263655",.4);
-  screenFace(roundedScreen(-44,5,88,49,2),"#172943",.8);
-  rectangle(-40,48,77,1,"#6786ac",1);
-  rectangle(-39,41,25,2,"#8fbbdf",1);
+  screenFace(roundedScreen(-47,2,94,55,3),artColor("#263655"),.4);
+  screenFace(roundedScreen(-44,5,88,49,2),artColor("#172943"),.8);
+  rectangle(-40,48,77,1,artColor("#6786ac"),1);
+  rectangle(-39,41,25,2,artColor("#8fbbdf"),1);
   for (let i = 0; i < 5; i++) {
-    rectangle(-39,34-i*5, 13+(i%3)*6, 1.6, i === 2 ? "#f39aab" : "#779dc9",1);
+    rectangle(-39,34-i*5, 13+(i%3)*6, 1.6, i === 2 ? artColor("#f39aab") : artColor("#779dc9"),1);
   }
   // Code brackets on the right-hand editor pane.
-  rectangle(1,8,1,36,"#415979",1);
-  screenFace([[13,25],[20,31],[22,29],[17,25],[22,21],[20,19]],"#92c5eb",1);
-  screenFace([[34,25],[27,31],[25,29],[30,25],[25,21],[27,19]],"#92c5eb",1);
-  screenFace([[24,34],[26,34],[22,16],[20,16]],"#f0a0b4",1);
-  rectangle(9,39,25,1.5,"#779dc9",1);
-  rectangle(9,12,24,1.5,"#779dc9",1);
+  rectangle(1,8,1,36,artColor("#415979"),1);
+  screenFace([[13,25],[20,31],[22,29],[17,25],[22,21],[20,19]],artColor("#92c5eb"),1);
+  screenFace([[34,25],[27,31],[25,29],[30,25],[25,21],[27,19]],artColor("#92c5eb"),1);
+  screenFace([[24,34],[26,34],[22,16],[20,16]],artColor("#f0a0b4"),1);
+  rectangle(9,39,25,1.5,artColor("#779dc9"),1);
+  rectangle(9,12,24,1.5,artColor("#779dc9"),1);
   return m;
 }
 
 function makeCap() {
   const m = [];
-  tube(m, 0, 20, 15, "#455f91", 32, 22);
-  tube(m, -7, 20, 2, "#8299d4", 32);
+  tube(m, 0, 20, 15, artColor("#455f91"), 32, 22);
+  tube(m, -7, 20, 2, artColor("#8299d4"), 32);
   const top = [[-38,9,0],[0,9,-31],[38,9,0],[0,9,31]];
   const bottom = top.map(([x,y,z]) => [x,y-3,z]);
   const peak = [0,10.5,0];
-  top.forEach((p,i) => face(m,[p,top[(i+1)%4],peak],"#849ce4"));
-  face(m, bottom, "#465b94");
-  top.forEach((p,i) => face(m,[p,top[(i+1)%4],bottom[(i+1)%4],bottom[i]],"#596eb0"));
-  tube(m, 11, 3, 2, "#536897", 12);
+  top.forEach((p,i) => face(m,[p,top[(i+1)%4],peak],artColor("#849ce4")));
+  face(m, bottom, artColor("#465b94"));
+  top.forEach((p,i) => face(m,[p,top[(i+1)%4],bottom[(i+1)%4],bottom[i]],artColor("#596eb0")));
+  tube(m, 11, 3, 2, artColor("#536897"), 12);
   // The tassel swings around its attachment point.
   const tasselStart = m.length;
-  face(m, [[0,12,0],[27,12,9],[28,11,9],[0,11,0]], "#f3a3b0");
-  face(m, [[27,12,9],[29,12,9],[31,-7,10],[29,-7,10]], "#f4859d");
+  face(m, [[0,12,0],[27,12,9],[28,11,9],[0,11,0]], artColor("#f3a3b0"));
+  face(m, [[27,12,9],[29,12,9],[31,-7,10],[29,-7,10]], artColor("#f4859d"));
   const fringe = [];
-  tube(fringe, -9, 2, 7, "#f294a7", 12, 3);
+  tube(fringe, -9, 2, 7, artColor("#f294a7"), 12, 3);
   fringe.forEach(p => face(m,p.points.map(([x,y,z]) => [x+30,y,z+10]),p.color));
   m.slice(tasselStart).forEach(p => { p.tassel = true; });
   return m;
@@ -163,20 +190,20 @@ function makeCap() {
 
 function makeBook(cover) {
   const m = [];
-  box(m, 0, -2, 0, 66, 2.5, 43, [cover,cover,"#536d9a"]);
+  box(m, 0, -2, 0, 66, 2.5, 43, [cover,cover,artColor("#536d9a")]);
   // Curved leaves rise gently from the spine, with visible page edges.
   for (const side of [-1,1]) {
     const height = t => 2 + 5*Math.sin(Math.PI*t) + 2*t;
     for (let i = 0; i < 8; i++) {
       const t = i/8, u = (i+1)/8;
       const x = side*t*31, xx = side*u*31;
-      face(m, [[x,height(t),-20],[xx,height(u),-20],[xx,height(u),20],[x,height(t),20]], "#dce4f7");
-      face(m, [[x,-.5,20],[xx,-.5,20],[xx,height(u),20],[x,height(t),20]], "#a4b6da");
-      face(m, [[x,-.5,-20],[xx,-.5,-20],[xx,height(u),-20],[x,height(t),-20]], "#a4b6da");
+      face(m, [[x,height(t),-20],[xx,height(u),-20],[xx,height(u),20],[x,height(t),20]], artColor("#dce4f7"));
+      face(m, [[x,-.5,20],[xx,-.5,20],[xx,height(u),20],[x,height(t),20]], artColor("#a4b6da"));
+      face(m, [[x,-.5,-20],[xx,-.5,-20],[xx,height(u),-20],[x,height(t),-20]], artColor("#a4b6da"));
       if (i > 1 && i < 7) {
         for (let row = 0; row < 5; row++) {
           const z = -13+row*6;
-          face(m, [[x,height(t)+.12,z],[xx,height(u)+.12,z],[xx,height(u)+.12,z+.6],[x,height(t)+.12,z+.6]], "#9dafd2");
+          face(m, [[x,height(t)+.12,z],[xx,height(u)+.12,z],[xx,height(u)+.12,z+.6],[x,height(t)+.12,z+.6]], artColor("#9dafd2"));
         }
       }
     }
@@ -188,13 +215,13 @@ function makeTurningPage() {
   const m = [];
   for (let i = 0; i < 8; i++) {
     const x = i*29/8, xx = (i+1)*29/8;
-    face(m, [[x,0,-19],[xx,0,-19],[xx,0,19],[x,0,19]], "#e5e4f4");
+    face(m, [[x,0,-19],[xx,0,-19],[xx,0,19],[x,0,19]], artColor("#e5e4f4"));
   }
   for (let i = 0; i < 6; i++) {
     const z = -13+i*5;
     for (let j = 1; j < 7; j++) {
       const x = j*29/8, xx = (j+1)*29/8;
-      face(m, [[x,.18,z],[xx,.18,z],[xx,.18,z+.55],[x,.18,z+.55]], "#a5b6d5");
+      face(m, [[x,.18,z],[xx,.18,z],[xx,.18,z+.55],[x,.18,z+.55]], artColor("#a5b6d5"));
     }
   }
   return m;
@@ -216,39 +243,39 @@ function makeScreenGlint(position) {
   const m = [];
   const x = -40+position*65;
   const point = (u,v) => [u,3+v,-29-v*.23+.92];
-  face(m,[point(x,7),point(x+3,7),point(Math.min(42,x+15),51),point(Math.min(39,x+12),51)],"#263b55");
+  face(m,[point(x,7),point(x+3,7),point(Math.min(42,x+15),51),point(Math.min(39,x+12),51)],artColor("#263b55"));
   return m;
 }
 
 function makePencil() {
   const m = [];
-  tube(m, 0, 2.8, 34, "#92a9e4", 6);
-  tube(m, 17.5, 3, 3, "#b6c5e7", 12);
-  tube(m, 20.5, 2.8, 3, "#ef96ad", 12);
-  tube(m, -20, .6, 6, "#e0c5b5", 6, 2.8);
-  tube(m, -23.4, .1, 2, "#334363", 6, .7);
+  tube(m, 0, 2.8, 34, artColor("#92a9e4"), 6);
+  tube(m, 17.5, 3, 3, artColor("#b6c5e7"), 12);
+  tube(m, 20.5, 2.8, 3, artColor("#ef96ad"), 12);
+  tube(m, -20, .6, 6, artColor("#e0c5b5"), 6, 2.8);
+  tube(m, -23.4, .1, 2, artColor("#334363"), 6, .7);
   return m;
 }
 
 function makeChip() {
   const m = [];
-  box(m,0,0,0,39,4,39,["#427c91","#355e76","#29465e"]);
+  box(m,0,0,0,39,4,39,[artColor("#427c91"),artColor("#355e76"),artColor("#29465e")]);
   for (let i = 0; i < 7; i++) {
     const p = -12+i*4;
-    box(m,p,1,-21,1.8,1.5,6,["#e4b2a9","#b97e88","#986d80"]);
-    box(m,p,1,21,1.8,1.5,6,["#e4b2a9","#b97e88","#986d80"]);
-    box(m,-21,1,p,6,1.5,1.8,["#e4b2a9","#b97e88","#986d80"]);
-    box(m,21,1,p,6,1.5,1.8,["#e4b2a9","#b97e88","#986d80"]);
+    box(m,p,1,-21,1.8,1.5,6,[artColor("#e4b2a9"),artColor("#b97e88"),artColor("#986d80")]);
+    box(m,p,1,21,1.8,1.5,6,[artColor("#e4b2a9"),artColor("#b97e88"),artColor("#986d80")]);
+    box(m,-21,1,p,6,1.5,1.8,[artColor("#e4b2a9"),artColor("#b97e88"),artColor("#986d80")]);
+    box(m,21,1,p,6,1.5,1.8,[artColor("#e4b2a9"),artColor("#b97e88"),artColor("#986d80")]);
   }
-  box(m,0,3.5,0,25,3,25,["#718ec3","#405887","#354a72"]);
-  box(m,0,5.5,0,19,1.5,19,["#263d61","#344b70","#293e60"]);
+  box(m,0,3.5,0,25,3,25,[artColor("#718ec3"),artColor("#405887"),artColor("#354a72")]);
+  box(m,0,5.5,0,19,1.5,19,[artColor("#263d61"),artColor("#344b70"),artColor("#293e60")]);
   // Etched circuit traces on the chip surface.
   for (let i = 0; i < 3; i++) {
     const z = -5+i*5;
-    face(m,[[-7,6.4,z],[-2,6.4,z],[-2,6.4,z+.7],[-7,6.4,z+.7]],"#92d8dd");
-    face(m,[[2,6.4,z],[7,6.4,z],[7,6.4,z+.7],[2,6.4,z+.7]],"#92d8dd");
+    face(m,[[-7,6.4,z],[-2,6.4,z],[-2,6.4,z+.7],[-7,6.4,z+.7]],artColor("#92d8dd"));
+    face(m,[[2,6.4,z],[7,6.4,z],[7,6.4,z+.7],[2,6.4,z+.7]],artColor("#92d8dd"));
   }
-  face(m,[[-1.5,6.5,-6],[1.5,6.5,-6],[1.5,6.5,6],[-1.5,6.5,6]],"#ef9eb6");
+  face(m,[[-1.5,6.5,-6],[1.5,6.5,-6],[1.5,6.5,6],[-1.5,6.5,6]],artColor("#ef9eb6"));
   return m;
 }
 
@@ -257,32 +284,32 @@ function makeDatabase() {
   // Three stacked disks, with separation grooves and status lights.
   for (let i = 0; i < 3; i++) {
     const y = -12+i*11;
-    tube(m,y,14,8,"#7199d4",32);
-    tube(m,y+3.7,14.4,1.2,"#a1b9ec",32);
-    tube(m,y-3.5,13.7,1,"#445e91",32);
-    face(m,[[5,y-1.2,13.3],[8,y-1.2,12.3],[8,y+1.2,12.3],[5,y+1.2,13.3]],"#a1e4d6");
+    tube(m,y,14,8,artColor("#7199d4"),32);
+    tube(m,y+3.7,14.4,1.2,artColor("#a1b9ec"),32);
+    tube(m,y-3.5,13.7,1,artColor("#445e91"),32);
+    face(m,[[5,y-1.2,13.3],[8,y-1.2,12.3],[8,y+1.2,12.3],[5,y+1.2,13.3]],artColor("#a1e4d6"));
   }
-  tube(m,15,10,1,"#526f9e",32);
-  tube(m,15.6,7,.5,"#91ace0",32);
+  tube(m,15,10,1,artColor("#526f9e"),32);
+  tube(m,15.6,7,.5,artColor("#91ace0"),32);
   return m;
 }
 
 function makeDiploma() {
   const m = [];
-  tube(m, 0, 6, 45, "#d9dff2", 24);
-  tube(m, -22.6, 4.5, .4, "#a2afd1", 24);
-  tube(m, -22.9, 2.8, .4, "#687da8", 24);
-  tube(m, 0, 6.5, 5, "#ed8da7", 24);
-  face(m, [[-2,2,6],[2,2,6],[8,-10,10],[3,-8,10]], "#f39bae");
-  face(m, [[-2,2,6],[1,2,6],[-5,-10,10],[-9,-12,10]], "#d86d94");
+  tube(m, 0, 6, 45, artColor("#d9dff2"), 24);
+  tube(m, -22.6, 4.5, .4, artColor("#a2afd1"), 24);
+  tube(m, -22.9, 2.8, .4, artColor("#687da8"), 24);
+  tube(m, 0, 6.5, 5, artColor("#ed8da7"), 24);
+  face(m, [[-2,2,6],[2,2,6],[8,-10,10],[3,-8,10]], artColor("#f39bae"));
+  face(m, [[-2,2,6],[1,2,6],[-5,-10,10],[-9,-12,10]], artColor("#d86d94"));
   return m;
 }
 
 function makeCheck() {
   const m = [];
-  box(m, 0, 0, 0, 23, 23, 3, ["#55719f","#425e89","#334b72"]);
-  face(m, [[-8,0,1.7],[-5,3,1.7],[1,-3,1.7],[-2,-6,1.7]], "#ff9dae");
-  face(m, [[-2,-6,1.7],[-5,-3,1.7],[6,9,1.7],[9,6,1.7]], "#ff9dae");
+  box(m, 0, 0, 0, 23, 23, 3, [artColor("#55719f"),artColor("#425e89"),artColor("#334b72")]);
+  face(m, [[-8,0,1.7],[-5,3,1.7],[1,-3,1.7],[-2,-6,1.7]], artColor("#ff9dae"));
+  face(m, [[-2,-6,1.7],[-5,-3,1.7],[6,9,1.7],[9,6,1.7]], artColor("#ff9dae"));
   return m;
 }
 
@@ -382,9 +409,9 @@ function drawCircuitBackdrop(ctx, width, time) {
   ctx.save();
   // Perspective grid fades into the banner behind the objects.
   const grid = ctx.createLinearGradient(0,120,0,230);
-  grid.addColorStop(0,"rgba(144,177,252,0)");
-  grid.addColorStop(.58,"rgba(144,177,252,.13)");
-  grid.addColorStop(1,"rgba(144,177,252,0)");
+  grid.addColorStop(0,artRgba(144,177,252,0));
+  grid.addColorStop(.58,artRgba(144,177,252,.13));
+  grid.addColorStop(1,artRgba(144,177,252,0));
   ctx.strokeStyle = grid;
   ctx.lineWidth = .7;
   ctx.beginPath();
@@ -411,7 +438,7 @@ function drawCircuitBackdrop(ctx, width, time) {
     points.forEach(([x,y],i) => i ? ctx.lineTo(x,y) : ctx.moveTo(x,y));
     ctx.lineJoin = "round";
     ctx.lineCap = "round";
-    ctx.strokeStyle = routeIndex%2 ? "rgba(183,155,221,.29)" : "rgba(132,183,231,.29)";
+    ctx.strokeStyle = routeIndex%2 ? artRgba(183,155,221,.29) : artRgba(132,183,231,.29);
     ctx.lineWidth = 1;
     ctx.stroke();
     for (const [x,y] of [points[0],points[points.length-1]]) {
@@ -430,9 +457,9 @@ function drawCircuitBackdrop(ctx, width, time) {
       const y = points[i][1]+(points[i+1][1]-points[i][1])*f;
       const alpha = Math.sin(Math.PI*phase)*.8;
       const light = ctx.createRadialGradient(x,y,0,x,y,7);
-      light.addColorStop(0,"rgba(164,222,255,"+alpha+")");
-      light.addColorStop(.3,"rgba(144,177,252,"+(alpha*.4)+")");
-      light.addColorStop(1,"rgba(144,177,252,0)");
+      light.addColorStop(0,artRgba(164,222,255,alpha));
+      light.addColorStop(.3,artRgba(144,177,252,(alpha*.4)));
+      light.addColorStop(1,artRgba(144,177,252,0));
       ctx.fillStyle = light;
       ctx.fillRect(x-7,y-7,14,14);
       break;
@@ -442,6 +469,7 @@ function drawCircuitBackdrop(ctx, width, time) {
 }
 
 function BannerArtwork() {
+  const mode = useNexusMode();
   const canvasRef = useRef(null);
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -450,8 +478,8 @@ function BannerArtwork() {
     let sceneWidth = 520;
     let renderer = createMeshRenderer(sceneWidth);
     const meshes = {
-      laptop: makeLaptop(), cap: makeCap(), book: makeBook("#819de4"),
-      book2: makeBook("#ed91a9"), page: makeTurningPage(),
+      laptop: makeLaptop(), cap: makeCap(), book: makeBook(artColor("#819de4")),
+      book2: makeBook(artColor("#ed91a9")), page: makeTurningPage(),
       pencil: makePencil(), diploma: makeDiploma(), check: makeCheck(),
       chip: makeChip(), database: makeDatabase(),
     };
@@ -507,11 +535,11 @@ function BannerArtwork() {
         const offset = (band-8)*.9;
         const ribbon = ctx.createLinearGradient(0,170,520,70);
         const shine = .13+.22*Math.sin(band/16*Math.PI);
-        ribbon.addColorStop(0,"rgba(132,157,226,.04)");
-        ribbon.addColorStop(.34,"rgba(133,170,239,"+shine+")");
-        ribbon.addColorStop(.57,"rgba(188,159,226,"+shine+")");
-        ribbon.addColorStop(.8,"rgba(244,131,164,"+shine+")");
-        ribbon.addColorStop(1,"rgba(132,157,226,.04)");
+        ribbon.addColorStop(0,artRgba(132,157,226,.04));
+        ribbon.addColorStop(.34,artRgba(133,170,239,shine));
+        ribbon.addColorStop(.57,artRgba(188,159,226,shine));
+        ribbon.addColorStop(.8,artRgba(244,131,164,shine));
+        ribbon.addColorStop(1,artRgba(132,157,226,.04));
         ctx.beginPath();
         ctx.moveTo(-15,175+offset);
         ctx.bezierCurveTo(80,204+offset,110,112+offset+wave,205,148+offset);
@@ -524,8 +552,8 @@ function BannerArtwork() {
       const sin = Math.sin, cos = Math.cos;
       const chipLight = .15+.035*sin(t*1.7);
       const chipGlow = ctx.createRadialGradient(340,30,1,340,30,32);
-      chipGlow.addColorStop(0,"rgba(126,216,223,"+chipLight+")");
-      chipGlow.addColorStop(1,"rgba(126,216,223,0)");
+      chipGlow.addColorStop(0,artRgba(126,216,223,chipLight));
+      chipGlow.addColorStop(1,artRgba(126,216,223,0));
       ctx.fillStyle = chipGlow;
       ctx.fillRect(308,0,64,62);
       // A soft pool of light beneath the focal object.
@@ -533,9 +561,9 @@ function BannerArtwork() {
       ctx.translate(267,196);
       ctx.scale(76,10);
       const pool = ctx.createRadialGradient(0,0,.1,0,0,1);
-      pool.addColorStop(0,"rgba(143,174,255,.28)");
-      pool.addColorStop(.55,"rgba(175,146,232,.12)");
-      pool.addColorStop(1,"rgba(175,146,232,0)");
+      pool.addColorStop(0,artRgba(143,174,255,.28));
+      pool.addColorStop(.55,artRgba(175,146,232,.12));
+      pool.addColorStop(1,artRgba(175,146,232,0));
       ctx.fillStyle = pool;
       ctx.fillRect(-1,-1,2,2);
       ctx.restore();
@@ -544,9 +572,9 @@ function BannerArtwork() {
       const tx = travel*520;
       const ty = 155-48*travel+22*sin(travel*Math.PI*3);
       const glint = ctx.createRadialGradient(tx,ty,0,tx,ty,9);
-      glint.addColorStop(0,"rgba(255,219,232,.85)");
-      glint.addColorStop(.25,"rgba(244,153,186,.35)");
-      glint.addColorStop(1,"rgba(244,153,186,0)");
+      glint.addColorStop(0,artRgba(255,219,232,.85));
+      glint.addColorStop(.25,artRgba(244,153,186,.35));
+      glint.addColorStop(1,artRgba(244,153,186,0));
       ctx.fillStyle = glint;
       ctx.fillRect(tx-9,ty-9,18,18);
       // Soft shadows anchor the objects to the illustrated space.
@@ -555,8 +583,8 @@ function BannerArtwork() {
         ctx.translate(x,y);
         ctx.scale(rx,ry);
         const shadow = ctx.createRadialGradient(0,0,0,0,0,1);
-        shadow.addColorStop(0,"rgba(5,10,25,.45)");
-        shadow.addColorStop(1,"rgba(5,10,25,0)");
+        shadow.addColorStop(0,artRgba(5,10,25,.45));
+        shadow.addColorStop(1,artRgba(5,10,25,0));
         ctx.fillStyle = shadow;
         ctx.fillRect(-1,-1,2,2);
         ctx.restore();
@@ -598,11 +626,11 @@ function BannerArtwork() {
         x *= spread;
         const r = 3.5+1.4*sin(t*1.5+i*1.7);
         const sparkle = ctx.createRadialGradient(x,y,0,x,y,r*3);
-        sparkle.addColorStop(0,"rgba(255,208,226,.35)");
-        sparkle.addColorStop(1,"rgba(255,208,226,0)");
+        sparkle.addColorStop(0,artRgba(255,208,226,.35));
+        sparkle.addColorStop(1,artRgba(255,208,226,0));
         ctx.fillStyle = sparkle;
         ctx.fillRect(x-r*3,y-r*3,r*6,r*6);
-        ctx.fillStyle = "rgba(247,188,211,"+(.55+.2*cos(t*1.5+i))+")";
+        ctx.fillStyle = artRgba(247,188,211,(.55+.2*cos(t*1.5+i)));
         ctx.beginPath();
         ctx.moveTo(x,y-r*1.7); ctx.lineTo(x+r*.45,y-r*.45);
         ctx.lineTo(x+r*1.4,y); ctx.lineTo(x+r*.45,y+r*.45);
@@ -654,7 +682,7 @@ function BannerArtwork() {
       document.removeEventListener("visibilitychange",resume);
       motion.removeEventListener("change",updateMotion);
     };
-  }, []);
+  }, [mode]);
   return <div className="tm-art" aria-hidden="true"><canvas ref={canvasRef}/></div>;
 }
 
@@ -736,24 +764,61 @@ function TeamBanner({ projectName }) {
     </section>
   );
 }
-export default function TeamMemberDashboard() {
-  const [collapsed, setCollapsed] = useState(() => window.matchMedia("(max-width: 850px)").matches);
-  const [theme, setTheme] = useState(() => {
-    try {
-      const stored = localStorage.getItem("tm-theme");
-      return stored === "light" ? "silver" : ["dark", "silver", "star"].includes(stored) ? stored : "dark";
-    } catch {
-      return "dark";
-    }
-  });
-  const themeOrder = ["dark", "silver", "star"];
-  const ThemeIcon = ({ dark: Moon, silver: Sun, star: Star })[theme];
+export function useTeamMemberTheme() {
+  const mode = useNexusMode();
+  return [mode === "light" ? "silver" : "dark", () => setNexusMode(mode === "dark" ? "light" : "dark")];
+}
 
-  function cycleTheme() {
-    const nextTheme = themeOrder[(themeOrder.indexOf(theme) + 1) % themeOrder.length];
-    setTheme(nextTheme);
-    try { localStorage.setItem("tm-theme", nextTheme); } catch { /* Storage can be unavailable. */ }
+export function TeamMemberHeader({ theme, onToggleTheme, breadcrumb }) {
+  const navigate = useNavigate();
+  const ThemeIcon = theme === "dark" ? Moon : Sun;
+  return <header className="tm-header">
+    {breadcrumb && <div className="tm-breadcrumb">{breadcrumb}</div>}
+    <div className="tm-header-controls">
+      <button className="tm-icon-button" aria-label="Notifications coming soon" disabled><Bell size={24}/></button>
+      <button className="tm-icon-button tm-theme-button" onClick={onToggleTheme}
+        aria-label={theme === "dark" ? "Switch to Sun mode" : "Switch to Moon mode"}
+        title={theme === "dark" ? "Switch to Sun mode" : "Switch to Moon mode"}><ThemeIcon size={20}/></button>
+      <span className="tm-divider"/>
+      <button className="tm-user-button" onClick={() => navigate("/team-member/profile")} aria-label="Open profile">
+        <span className="tm-avatar"><UserRound size={21}/></span><span>Team Member</span><ChevronDown size={16}/>
+      </button>
+    </div>
+  </header>;
+}
+
+let sidebarCollapsed = true;
+
+export function useTeamMemberSidebar() {
+  const [collapsed, setCollapsed] = useState(sidebarCollapsed);
+  function toggleSidebar() {
+    sidebarCollapsed = !sidebarCollapsed;
+    setCollapsed(sidebarCollapsed);
   }
+  return [collapsed, toggleSidebar];
+}
+
+export function TeamMemberSidebar({ active, collapsed, onToggle }) {
+  const navigate = useNavigate();
+  return <aside className="tm-sidebar" aria-label="Dashboard sidebar">
+    <div className="tm-brand">
+      {!collapsed && <div className="tm-brand-name"><NexusTree/><span><b>nexus.</b> <small>ERP</small></span></div>}
+      <button className="tm-icon-button tm-collapse" onClick={onToggle} aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"} aria-expanded={!collapsed}><Menu size={23}/></button>
+    </div>
+    <nav className="tm-nav" aria-label="Dashboard navigation">{navigation.map(({ label, icon: Icon }) => {
+      const path = label === "Home" ? "/team-member/dashboard" : label === "Checklist" ? "/team-member/checklist" : label === "Profile" ? "/team-member/profile" : null;
+      return <button key={label} disabled={!path} className={label === active ? "tm-active" : ""}
+        onClick={path ? () => navigate(path) : undefined} title={collapsed || !path ? label : undefined}
+        aria-label={label} aria-current={label === active ? "page" : undefined}>
+        <Icon size={24}/>{!collapsed && <span>{label}</span>}
+      </button>;
+    })}</nav>
+  </aside>;
+}
+
+export default function TeamMemberDashboard() {
+  const [collapsed, toggleSidebar] = useTeamMemberSidebar();
+  const [theme, cycleTheme] = useTeamMemberTheme();
 
   const stats = [
     ["Total Tasks", ClipboardList],
@@ -763,45 +828,11 @@ export default function TeamMemberDashboard() {
   ];
 
   return (
-    <div className={"tm-dashboard" + (collapsed ? " tm-collapsed" : "")} data-theme={theme}>
-      <aside className="tm-sidebar" aria-label="Dashboard sidebar">
-        <div className="tm-brand">
-          {!collapsed && <div className="tm-brand-name"><NexusTree/><span><b>nexus.</b> <small>ERP</small></span></div>}
-          <button className="tm-icon-button tm-collapse" onClick={() => setCollapsed(!collapsed)} aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"} aria-expanded={!collapsed}><Menu size={23}/></button>
-        </div>
-        <nav className="tm-nav" aria-label="Dashboard navigation">
-          {navigation.map(({ label, icon: Icon }) => (
-            <button
-              key={label}
-              disabled={label !== "Home"}
-              className={label === "Home" ? "tm-active" : ""}
-              title={label === "Home" ? (collapsed ? label : undefined) : label + " will be added later"}
-              aria-label={label}
-              aria-current={label === "Home" ? "page" : undefined}
-            >
-              <Icon size={24}/>{!collapsed && <span>{label}</span>}
-            </button>
-          ))}
-        </nav>
-      </aside>
+    <div className={"tm-dashboard tm-home-page" + (collapsed ? " tm-collapsed" : "")} data-theme={theme}>
+      <TeamMemberSidebar active="Home" collapsed={collapsed} onToggle={toggleSidebar}/>
 
       <main className="tm-main">
-        <header className="tm-header">
-          <div className="tm-header-controls">
-            <button className="tm-icon-button" aria-label="Notifications coming soon" disabled><Bell size={24}/></button>
-            <button
-              className="tm-icon-button tm-theme-button"
-              onClick={cycleTheme}
-              aria-label={"Current theme: " + theme + ". Click to switch themes."}
-              title={theme === "dark" ? "Dark mode" : theme === "silver" ? "Silver mode" : "Star theme"}
-            ><ThemeIcon size={20}/></button>
-            <span className="tm-divider"/>
-            <button className="tm-user-button" disabled aria-label="Profile coming soon">
-              <span className="tm-avatar"><UserRound size={21}/></span>
-              <span>Team Member</span><ChevronDown size={16}/>
-            </button>
-          </div>
-        </header>
+        <TeamMemberHeader theme={theme} onToggleTheme={cycleTheme}/>
 
         <TeamBanner theme={theme}/>
         <section className="tm-stats" aria-label="Task summary">
