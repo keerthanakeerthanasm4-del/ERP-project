@@ -2,11 +2,6 @@ import HODDashboard from "./HOD/HOD pages/HODDashboard.jsx";
 import { useState, useEffect, useRef } from "react";
 import { Link, Navigate, Route, Routes, useNavigate } from "react-router-dom";
 import "./App.css";
-<<<<<<< HEAD
-import portalNebula from "./assets/portal-nebula.svg";
-=======
-
->>>>>>> 97e7cc3ba71eabfdb318418b107c3bcf0e2fc364
 import Dashboard from "./Dashboard";
 import { API_URL } from "./api.js";
 import ProjectLeadDashboard from "./PROJECTLEAD/jsx/ProjectLeadDashboard.jsx";
@@ -18,7 +13,7 @@ import ProjectLeadLayout from "./PROJECTLEAD/jsx/ProjectLeadLayout.jsx";
 import { ProjectLeadProjects } from "./PROJECTLEAD/jsx/ProjectLeadSections.jsx";
 import Home from "./pages/LandingPage";
 import TechLeadHome from "./TECHLEAD/Home.jsx";
-import TeamMemberDashboard from "./TEAMMEMB/Home.jsx";
+import TeamMemberDashboard, { TeamMemberTasks } from "./TEAMMEMB/Home.jsx";
 import TeammemberChecklist from "./TEAMMEMB/Checklist.jsx"; 
 
 /* =========================================================
@@ -3380,6 +3375,7 @@ export default function App() {
         <Route path="register" element={null} />
       </Route>
       <Route path="/team-member/dashboard" element={<TeamMemberDashboard />} />
+      <Route path="/team-member/task" element={<TeamMemberTasks />} />
       <Route path="/team-member/checklist" element={<TeammemberChecklist />} />
       <Route path="/dashboard" element={<RoleDashboard />} />
       <Route path="/tech-lead" element={<TechLeadHome />} />

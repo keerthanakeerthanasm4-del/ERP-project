@@ -13,18 +13,10 @@
     "@react-oauth/google": "^0.13.5",
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
-<<<<<<< HEAD
-    "gasp": "^0.0.2",
-    "gsap": "^3.15.1",
-    "lucide-react": "^1.96.0",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1",
-=======
     "gsap": "^3.15.1",
     "lucide-react": "^1.74.0",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
->>>>>>> 97e7cc3ba71eabfdb318418b107c3bcf0e2fc364
     "react-router-dom": "^7.18.4",
     "three": "^0.188.0"
   },

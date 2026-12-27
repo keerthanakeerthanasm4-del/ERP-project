@@ -99,7 +99,7 @@ function TeamMemberSidebar({ active, collapsed, onToggle }) {
       <button className="tm-icon-button tm-collapse" onClick={onToggle} aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"} aria-expanded={!collapsed}><Menu size={23}/></button>
     </div>
     <nav className="tm-nav" aria-label="Dashboard navigation">{navigation.map(({ label, icon: Icon }) => {
-      const path = label === "Home" ? "/team-member/dashboard" : label === "Checklist" ? "/team-member/checklist" : label === "Profile" ? "/team-member/profile" : null;
+      const path = label === "Home" ? "/team-member/dashboard" : label === "Task" ? "/team-member/task" : label === "Checklist" ? "/team-member/checklist" : label === "Profile" ? "/team-member/profile" : null;
       return <button key={label} disabled={!path} className={label === active ? "tm-active" : ""}
         onClick={path ? () => navigate(path) : undefined} title={collapsed || !path ? label : undefined}
         aria-label={label} aria-current={label === active ? "page" : undefined}>

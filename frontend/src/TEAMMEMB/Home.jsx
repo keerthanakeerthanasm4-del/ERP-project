@@ -1,17 +1,9 @@
-<<<<<<< HEAD:frontend/src/TEAMMEMB/Home.jsx
-
-=======
-import Tasks from "./Tasks";
->>>>>>> 97e7cc3ba71eabfdb318418b107c3bcf0e2fc364:frontend/src/TEAMMEMB/Dashboard.jsx
+import Tasks from "./Tasks.jsx";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   ArrowRight, Bell, ChevronDown, CircleAlert, CircleCheck, ClipboardList,
-<<<<<<< HEAD:frontend/src/TEAMMEMB/Home.jsx
   Clock3, FolderOpen, History, House, ListChecks, Menu, Moon, Sun,
-=======
-  Clock3, FolderOpen, History, House, ListChecks, Menu, Moon,  Sun,
->>>>>>> 97e7cc3ba71eabfdb318418b107c3bcf0e2fc364:frontend/src/TEAMMEMB/Dashboard.jsx
   UserRound, UsersRound,
 } from "lucide-react";
 import "./Home.css";
@@ -380,7 +372,7 @@ function createMeshRenderer(sceneWidth = 520) {
   };
 }
 
-function drawMesh(renderer, mesh, cx, cy, angles, scale = 1, swing = 0) {
+function drawMesh(renderer, mesh, cx, cy, angles, scale = 1, swing = 0, paintColor = color => color, neutralLight = false) {
   for (const {points,color,tassel} of mesh) {
     const p = points.map(v => {
       let [x,y,z] = v;
@@ -396,12 +388,12 @@ function drawMesh(renderer, mesh, cx, cy, angles, scale = 1, swing = 0) {
     const len = Math.hypot(...normal) || 1;
     const sign = normal[2] < 0 ? -1 : 1;
     const light = Math.max(0, sign*(-.35*normal[0]+.55*normal[1]+.76*normal[2])/len);
-    const value = parseInt(color.slice(1),16);
+    const value = parseInt(paintColor(color).slice(1),16);
     const spec = Math.pow(Math.max(0,sign*(-.2*normal[0]+.3*normal[1]+.93*normal[2])/len),20)*32;
     const rim = Math.pow(1-Math.abs(normal[2])/len,2)*12;
     const shade = .53 + .53*light;
     const rgb = [value>>16, (value>>8)&255, value&255].map((n,i) =>
-      Math.min(255,Math.round(n*shade+spec+rim*[.8,.9,1.5][i])));
+      Math.min(255,Math.round(n*shade+spec+rim*(neutralLight ? 1 : [.8,.9,1.5][i]))));
     const projected = p.map(([x,y,z]) => {
       const k = 750/(750-z);
       return [(cx+x*k)*renderer.resolution,(cy-y*k)*renderer.resolution,1/(750-z)];
@@ -412,14 +404,14 @@ function drawMesh(renderer, mesh, cx, cy, angles, scale = 1, swing = 0) {
   }
 }
 
-function drawCircuitBackdrop(ctx, width, time) {
+function drawCircuitBackdrop(ctx, width, time, paint = color => color) {
   const spread = width/520;
   ctx.save();
   // Perspective grid fades into the banner behind the objects.
   const grid = ctx.createLinearGradient(0,120,0,230);
-  grid.addColorStop(0,artRgba(144,177,252,0));
-  grid.addColorStop(.58,artRgba(144,177,252,.13));
-  grid.addColorStop(1,artRgba(144,177,252,0));
+  grid.addColorStop(0,paint(artRgba(144,177,252,0)));
+  grid.addColorStop(.58,paint(artRgba(144,177,252,.13)));
+  grid.addColorStop(1,paint(artRgba(144,177,252,0)));
   ctx.strokeStyle = grid;
   ctx.lineWidth = .7;
   ctx.beginPath();
@@ -446,7 +438,7 @@ function drawCircuitBackdrop(ctx, width, time) {
     points.forEach(([x,y],i) => i ? ctx.lineTo(x,y) : ctx.moveTo(x,y));
     ctx.lineJoin = "round";
     ctx.lineCap = "round";
-    ctx.strokeStyle = routeIndex%2 ? artRgba(183,155,221,.29) : artRgba(132,183,231,.29);
+    ctx.strokeStyle = paint(routeIndex%2 ? artRgba(183,155,221,.29) : artRgba(132,183,231,.29));
     ctx.lineWidth = 1;
     ctx.stroke();
     for (const [x,y] of [points[0],points[points.length-1]]) {
@@ -465,9 +457,9 @@ function drawCircuitBackdrop(ctx, width, time) {
       const y = points[i][1]+(points[i+1][1]-points[i][1])*f;
       const alpha = Math.sin(Math.PI*phase)*.8;
       const light = ctx.createRadialGradient(x,y,0,x,y,7);
-      light.addColorStop(0,artRgba(164,222,255,alpha));
-      light.addColorStop(.3,artRgba(144,177,252,(alpha*.4)));
-      light.addColorStop(1,artRgba(144,177,252,0));
+      light.addColorStop(0,paint(artRgba(164,222,255,alpha)));
+      light.addColorStop(.3,paint(artRgba(144,177,252,(alpha*.4))));
+      light.addColorStop(1,paint(artRgba(144,177,252,0)));
       ctx.fillStyle = light;
       ctx.fillRect(x-7,y-7,14,14);
       break;
@@ -476,17 +468,72 @@ function drawCircuitBackdrop(ctx, width, time) {
   ctx.restore();
 }
 
-<<<<<<< HEAD:frontend/src/TEAMMEMB/Home.jsx
-function BannerArtwork() {
-  const mode = useNexusMode();
-=======
-function BannerArtwork({ variant = "home" }) {
->>>>>>> 97e7cc3ba71eabfdb318418b107c3bcf0e2fc364:frontend/src/TEAMMEMB/Dashboard.jsx
+function BannerArtwork({ variant = "home", theme }) {
   const canvasRef = useRef(null);
   useEffect(() => {
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext("2d");
     if (!ctx) return;
+    const taskColors = {
+      paper: "fffdf7 ffffff f5eee2 eee4d3 d8c6a8 edf2ff e5edff f2e7d5 dce8ff f5eaff",
+      mid: "b58b32 d9b76b e5c477 ead4a5 b49a78 778ce0 7189f4 638dff 7796ff 4173ff 859aef",
+      deep: "806080 9b789b",
+      accent: "6257ef 4779ed a56cff a78bff 7c8dff 658cff 8d8bff 7350ff 94afff",
+      pink: "f0a6df f483a4",
+      glow: "a9caff 83baff 8bbaff",
+    };
+    const taskDetailColors = {
+      lavender: "6257ef a56cff a78bff",
+      coral: "b58b32 e5c477",
+      coralpink: "d9b76b f0a6df",
+      navy: "b49a78",
+      surface: "806080",
+      nav: "a684ae",
+      base: "050a19",
+      muted: "9b789b 9d7d9d",
+    };
+    const palette = variant === "task" ? getComputedStyle(canvas) : null;
+    const taskPalette = Object.fromEntries([...Object.keys(taskColors), ...Object.keys(taskDetailColors), "contrast"].map(
+      role => [role, palette?.getPropertyValue("--tm-task-art-" + role).trim()]
+    ));
+    function taskPaint(color) {
+      const rgba = color.match(/^rgba\((\d+),\s*(\d+),\s*(\d+),\s*([\d.]+)\)$/i);
+      const hex = rgba
+        ? rgba.slice(1, 4).map(n => Number(n).toString(16).padStart(2, "0")).join("")
+        : color.replace("#", "").toLowerCase();
+      const detailRole = Object.keys(taskDetailColors).find(key => taskDetailColors[key].split(" ").includes(hex));
+      const role = detailRole || (hex === "ffffff" ? "contrast" : Object.keys(taskColors).find(key => taskColors[key].split(" ").includes(hex)) || "glow");
+      const mapped = taskPalette[role];
+      if (!mapped) return color;
+      if (!rgba) return mapped;
+      const channels = mapped.match(/[\da-f]{2}/gi)?.map(n => parseInt(n, 16));
+      return channels?.length === 3 ? `rgba(${channels.join(",")},${rgba[4]})` : color;
+    }
+    const homeLight = variant === "home" && theme === "silver";
+    const homeStyles = homeLight ? getComputedStyle(canvas) : null;
+    const homePalette = homeLight ? Object.fromEntries(
+      ["base", "nav", "raised", "text", "muted", "accent", "action", "soft"].map(
+        key => [key, homeStyles.getPropertyValue("--n-" + key).trim()]
+      )
+    ) : null;
+    function homeLightPaint(color) {
+      const rgba = color.match(/^rgba\((\d+),\s*(\d+),\s*(\d+),\s*([\d.]+)\)$/i);
+      const hex = color.match(/^#([\da-f]{6})$/i);
+      if (!homePalette || (!rgba && !hex)) return color;
+      const [r, g, b] = rgba ? rgba.slice(1, 4).map(Number)
+        : hex[1].match(/../g).map(channel => parseInt(channel, 16));
+      const brightness = (r * .2126 + g * .7152 + b * .0722);
+      const warm = r > g * 1.08 && r > b * .95;
+      const role = warm ? (b > g ? "soft" : brightness > 170 ? "accent" : "action")
+        : brightness > 205 ? "raised" : brightness > 175 ? "base" : brightness > 155 ? "nav"
+        : brightness > 105 ? "muted" : "text";
+      const mapped = homePalette[role];
+      if (!mapped) return color;
+      if (!rgba) return mapped;
+      const channels = mapped.match(/[\da-f]{2}/gi)?.map(n => parseInt(n, 16));
+      return channels?.length === 3 ? `rgba(${channels.join(",")},${rgba[4]})` : color;
+    }
+    const scenePaint = variant === "task" ? taskPaint : homeLight ? homeLightPaint : color => color;
     let sceneWidth = 520;
     let renderer = createMeshRenderer(sceneWidth);
     const meshes = {
@@ -528,16 +575,16 @@ function BannerArtwork({ variant = "home" }) {
       const k = Math.min(canvas.width/sceneWidth,canvas.height/230);
       const spread = sceneWidth/520;
       ctx.setTransform(k,0,0,k,(canvas.width-sceneWidth*k)/2,(canvas.height-230*k)/2);
-      drawCircuitBackdrop(ctx,sceneWidth,t);
+      drawCircuitBackdrop(ctx,sceneWidth,t,scenePaint);
       if (variant === "task") {
   const taskGlow = ctx.createRadialGradient(
     sceneWidth * .55, 115, 10,
     sceneWidth * .55, 115, 260
   );
 
-  taskGlow.addColorStop(0, "rgba(65,115,255,.18)");
-  taskGlow.addColorStop(.5, "rgba(115,80,255,.12)");
-  taskGlow.addColorStop(1, "rgba(65,115,255,0)");
+  taskGlow.addColorStop(0, taskPaint("rgba(65,115,255,.18)"));
+  taskGlow.addColorStop(.5, taskPaint("rgba(115,80,255,.12)"));
+  taskGlow.addColorStop(1, taskPaint("rgba(65,115,255,0)"));
 
   ctx.fillStyle = taskGlow;
   ctx.fillRect(0, 0, sceneWidth, 260);
@@ -549,8 +596,8 @@ function BannerArtwork({ variant = "home" }) {
       [[270,137,190,"145,157,245",.19],[410,65,100,"244,131,164",.12],
         [105,161,90,"125,175,246",.12]].forEach(([x,y,r,color,alpha]) => {
         const glow = ctx.createRadialGradient(x,y,0,x,y,r);
-        glow.addColorStop(0,"rgba("+color+","+alpha+")");
-        glow.addColorStop(1,"rgba("+color+",0)");
+        glow.addColorStop(0,scenePaint("rgba("+color+","+alpha+")"));
+        glow.addColorStop(1,scenePaint("rgba("+color+",0)"));
         ctx.fillStyle = glow;
         ctx.fillRect(x-r,y-r,r*2,r*2);
       });
@@ -559,30 +606,21 @@ function BannerArtwork({ variant = "home" }) {
       for (let band = 0; band < 17; band++) {
         const offset = (band-8)*.9;
         const ribbon = ctx.createLinearGradient(0,170,520,70);
-<<<<<<< HEAD:frontend/src/TEAMMEMB/Home.jsx
-        const shine = .13+.22*Math.sin(band/16*Math.PI);
-        ribbon.addColorStop(0,artRgba(132,157,226,.04));
-        ribbon.addColorStop(.34,artRgba(133,170,239,shine));
-        ribbon.addColorStop(.57,artRgba(188,159,226,shine));
-        ribbon.addColorStop(.8,artRgba(244,131,164,shine));
-        ribbon.addColorStop(1,artRgba(132,157,226,.04));
-=======
 const shine = .13+.22*Math.sin(band/16*Math.PI);
 
 if (variant === "task") {
-  ribbon.addColorStop(0,"rgba(70,105,255,.04)");
-  ribbon.addColorStop(.34,"rgba(65,145,255,"+shine+")");
-  ribbon.addColorStop(.57,"rgba(120,95,255,"+shine+")");
-  ribbon.addColorStop(.8,"rgba(170,110,255,"+shine+")");
-  ribbon.addColorStop(1,"rgba(70,105,255,.04)");
+  ribbon.addColorStop(0,taskPaint("rgba(70,105,255,.04)"));
+  ribbon.addColorStop(.34,taskPaint("rgba(65,145,255,"+shine+")"));
+  ribbon.addColorStop(.57,taskPaint("rgba(120,95,255,"+shine+")"));
+  ribbon.addColorStop(.8,taskPaint("rgba(170,110,255,"+shine+")"));
+  ribbon.addColorStop(1,taskPaint("rgba(70,105,255,.04)"));
 } else {
-  ribbon.addColorStop(0,"rgba(132,157,226,.04)");
-  ribbon.addColorStop(.34,"rgba(133,170,239,"+shine+")");
-  ribbon.addColorStop(.57,"rgba(188,159,226,"+shine+")");
-  ribbon.addColorStop(.8,"rgba(244,131,164,"+shine+")");
-  ribbon.addColorStop(1,"rgba(132,157,226,.04)");
+  ribbon.addColorStop(0,scenePaint("rgba(132,157,226,.04)"));
+  ribbon.addColorStop(.34,scenePaint("rgba(133,170,239,"+shine+")"));
+  ribbon.addColorStop(.57,scenePaint("rgba(188,159,226,"+shine+")"));
+  ribbon.addColorStop(.8,scenePaint("rgba(244,131,164,"+shine+")"));
+  ribbon.addColorStop(1,scenePaint("rgba(132,157,226,.04)"));
 }
->>>>>>> 97e7cc3ba71eabfdb318418b107c3bcf0e2fc364:frontend/src/TEAMMEMB/Dashboard.jsx
         ctx.beginPath();
         ctx.moveTo(-15,175+offset);
         ctx.bezierCurveTo(80,204+offset,110,112+offset+wave,205,148+offset);
@@ -592,11 +630,24 @@ if (variant === "task") {
         ctx.lineWidth = 1.25;
         ctx.stroke();
       }
+      if (homeLight && homePalette?.accent) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(-15,175);
+        ctx.bezierCurveTo(80,204,110,112+wave,205,148);
+        ctx.bezierCurveTo(314,193+wave,370,172,425,118);
+        ctx.bezierCurveTo(469,76,492,77,535,88);
+        ctx.strokeStyle = homePalette.accent;
+        ctx.globalAlpha = .65;
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.restore();
+      }
       const sin = Math.sin, cos = Math.cos;
       const chipLight = .15+.035*sin(t*1.7);
       const chipGlow = ctx.createRadialGradient(340,30,1,340,30,32);
-      chipGlow.addColorStop(0,artRgba(126,216,223,chipLight));
-      chipGlow.addColorStop(1,artRgba(126,216,223,0));
+      chipGlow.addColorStop(0,scenePaint(artRgba(126,216,223,chipLight)));
+      chipGlow.addColorStop(1,scenePaint(artRgba(126,216,223,0)));
       ctx.fillStyle = chipGlow;
       ctx.fillRect(308,0,64,62);
       // A soft pool of light beneath the focal object.
@@ -604,9 +655,9 @@ if (variant === "task") {
       ctx.translate(267,196);
       ctx.scale(76,10);
       const pool = ctx.createRadialGradient(0,0,.1,0,0,1);
-      pool.addColorStop(0,artRgba(143,174,255,.28));
-      pool.addColorStop(.55,artRgba(175,146,232,.12));
-      pool.addColorStop(1,artRgba(175,146,232,0));
+      pool.addColorStop(0,scenePaint(artRgba(143,174,255,.28)));
+      pool.addColorStop(.55,scenePaint(artRgba(175,146,232,.12)));
+      pool.addColorStop(1,scenePaint(artRgba(175,146,232,0)));
       ctx.fillStyle = pool;
       ctx.fillRect(-1,-1,2,2);
       ctx.restore();
@@ -615,9 +666,9 @@ if (variant === "task") {
       const tx = travel*520;
       const ty = 155-48*travel+22*sin(travel*Math.PI*3);
       const glint = ctx.createRadialGradient(tx,ty,0,tx,ty,9);
-      glint.addColorStop(0,artRgba(255,219,232,.85));
-      glint.addColorStop(.25,artRgba(244,153,186,.35));
-      glint.addColorStop(1,artRgba(244,153,186,0));
+      glint.addColorStop(0,scenePaint(artRgba(255,219,232,.85)));
+      glint.addColorStop(.25,scenePaint(artRgba(244,153,186,.35)));
+      glint.addColorStop(1,scenePaint(artRgba(244,153,186,0)));
       ctx.fillStyle = glint;
       ctx.fillRect(tx-9,ty-9,18,18);
       // Soft shadows anchor the objects to the illustrated space.
@@ -626,8 +677,8 @@ if (variant === "task") {
         ctx.translate(x,y);
         ctx.scale(rx,ry);
         const shadow = ctx.createRadialGradient(0,0,0,0,0,1);
-        shadow.addColorStop(0,artRgba(5,10,25,.45));
-        shadow.addColorStop(1,artRgba(5,10,25,0));
+        shadow.addColorStop(0,scenePaint(artRgba(5,10,25,.45)));
+        shadow.addColorStop(1,scenePaint(artRgba(5,10,25,0)));
         ctx.fillStyle = shadow;
         ctx.fillRect(-1,-1,2,2);
         ctx.restore();
@@ -640,7 +691,8 @@ if (variant === "task") {
       function place(mesh,x,y,angles,scale = 1,swing = 0,depth = 1) {
         const size = 1+Math.min(.2,(spread-1)*.18);
         drawMesh(renderer,mesh,x*spread+pointerX*depth*3,y+pointerY*depth*2,
-          [angles[0]+pointerY*depth*.035,angles[1]+pointerX*depth*.055,angles[2]],scale*size,swing);
+          [angles[0]+pointerY*depth*.035,angles[1]+pointerX*depth*.055,angles[2]],scale*size,swing,
+          homeLight ? homeLightPaint : undefined, homeLight);
       }
       function drawTaskObject(type, x, y, size, t, phase = 0) {
   ctx.save();
@@ -652,9 +704,9 @@ ctx.save();
 ctx.scale(1.25, .20);
 
 const glow = ctx.createRadialGradient(0, 0, 2, 0, 0, 48);
-glow.addColorStop(0, "rgba(190,151,92,.28)");
-glow.addColorStop(.45, "rgba(166,132,174,.13)");
-glow.addColorStop(1, "rgba(166,132,174,0)");
+glow.addColorStop(0, taskPaint("rgba(190,151,92,.28)"));
+glow.addColorStop(.45, taskPaint("rgba(166,132,174,.13)"));
+glow.addColorStop(1, taskPaint("rgba(166,132,174,0)"));
 
 ctx.fillStyle = glow;
 ctx.beginPath();
@@ -666,15 +718,15 @@ ctx.restore();
 ctx.save();
 ctx.rotate(t * .35 + phase);
 
-ctx.strokeStyle = "rgba(157,125,157,.38)";
+ctx.strokeStyle = taskPaint("rgba(157,125,157,.38)");
 ctx.lineWidth = 2;
 ctx.beginPath();
 ctx.ellipse(0, 24, 37, 9, -.12, 0, Math.PI * 2);
 ctx.stroke();
 
 // Orbiting light
-ctx.fillStyle = "#a9caff";
-ctx.shadowColor = "#638dff";
+ctx.fillStyle = taskPaint("#a9caff");
+ctx.shadowColor = taskPaint("#638dff");
 ctx.shadowBlur = 12;
 ctx.beginPath();
 ctx.arc(37, 24, 3, 0, Math.PI * 2);
@@ -683,17 +735,17 @@ ctx.fill();
 ctx.restore();
 
   // Object shadow
-  ctx.shadowColor = "#b49a78";
+  ctx.shadowColor = taskPaint("#b49a78");
 ctx.shadowBlur = 9;
-const blue = "#b58b32";
-const purple = "#806080";
-const light = "#f5eee2";
+const blue = taskPaint("#b58b32");
+const purple = taskPaint("#806080");
+const light = taskPaint("#f5eee2");
 
   if (type === "checklist" || type === "calendar") {
     const g = ctx.createLinearGradient(-22, -30, 24, 30);
-g.addColorStop(0, "#fffdf7");
-g.addColorStop(.55, "#eee4d3");
-g.addColorStop(1, "#d8c6a8");
+g.addColorStop(0, taskPaint("#fffdf7"));
+g.addColorStop(.55, taskPaint("#eee4d3"));
+g.addColorStop(1, taskPaint("#d8c6a8"));
     ctx.fillStyle = g;
     ctx.beginPath();
     ctx.roundRect(-23, -31, 46, 59, 7);
@@ -716,15 +768,15 @@ g.addColorStop(1, "#d8c6a8");
 
   // Glowing completion badge
   ctx.save();
-  ctx.fillStyle = "#6257ef";
-  ctx.shadowColor = "#4779ed";
+  ctx.fillStyle = taskPaint("#6257ef");
+  ctx.shadowColor = taskPaint("#4779ed");
   ctx.shadowBlur = 12;
   ctx.beginPath();
   ctx.arc(15, -23, 7, 0, Math.PI * 2);
   ctx.fill();
 
   ctx.shadowBlur = 0;
-  ctx.strokeStyle = "#ffffff";
+  ctx.strokeStyle = taskPaint("#ffffff");
   ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.moveTo(11, -23);
@@ -739,7 +791,7 @@ g.addColorStop(1, "#d8c6a8");
         ctx.roundRect(-16, -15 + i * 14, 9, 9, 2);
         ctx.fill();
 
-        ctx.strokeStyle = "#ffffff";
+        ctx.strokeStyle = taskPaint("#ffffff");
         ctx.lineWidth = 1.8;
         ctx.beginPath();
         ctx.moveTo(-14, -10 + i * 14);
@@ -747,7 +799,7 @@ g.addColorStop(1, "#d8c6a8");
         ctx.lineTo(-8, -14 + i * 14);
         ctx.stroke();
 
-        ctx.fillStyle = "#778ce0";
+        ctx.fillStyle = taskPaint("#778ce0");
         ctx.fillRect(0, -12 + i * 14, 15, 3);
       }
     } else {
@@ -756,13 +808,13 @@ g.addColorStop(1, "#d8c6a8");
       ctx.textAlign = "center";
       ctx.fillText("✓", 0, 10);
       // Calendar date label
-ctx.fillStyle = "#6257ef";
+ctx.fillStyle = taskPaint("#6257ef");
 ctx.font = "bold 9px Arial";
 ctx.textAlign = "center";
 ctx.fillText("DUE", 0, 23);
       // Calendar deadline indicator
-ctx.fillStyle = "#f0a6df";
-ctx.shadowColor = "#a56cff";
+ctx.fillStyle = taskPaint("#f0a6df");
+ctx.shadowColor = taskPaint("#a56cff");
 ctx.shadowBlur = 10;
 ctx.beginPath();
 ctx.arc(16, -20, 5, 0, Math.PI * 2);
@@ -775,8 +827,8 @@ ctx.shadowBlur = 0;
   ctx.save();
   ctx.translate(27, 18);
 
-  ctx.fillStyle = "#edf2ff";
-  ctx.shadowColor = "#7796ff";
+  ctx.fillStyle = taskPaint("#edf2ff");
+  ctx.shadowColor = taskPaint("#7796ff");
   ctx.shadowBlur = 12;
 
   ctx.beginPath();
@@ -784,7 +836,7 @@ ctx.shadowBlur = 0;
   ctx.fill();
 
   ctx.shadowBlur = 0;
-  ctx.strokeStyle = "#6257ef";
+  ctx.strokeStyle = taskPaint("#6257ef");
   ctx.lineWidth = 1.8;
 
   ctx.beginPath();
@@ -798,29 +850,29 @@ ctx.shadowBlur = 0;
 }
   if (type === "folder") {
     const g = ctx.createLinearGradient(-25, -15, 25, 25);
-   g.addColorStop(0, "#d9b76b");
-   g.addColorStop(1, "#806080");
+   g.addColorStop(0, taskPaint("#d9b76b"));
+   g.addColorStop(1, taskPaint("#806080"));
     ctx.fillStyle = g;
     ctx.beginPath();
     ctx.roundRect(-26, -18, 52, 39, 7);
     ctx.fill();
     // Submission document peeking out
-ctx.fillStyle = "#e5edff";
+ctx.fillStyle = taskPaint("#e5edff");
 ctx.beginPath();
 ctx.roundRect(-12, -12, 25, 27, 3);
 ctx.fill();
 
-ctx.fillStyle = "#b58b32";
+ctx.fillStyle = taskPaint("#b58b32");
 ctx.fillRect(-7, -6, 14, 2);
 ctx.fillRect(-7, 0, 11, 2);
 ctx.fillRect(-7, 6, 8, 2);
 
-   ctx.fillStyle = "#ead4a5";
+   ctx.fillStyle = taskPaint("#ead4a5");
     ctx.beginPath();
     ctx.roundRect(-22, -25, 25, 12, 4);
     ctx.fill();
 
-    ctx.fillStyle = "#ffffff";
+    ctx.fillStyle = taskPaint("#ffffff");
     ctx.font = "bold 24px Arial";
     ctx.textAlign = "center";
     ctx.fillText("✓", 8, 10);
@@ -830,8 +882,8 @@ ctx.fillRect(-7, 6, 8, 2);
     const heights = [18, 29, 42];
     heights.forEach((h, i) => {
       const g = ctx.createLinearGradient(0, -h, 0, 0);
-      g.addColorStop(0, "#e5c477");
-      g.addColorStop(1, "#806080");
+      g.addColorStop(0, taskPaint("#e5c477"));
+      g.addColorStop(1, taskPaint("#806080"));
       ctx.fillStyle = g;
       ctx.beginPath();
       ctx.roundRect(-24 + i * 18, -h, 12, h, 4);
@@ -839,9 +891,9 @@ ctx.fillRect(-7, 6, 8, 2);
     });
     // Rising progress trend line
 ctx.save();
-ctx.strokeStyle = "#ffffff";
+ctx.strokeStyle = taskPaint("#ffffff");
 ctx.lineWidth = 2.5;
-ctx.shadowColor = "#83baff";
+ctx.shadowColor = taskPaint("#83baff");
 ctx.shadowBlur = 8;
 
 ctx.beginPath();
@@ -855,7 +907,7 @@ ctx.stroke();
 [-25, -8, 8, 25].forEach((x, i) => {
   const y = [-8, -19, -25, -43][i];
 
-  ctx.fillStyle = "#dce8ff";
+  ctx.fillStyle = taskPaint("#dce8ff");
   ctx.beginPath();
   ctx.arc(x, y, 2.5, 0, Math.PI * 2);
   ctx.fill();
@@ -868,19 +920,19 @@ ctx.restore();
     [23, 16, 9].forEach((r, i) => {
       ctx.beginPath();
       ctx.arc(0, -5, r, 0, Math.PI * 2);
-      ctx.strokeStyle = i === 0 ? "#b58b32" : i === 1 ? "#9b789b" : "#f2e7d5";
+      ctx.strokeStyle = i === 0 ? taskPaint("#b58b32") : i === 1 ? taskPaint("#9b789b") : taskPaint("#f2e7d5");
       ctx.lineWidth = 5;
       ctx.stroke();
     });
-    ctx.fillStyle = "#ffffff";
+    ctx.fillStyle = taskPaint("#ffffff");
     ctx.beginPath();
     ctx.arc(0, -5, 3, 0, Math.PI * 2);
     ctx.fill();
     // Arrow hitting the target
 ctx.save();
-ctx.strokeStyle = "#ffffff";
+ctx.strokeStyle = taskPaint("#ffffff");
 ctx.lineWidth = 2.5;
-ctx.shadowColor = "#8bbaff";
+ctx.shadowColor = taskPaint("#8bbaff");
 ctx.shadowBlur = 10;
 
 ctx.beginPath();
@@ -899,27 +951,27 @@ ctx.restore();
   }
 
   if (type === "bell") {
-    ctx.fillStyle = "#7189f4";
+    ctx.fillStyle = taskPaint("#7189f4");
     ctx.beginPath();
     ctx.arc(0, -8, 15, Math.PI, 0);
     ctx.lineTo(17, 12);
     ctx.lineTo(-17, 12);
     ctx.closePath();
     ctx.fill();
-    ctx.fillStyle = "#f5eee2";
+    ctx.fillStyle = taskPaint("#f5eee2");
     ctx.beginPath();
     ctx.arc(0, 13, 4, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = "#806080";
+    ctx.fillStyle = taskPaint("#806080");
     ctx.beginPath();
     ctx.arc(13, -22, 5, 0, Math.PI * 2);
     ctx.fill();
     // Animated notification pulse
 const pulse = 7 + Math.sin(t * 3) * 2;
 
-ctx.strokeStyle = "rgba(150,175,255,.75)";
+ctx.strokeStyle = taskPaint("rgba(150,175,255,.75)");
 ctx.lineWidth = 2;
-ctx.shadowColor = "#7c8dff";
+ctx.shadowColor = taskPaint("#7c8dff");
 ctx.shadowBlur = 10;
 
 ctx.beginPath();
@@ -930,24 +982,24 @@ ctx.shadowBlur = 0;
   }
 
   if (type === "trophy") {
-    ctx.fillStyle = "#a78bff";
+    ctx.fillStyle = taskPaint("#a78bff");
     ctx.beginPath();
     ctx.roundRect(-11, -23, 22, 31, 5);
     ctx.fill();
-    ctx.strokeStyle = "#9b789b";    ctx.lineWidth = 5;
+    ctx.strokeStyle = taskPaint("#9b789b");    ctx.lineWidth = 5;
     ctx.beginPath();
     ctx.arc(-14, -13, 10, -Math.PI / 2, Math.PI / 2);
     ctx.arc(14, -13, 10, Math.PI / 2, -Math.PI / 2);
     ctx.stroke();
-    ctx.fillStyle = "#f5eaff";
+    ctx.fillStyle = taskPaint("#f5eaff");
     ctx.font = "bold 16px Arial";
     ctx.textAlign = "center";
     ctx.fillText("★", 0, -3);
     // Animated achievement sparkle
 const trophyGlow = .5 + Math.sin(t * 2.5) * .3;
 
-ctx.fillStyle = `rgba(220,205,255,${trophyGlow})`;
-ctx.shadowColor = "#a78bff";
+ctx.fillStyle = taskPaint("rgba(220,205,255," + trophyGlow + ")");
+ctx.shadowColor = taskPaint("#a78bff");
 ctx.shadowBlur = 16;
 
 ctx.beginPath();
@@ -961,18 +1013,18 @@ ctx.shadowBlur = 0;
   }
 
   if (type === "plane") {
-    ctx.fillStyle = "#d9b76b";
+    ctx.fillStyle = taskPaint("#d9b76b");
     // Glowing submission trail
 ctx.save();
 
 const trail = ctx.createLinearGradient(-42, 8, -5, 8);
-trail.addColorStop(0, "rgba(100,110,255,0)");
-trail.addColorStop(1, "rgba(120,190,255,.8)");
+trail.addColorStop(0, taskPaint("rgba(100,110,255,0)"));
+trail.addColorStop(1, taskPaint("rgba(120,190,255,.8)"));
 
 ctx.strokeStyle = trail;
 ctx.lineWidth = 3;
 ctx.lineCap = "round";
-ctx.shadowColor = "#658cff";
+ctx.shadowColor = taskPaint("#658cff");
 ctx.shadowBlur = 10;
 
 ctx.beginPath();
@@ -988,7 +1040,7 @@ ctx.restore();
     ctx.lineTo(2, 5);
     ctx.closePath();
     ctx.fill();
-    ctx.strokeStyle = "#806080";
+    ctx.strokeStyle = taskPaint("#806080");
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.moveTo(2, 5);
@@ -997,8 +1049,8 @@ ctx.restore();
   }
 
 // Floating sparkle
-ctx.fillStyle = "rgba(178,190,255,.9)";
-ctx.shadowColor = "#8d8bff";
+ctx.fillStyle = taskPaint("rgba(178,190,255,.9)");
+ctx.shadowColor = taskPaint("#8d8bff");
 ctx.shadowBlur = 10;
 ctx.beginPath();
 ctx.arc(27, -28, 2 + Math.sin(t * 2 + phase), 0, Math.PI * 2);
@@ -1061,26 +1113,18 @@ if (variant === "task") {
         x *= spread;
         const r = 3.5+1.4*sin(t*1.5+i*1.7);
         const sparkle = ctx.createRadialGradient(x,y,0,x,y,r*3);
-<<<<<<< HEAD:frontend/src/TEAMMEMB/Home.jsx
-        sparkle.addColorStop(0,artRgba(255,208,226,.35));
-        sparkle.addColorStop(1,artRgba(255,208,226,0));
-        ctx.fillStyle = sparkle;
-        ctx.fillRect(x-r*3,y-r*3,r*6,r*6);
-        ctx.fillStyle = artRgba(247,188,211,(.55+.2*cos(t*1.5+i)));
-=======
         if (variant === "task") {
-  sparkle.addColorStop(0,"rgba(115,155,255,.4)");
-  sparkle.addColorStop(1,"rgba(115,155,255,0)");
+  sparkle.addColorStop(0,taskPaint("rgba(115,155,255,.4)"));
+  sparkle.addColorStop(1,taskPaint("rgba(115,155,255,0)"));
 } else {
-  sparkle.addColorStop(0,"rgba(255,208,226,.35)");
-  sparkle.addColorStop(1,"rgba(255,208,226,0)");
+  sparkle.addColorStop(0,scenePaint("rgba(255,208,226,.35)"));
+  sparkle.addColorStop(1,scenePaint("rgba(255,208,226,0)"));
 }
 ctx.fillStyle = sparkle;
         ctx.fillRect(x-r*3,y-r*3,r*6,r*6);
         ctx.fillStyle = variant === "task"
-  ? "rgba(160,170,255,"+(.55+.2*cos(t*1.5+i))+")"
-  : "rgba(247,188,211,"+(.55+.2*cos(t*1.5+i))+")";
->>>>>>> 97e7cc3ba71eabfdb318418b107c3bcf0e2fc364:frontend/src/TEAMMEMB/Dashboard.jsx
+  ? taskPaint("rgba(160,170,255,"+(.55+.2*cos(t*1.5+i))+")")
+  : scenePaint("rgba(247,188,211,"+(.55+.2*cos(t*1.5+i))+")");
         ctx.beginPath();
         ctx.moveTo(x,y-r*1.7); ctx.lineTo(x+r*.45,y-r*.45);
         ctx.lineTo(x+r*1.4,y); ctx.lineTo(x+r*.45,y+r*.45);
@@ -1132,14 +1176,15 @@ ctx.fillStyle = sparkle;
       document.removeEventListener("visibilitychange",resume);
       motion.removeEventListener("change",updateMotion);
     };
-  }, [mode]);
+  }, [variant, theme]);
   return <div className="tm-art" aria-hidden="true"><canvas ref={canvasRef}/></div>;
 }
 
 function TeamBanner({
   projectName,
   tagline = "Manage • Track • Collaborate • Succeed",
-  artwork = "home"
+  artwork = "home",
+  theme
 }) {
   const bannerRef = useRef(null);
   const copyRef = useRef(null);
@@ -1208,17 +1253,16 @@ function TeamBanner({
   }, [title]);
 
   return (
-    <section className="tm-banner" ref={bannerRef}>
+    <section className={"tm-banner" + (artwork === "task" ? " tm-banner-task" : "")} ref={bannerRef}>
       <div className="tm-banner-copy" ref={copyRef}>
         <h1 title={title}>{title}</h1>
 <p>{tagline}</p>
         <span className="tm-role"><UsersRound size={21}/> Role: Team Member</span>
       </div>
-      <BannerArtwork variant={artwork}/>
+      <BannerArtwork variant={artwork} theme={theme}/>
     </section>
   );
 }
-<<<<<<< HEAD:frontend/src/TEAMMEMB/Home.jsx
 export function useTeamMemberTheme() {
   const mode = useNexusMode();
   return [mode === "light" ? "silver" : "dark", () => setNexusMode(mode === "dark" ? "light" : "dark")];
@@ -1249,25 +1293,6 @@ export function useTeamMemberSidebar() {
   function toggleSidebar() {
     sidebarCollapsed = !sidebarCollapsed;
     setCollapsed(sidebarCollapsed);
-=======
-export default function TeamMemberDashboard() {
-  const [collapsed, setCollapsed] = useState(() => window.matchMedia("(max-width: 850px)").matches);
-  const [theme, setTheme] = useState(() => {
-try {
-  const stored = localStorage.getItem("tm-theme");
-  return stored === "silver" || stored === "dark" ? stored : "dark";
-} catch {
-  return "dark";
-}
-  });
-  const [activePage, setActivePage] = useState("Home");
-  const themeOrder = ["dark", "silver"];
-const ThemeIcon = ({ dark: Moon, silver: Sun })[theme];
-  function cycleTheme() {
-    const nextTheme = themeOrder[(themeOrder.indexOf(theme) + 1) % themeOrder.length];
-    setTheme(nextTheme);
-    try { localStorage.setItem("tm-theme", nextTheme); } catch { /* Storage can be unavailable. */ }
->>>>>>> 97e7cc3ba71eabfdb318418b107c3bcf0e2fc364:frontend/src/TEAMMEMB/Dashboard.jsx
   }
   return [collapsed, toggleSidebar];
 }
@@ -1280,7 +1305,7 @@ export function TeamMemberSidebar({ active, collapsed, onToggle }) {
       <button className="tm-icon-button tm-collapse" onClick={onToggle} aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"} aria-expanded={!collapsed}><Menu size={23}/></button>
     </div>
     <nav className="tm-nav" aria-label="Dashboard navigation">{navigation.map(({ label, icon: Icon }) => {
-      const path = label === "Home" ? "/team-member/dashboard" : label === "Checklist" ? "/team-member/checklist" : label === "Profile" ? "/team-member/profile" : null;
+      const path = label === "Home" ? "/team-member/dashboard" : label === "Task" ? "/team-member/task" : label === "Checklist" ? "/team-member/checklist" : label === "Profile" ? "/team-member/profile" : null;
       return <button key={label} disabled={!path} className={label === active ? "tm-active" : ""}
         onClick={path ? () => navigate(path) : undefined} title={collapsed || !path ? label : undefined}
         aria-label={label} aria-current={label === active ? "page" : undefined}>
@@ -1302,141 +1327,52 @@ export default function TeamMemberDashboard() {
   ];
 
   return (
-<<<<<<< HEAD:frontend/src/TEAMMEMB/Home.jsx
     <div className={"tm-dashboard tm-home-page" + (collapsed ? " tm-collapsed" : "")} data-theme={theme}>
       <TeamMemberSidebar active="Home" collapsed={collapsed} onToggle={toggleSidebar}/>
 
       <main className="tm-main">
         <TeamMemberHeader theme={theme} onToggleTheme={cycleTheme}/>
-=======
-    <div className={"tm-dashboard" + (collapsed ? " tm-collapsed" : "")} data-theme={theme}>
-      <aside className="tm-sidebar" aria-label="Dashboard sidebar">
-        <div className="tm-brand">
-          {!collapsed && <div className="tm-brand-name"><NexusTree/><span><b>nexus.</b> <small>ERP</small></span></div>}
-          <button className="tm-icon-button tm-collapse" onClick={() => setCollapsed(!collapsed)} aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"} aria-expanded={!collapsed}><Menu size={23}/></button>
-        </div>
-        <nav className="tm-nav" aria-label="Dashboard navigation">
-  {navigation.map(({ label, icon: Icon }) => (
-    <button
-      key={label}
-      onClick={() => setActivePage(label)}
-      className={activePage === label ? "tm-active" : ""}
-      title={collapsed ? label : undefined}
-      aria-label={label}
-      aria-current={activePage === label ? "page" : undefined}
-    >
-              <Icon size={24}/>{!collapsed && <span>{label}</span>}
-            </button>
-          ))}
-        </nav>
-      </aside>
 
-      
-<main className="tm-main">
-  <header className="tm-header">
-    <div className="tm-header-controls">
-      <button
-        className="tm-icon-button"
-        aria-label="Notifications coming soon"
-        disabled
-      >
-        <Bell size={24} />
-      </button>
-
-      <button
-        className="tm-icon-button tm-theme-button"
-        onClick={cycleTheme}
-        aria-label={"Current theme: " + theme + ". Click to switch themes."}
-        title={theme === "dark" ? "Moon mode" : "Sun mode"}
-      >
-        <ThemeIcon size={20} />
-      </button>
-
-      <span className="tm-divider" />
-
-      <button
-        className="tm-user-button"
-        disabled
-        aria-label="Profile coming soon"
-      >
-        <span className="tm-avatar">
-          <UserRound size={21} />
-        </span>
-        <span>Team Member</span>
-        <ChevronDown size={16} />
-      </button>
-    </div>
-  </header>
-
-  {/* HOME PAGE ONLY */}
-  {activePage === "Home" && (
-    <>
-      <TeamBanner theme={theme} />
-
-      <section className="tm-stats" aria-label="Task summary">
-        {stats.map(([label, Icon], index) => (
-          <div className={"tm-stat tm-stat-" + index} key={label}>
-            <span className="tm-stat-icon">
-              <Icon size={36} />
-            </span>
-            <div>
-              <strong>—</strong>
-              <span>{label}</span>
+        <TeamBanner theme={theme}/>
+        <section className="tm-stats" aria-label="Task summary">
+          {stats.map(([label, Icon], index) => (
+            <div className={"tm-stat tm-stat-" + index} key={label}>
+              <span className="tm-stat-icon"><Icon size={36}/></span>
+              <div><strong>—</strong><span>{label}</span></div>
             </div>
-          </div>
-        ))}
-      </section>
-
-      <div className="tm-panels">
-        <section className="tm-card">
-          <div className="tm-card-heading">
-            <h2>
-              <ClipboardList size={22} /> My Tasks
-            </h2>
-            <button className="tm-link" disabled>
-              View All <ArrowRight size={18} />
-            </button>
-          </div>
->>>>>>> 97e7cc3ba71eabfdb318418b107c3bcf0e2fc364:frontend/src/TEAMMEMB/Dashboard.jsx
-
-          <div className="tm-empty">
-            <ClipboardList size={30} />
-            <p>No tasks assigned yet.</p>
-          </div>
+          ))}
         </section>
 
-        <section className="tm-card tm-project-card">
-          <div className="tm-card-heading">
-            <h2>
-              <FolderOpen size={22} /> Project Details
-            </h2>
-          </div>
-
-          <div className="tm-empty">
-            <FolderOpen size={30} />
-            <p>Project details will appear here.</p>
-          </div>
-        </section>
-      </div>
-    </>
-  )}
-
-  {/* TASK PAGE ONLY */}
-  {activePage === "Task" && (
-  <Tasks
-    theme={theme}
-    onOpenChecklist={() => setActivePage("Checklist")}
-    hero={
-  <TeamBanner
-  projectName="Task Center"
-  tagline="Your Assigned Work • Deadlines • Submissions"
-  artwork="task"
-/>
+        <div className="tm-panels">
+          <section className="tm-card">
+            <div className="tm-card-heading">
+              <h2><ClipboardList size={22}/> My Tasks</h2>
+              <button className="tm-link" disabled>View All <ArrowRight size={18}/></button>
+            </div>
+            <div className="tm-empty"><ClipboardList size={30}/><p>No tasks assigned yet.</p></div>
+          </section>
+          <section className="tm-card tm-project-card">
+            <div className="tm-card-heading"><h2><FolderOpen size={22}/> Project Details</h2></div>
+            <div className="tm-empty"><FolderOpen size={30}/><p>Project details will appear here.</p></div>
+          </section>
+        </div>
+      </main>
+    </div>
+  );
 }
-  />
-)}
-</main>
 
+export function TeamMemberTasks() {
+  const [collapsed, toggleSidebar] = useTeamMemberSidebar();
+  const [theme, cycleTheme] = useTeamMemberTheme();
+  const navigate = useNavigate();
+  return (
+    <div className={"tm-dashboard tm-task-shell" + (collapsed ? " tm-collapsed" : "")} data-theme={theme}>
+      <TeamMemberSidebar active="Task" collapsed={collapsed} onToggle={toggleSidebar}/>
+      <main className="tm-main">
+        <TeamMemberHeader theme={theme} onToggleTheme={cycleTheme}/>
+        <Tasks theme={theme} onOpenChecklist={() => navigate("/team-member/checklist")}
+          hero={<TeamBanner projectName="Task Center" tagline="Your Assigned Work • Deadlines • Submissions" artwork="task" theme={theme}/>}/>
+      </main>
     </div>
   );
 }
