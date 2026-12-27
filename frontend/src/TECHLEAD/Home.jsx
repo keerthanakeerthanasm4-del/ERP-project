@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import {
   Activity,
   ArrowLeftRight,
@@ -22,9 +22,43 @@ import {
 } from "lucide-react";
 
 import { API_URL } from "../api.js";
+import TechLeadProfile from "./TechLeadProfile.jsx";
+import TaskStudio from "./TaskStudio.jsx";
+import ProjectWorkspace from "./ProjectWorkspace.jsx";
 import "./Home.css";
 
 const THEME_KEY = "nexus-tech-lead-theme";
+const iconAnimations = new WeakMap();
+
+function animateClickedIcon(event) {
+  const control = event.target.closest?.("button, a");
+  const icon = event.target.closest?.("svg") || control?.querySelector("svg");
+  if (!icon?.animate || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  iconAnimations.get(icon)?.cancel();
+  const animation = icon.animate([
+    { transform: "translateY(0) scale(1)" },
+    { transform: "translateY(-4px) scale(1.2) rotate(-10deg)", offset: .4 },
+    { transform: "translateY(1px) scale(.96) rotate(4deg)", offset: .75 },
+    { transform: "translateY(0) scale(1)" },
+  ], { duration: 580, easing: "cubic-bezier(.2,.7,.2,1)" });
+  iconAnimations.set(icon, animation);
+
+  const bounds = icon.getBoundingClientRect();
+  const ripple = document.createElement("span");
+  Object.assign(ripple.style, {
+    position: "fixed", pointerEvents: "none", zIndex: "9999",
+    left: `${bounds.left + bounds.width / 2 - 18}px`,
+    top: `${bounds.top + bounds.height / 2 - 18}px`,
+    width: "36px", height: "36px", borderRadius: "50%",
+    border: "2px solid #d2b7ff", boxShadow: "0 0 14px #b48aff88",
+  });
+  document.body.appendChild(ripple);
+  const glow = ripple.animate([
+    { transform: "scale(.65)", opacity: .9 },
+    { transform: "scale(1.8)", opacity: 0 },
+  ], { duration: 580, easing: "ease-out" });
+  glow.finished.then(() => ripple.remove(), () => ripple.remove());
+}
 
 const NAV_ITEMS = [
   { label: "Home", icon: House, path: "/tech-lead" },
@@ -32,6 +66,47 @@ const NAV_ITEMS = [
   { label: "Assign Tasks", icon: ClipboardCheck, path: "/tech-lead/assign-tasks" },
   { label: "My Profile", icon: UserRound, path: "/tech-lead/profile" },
 ];
+
+function SidebarArtwork() {
+  return <div className="tl-sidebar-art" aria-hidden="true">
+    <svg className="tl-art-clipboard" viewBox="0 0 230 210" fill="none">
+      <defs>
+        <linearGradient id="tl-clip-fill" x1="50" y1="35" x2="170" y2="170" gradientUnits="userSpaceOnUse">
+          <stop stopColor="#d9b3ff"/><stop offset=".48" stopColor="#9b62d4"/><stop offset="1" stopColor="#502777"/>
+        </linearGradient>
+        <radialGradient id="tl-clip-halo">
+          <stop stopColor="#b473ff" stopOpacity=".36"/><stop offset="1" stopColor="#9a55f0" stopOpacity="0"/>
+        </radialGradient>
+        <filter id="tl-clip-glow" x="-50%" y="-50%" width="200%" height="200%">
+          <feGaussianBlur stdDeviation="5"/>
+        </filter>
+      </defs>
+      <ellipse cx="113" cy="125" rx="110" ry="80" fill="url(#tl-clip-halo)"/>
+      <ellipse cx="111" cy="173" rx="87" ry="20" stroke="#a35fe2" strokeWidth="3" opacity=".55" filter="url(#tl-clip-glow)"/>
+      <ellipse cx="111" cy="173" rx="87" ry="20" stroke="#c18bff" strokeWidth="1.3" opacity=".7"/>
+      <g transform="rotate(-10 109 106)">
+        <rect x="58" y="39" width="102" height="133" rx="13" stroke="#b479fa" strokeWidth="7" opacity=".6" filter="url(#tl-clip-glow)"/>
+        <rect x="58" y="39" width="102" height="133" rx="13" fill="#342044" stroke="url(#tl-clip-fill)" strokeWidth="4"/>
+        <rect x="65" y="46" width="88" height="119" rx="8" fill="#402653" stroke="#8b57b5" strokeWidth="1.2"/>
+        <path d="M89 39H129V51H89Z" fill="url(#tl-clip-fill)" stroke="#dbb5ff" strokeWidth="1.4"/>
+        <path d="M100 39V33A9 9 0 0 1 118 33V39" fill="#a76cdb" stroke="#d9b3ff" strokeWidth="2"/>
+        <circle cx="109" cy="33" r="3" fill="#432456"/>
+        {[76, 103, 130].map((y) => <g key={y} stroke="#c99af5" strokeLinecap="round" strokeLinejoin="round">
+          <path d={`M76 ${y}L80 ${y + 4}L87 ${y - 4}`} strokeWidth="2.8"/>
+          <path d={`M97 ${y}H140`} strokeWidth="3" opacity=".8"/>
+        </g>)}
+      </g>
+      <circle cx="155" cy="155" r="22" fill="#492963" stroke="#d5aaff" strokeWidth="3"/>
+      <path d="M145 155L152 162L166 147" stroke="#e6cbff" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"/>
+      <g fill="#d7b1ff"><path d="M185 72L187 78L193 80L187 82L185 88L183 82L177 80L183 78Z"/><circle cx="42" cy="117" r="2"/></g>
+    </svg>
+    <svg className="tl-art-waves" viewBox="0 0 240 76" preserveAspectRatio="none" fill="none">
+      {Array.from({ length: 12 }, (_, i) => <path key={i}
+        d={`M-20 ${18 + i * 4} C45 ${-25 + i * 4}, 104 ${92 + i * 2}, 160 ${45 + i * 3} S230 ${12 + i * 3}, 260 ${25 + i * 3}`}
+        stroke="#ae73ed" strokeWidth="1.2" opacity={.55 - i * .025} />)}
+    </svg>
+  </div>;
+}
 
 function readUser() {
   try {
@@ -1898,6 +1973,9 @@ function EmptyState({ icon: Icon, title, message }) {
 }
 
 export default function Home({
+  profileMode = false,
+  taskMode = false,
+  projectsMode = false,
   userName,
   onNavigate,
   onLogout,
@@ -1907,6 +1985,8 @@ export default function Home({
   onViewDeadlines,
 }) {
   const navigate = useNavigate();
+  const location = useLocation();
+  const activeLabel = profileMode ? "My Profile" : taskMode ? "Assign Tasks" : projectsMode ? "My Projects" : "Home";
   const user = readUser();
 
   const displayName = userName || user?.name || "Tech Lead";
@@ -1919,6 +1999,24 @@ export default function Home({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [noticeOpen, setNoticeOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
+  const accountRef = useRef(null);
+
+  useEffect(() => {
+    if (!accountOpen) return;
+    function closeOutside(event) {
+      if (!accountRef.current?.contains(event.target)) setAccountOpen(false);
+    }
+    function closeOnEscape(event) {
+      if (event.key === "Escape") setAccountOpen(false);
+    }
+    document.addEventListener("pointerdown", closeOutside);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", closeOutside);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [accountOpen]);
 
   useEffect(() => {
     try {
@@ -1929,6 +2027,7 @@ export default function Home({
   }, [theme]);
 
   useEffect(() => {
+    if (profileMode || taskMode) return;
     const auth = token();
 
     if (!auth) {
@@ -1973,7 +2072,7 @@ export default function Home({
 
     fetchDashboard();
     return () => controller.abort();
-  }, []);
+  }, [profileMode, taskMode, projectsMode]);
 
   const totals = useMemo(() => {
     const memberIds = new Set();
@@ -2057,6 +2156,7 @@ export default function Home({
     <div
       className={`tl-dashboard ${collapsed ? "tl-collapsed" : ""}`}
       data-theme={theme}
+      onClickCapture={animateClickedIcon}
     >
       <aside className="tl-sidebar">
         <div className="tl-brand">
@@ -2083,16 +2183,18 @@ export default function Home({
           {NAV_ITEMS.map(({ label, icon: Icon, path }) => (
             <button
               key={label}
-              className={label === "Home" ? "tl-active" : ""}
+              className={label === activeLabel ? "tl-active" : ""}
               onClick={() => go(label, path)}
               title={collapsed ? label : undefined}
-              aria-current={label === "Home" ? "page" : undefined}
+              aria-current={label === activeLabel ? "page" : undefined}
             >
               <Icon size={22} />
               {!collapsed && <span>{label}</span>}
             </button>
           ))}
         </nav>
+
+        {!collapsed && <SidebarArtwork />}
 
         <button
           className="tl-logout"
@@ -2106,7 +2208,9 @@ export default function Home({
 
       <main className="tl-main">
         <header className="tl-topbar">
-          <div className="tl-topbar-spacer" />
+          <div className="tl-topbar-spacer">
+            {(profileMode || taskMode || projectsMode) && <span className="tl-profile-crumb">Workspace <span>›</span> <b>{profileMode ? "My Profile" : projectsMode ? "My Projects" : "Task Studio"}</b></span>}
+          </div>
 
           <div className="tl-top-actions">
             <div className="tl-notice-wrap">
@@ -2151,7 +2255,19 @@ export default function Home({
 
             <span className="tl-top-divider" />
 
-            <button
+            {taskMode || profileMode || projectsMode ? <div className="tl-account-wrap" ref={accountRef}>
+              <button className="tl-user-chip" onClick={() => setAccountOpen((open) => !open)}
+                aria-expanded={accountOpen} aria-label={`Account menu for ${displayName}`}>
+                <span className="tl-user-avatar">{user?.profileImage
+                  ? <img src={user.profileImage} alt="" /> : <UserRound size={18} />}</span>
+                <span className="tl-account-name"><b>{displayName}</b><small>Tech Lead</small></span>
+                <ChevronDown size={15} />
+              </button>
+              {accountOpen && <div className="tl-account-menu">
+                <button onClick={() => { setAccountOpen(false); go("My Profile", "/tech-lead/profile"); }}><UserRound size={16} /> My Profile</button>
+                <button onClick={() => { setAccountOpen(false); logout(); }}><LogOut size={16} /> Log Out</button>
+              </div>}
+            </div> : <button
               className="tl-user-chip"
               onClick={() => go("My Profile", "/tech-lead/profile")}
             >
@@ -2160,10 +2276,12 @@ export default function Home({
               </span>
               <b>{displayName}</b>
               <ChevronDown size={15} />
-            </button>
+            </button>}
           </div>
         </header>
 
+        <div className="tl-page-enter" key={location.pathname}>
+        {profileMode ? <TechLeadProfile /> : taskMode ? <TaskStudio /> : projectsMode ? <ProjectWorkspace projects={projects} loading={loading} error={error} /> : <>
         <div className="tl-action-row">
           <button
             className="tl-primary-button"
@@ -2364,6 +2482,8 @@ export default function Home({
             message="Team updates, task changes and proof submissions will appear here when the activity API is connected."
           />
         </section>
+        </>}
+        </div>
       </main>
     </div>
   );

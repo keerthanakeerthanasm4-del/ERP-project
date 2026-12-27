@@ -3374,6 +3374,9 @@ export default function App() {
       </Route>
       <Route path="/dashboard" element={<RoleDashboard />} />
       <Route path="/tech-lead" element={<TechLeadHome />} />
+      <Route path="/tech-lead/profile" element={<TechLeadHome profileMode />} />
+      <Route path="/tech-lead/assign-tasks" element={<TechLeadHome taskMode />} />
+      <Route path="/tech-lead/projects" element={<TechLeadHome projectsMode />} />
       <Route path="/project-lead/welcome" element={<ProjectLeadCover />} />
       <Route path="/project-lead" element={<ProjectLeadLayout />}>
         <Route index element={<Navigate to="dashboard" replace />} />

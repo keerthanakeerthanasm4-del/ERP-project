@@ -280,6 +280,7 @@ model Task {
   title String
   description String?
   taskOrder Int
+  startDate DateTime?
   deadline DateTime
   priority Priority @default(MEDIUM)
   status WorkStatus @default(TODO)
