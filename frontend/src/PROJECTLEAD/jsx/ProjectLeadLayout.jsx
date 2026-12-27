@@ -1,9 +1,24 @@
-import { NavLink, Navigate, Outlet, useNavigate } from "react-router-dom";
+import { NavLink, Navigate, Outlet, useNavigate, useLocation } from "react-router-dom";
+import { useState } from "react";
+import { CalendarDays, Moon, Sun } from "lucide-react";
 import Particles from "./Particles.jsx";
+import WorkspaceMotion from "./WorkspaceMotion.jsx";
 import "../css/ProjectLeadLayout.css";
 import "../css/ProjectLeadMotion.css";
+import "../css/ProjectLeadThemes.css";
+import "../css/FullCanvasMotion.css";
 export default function ProjectLeadLayout() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const [theme, setTheme] = useState(() => {
+    const saved = localStorage.getItem("projectLeadTheme");
+    return ["midnight", "silver"].includes(saved) ? saved : "midnight";
+  });
+  function changeTheme() {
+    const nextTheme = theme === "midnight" ? "silver" : "midnight";
+    setTheme(nextTheme);
+    localStorage.setItem("projectLeadTheme", nextTheme);
+  }
   const token =
     localStorage.getItem("token") ||
     sessionStorage.getItem("token");
@@ -27,17 +42,17 @@ export default function ProjectLeadLayout() {
   if (user.role !== "PROJECT_LEAD") {
     return <Navigate to="/dashboard" replace />;
   }
-  const initials = user.name?.split(/\s+/).map(part => part[0]).slice(0, 2).join("").toUpperCase() || "PL";
   function logout() {
     localStorage.removeItem("token");
     sessionStorage.removeItem("token");
     localStorage.removeItem("user");
     navigate("/login", { replace: true });
   }
-  return <main className="pl-app-shell">
+  return <main className="pl-app-shell" data-pl-theme={theme}>
+    <WorkspaceMotion />
     <div className="pl-global-particles" aria-hidden="true">
       <Particles
-        particleColors={["#ffffff", "#d9b8ff", "#8b5cf6"]}
+        particleColors={theme === "silver" ? ["#3A0F34", "#EAAA00", "#755000"] : ["#ffffff", "#d9b8ff", "#8b5cf6"]}
         particleCount={200}
         particleSpread={10}
         speed={0.1}
@@ -74,22 +89,14 @@ export default function ProjectLeadLayout() {
         <NavLink to="/project-lead/projects" className={({
           isActive
         }) => `pl-side-link${isActive ? " is-active" : ""}`}><svg viewBox="0 0 24 24"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6H10l2 2h7.5A1.5 1.5 0 0 1 21 9.5v8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z" /><path d="M3 10h18" /></svg><span>Projects</span></NavLink>
+        <NavLink to="/project-lead/meetings" className={({ isActive }) => `pl-side-link${isActive ? " is-active" : ""}`}><CalendarDays size={19} /><span>Meetings</span></NavLink>
         <NavLink to="/project-lead/profile" end className={({
           isActive
         }) => `pl-side-link${isActive ? " is-active" : ""}`}><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg><span>Profile</span></NavLink>
-        <NavLink
-          to="/project-lead/create-project"
-          className={({ isActive }) =>
-              `pl-side-link${isActive ? " is-active" : ""}`
-          }
-          >
-          Create Project
-      </NavLink>
       </nav>
-      <div className="pl-sidebar-bottom"><div className="pl-sidebar-note"><span className="pl-note-dot" /><div><strong>Project Lead</strong><small>Manage your workspace</small></div></div><button className="pl-sidebar-logout" onClick={logout}>Log out</button></div>
     </aside>
     <section className="pl-main-area">
-      <header className="pl-topbar"><div className="pl-breadcrumb"><span>Workspace</span><b>/</b><strong>{location.pathname.split("/").filter(Boolean).slice(-1)[0]?.replaceAll("-", " ") || "Dashboard"}</strong></div><button className="pl-account-button" onClick={() => navigate("/project-lead/profile")}><span className="pl-account-avatar">{initials}</span><span className="pl-account-copy"><strong>{user.name || "Project Lead"}</strong><small>Project Lead</small></span><span className="pl-account-chevron">⌄</span></button></header>
+      <header className="pl-topbar"><div className="pl-breadcrumb"><span>Workspace</span><b>/</b><strong>{location.pathname.split("/").filter(Boolean).slice(-1)[0]?.replaceAll("-", " ") || "Dashboard"}</strong></div><div className="pl-topbar-actions"><button className="pl-theme-toggle" type="button" onClick={changeTheme} aria-label={`Switch to ${theme === "midnight" ? "Ice Silver" : "Midnight"} theme`} title={`Switch to ${theme === "midnight" ? "Ice Silver" : "Midnight"} theme`}>{theme === "midnight" ? <Sun size={16} /> : <Moon size={16} />}<span>{theme === "midnight" ? "Ice Silver" : "Midnight"}</span></button><button className="pl-topbar-logout" type="button" onClick={logout}>Log out</button></div></header>
       <Outlet />
     </section>
   </main>;

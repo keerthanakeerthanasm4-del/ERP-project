@@ -360,7 +360,7 @@ function HODDashboard() {
   const fetchHODMeetings = useCallback(async () => {
     try {
       const response = await fetch(
-        "http://localhost:5000/api/hod/meetings",
+        `${API_URL}/api/hod/meetings`,
         {
           headers: getHodAuthHeaders()
         }
@@ -441,7 +441,7 @@ function HODDashboard() {
   const updateMeetingStatus = async (meetingId, newStatus) => {
     try {
       const response = await fetch(
-        `http://localhost:5000/api/hod/meetings/${meetingId}/status`,
+        `${API_URL}/api/hod/meetings/${meetingId}/status`,
         {
           method: "PATCH",
           headers: {

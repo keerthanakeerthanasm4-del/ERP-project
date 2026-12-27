@@ -1,0 +1,24 @@
+/* One continuous viewport scene, including sidebar and header. */
+.pl-app-shell[data-pl-theme] { isolation:isolate; position:relative; }
+.pl-app-shell[data-pl-theme] > .workspace-motion {
+  position:fixed!important; inset:0!important; width:100vw!important;
+  height:100vh!important; height:100dvh!important; z-index:0!important;
+  pointer-events:none!important; overflow:hidden;
+}
+.pl-app-shell[data-pl-theme] .pl-main-area {
+  background:transparent!important; position:relative; z-index:1;
+}
+.pl-app-shell[data-pl-theme] .pl-sidebar {
+  z-index:5; background:color-mix(in srgb,var(--pl-surface-2) 68%,transparent)!important;
+  animation:none!important;
+}
+.pl-app-shell[data-pl-theme] .pl-topbar {
+  background:color-mix(in srgb,var(--pl-surface) 70%,transparent)!important;
+}
+.pl-app-shell[data-pl-theme] :is(.pl-dashboard-content,.pl-feature-page,.pl-profile-page,.create-project-page,.pd-page,.phases-page) {
+  background:transparent!important;
+}
+.pl-app-shell[data-pl-theme] .workspace-motion .wm-flow {opacity:.85;}
+.pl-app-shell[data-pl-theme] .workspace-motion .wm-aurora {opacity:.65;}
+.pl-app-shell[data-pl-theme] .workspace-motion .wm-stars {opacity:.7;}
+/* Keep the scene visible in empty space; cards and form controls stay opaque. */
