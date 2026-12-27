@@ -1,6 +1,7 @@
 
 import { useState } from "react";
 import "./profile.css";
+import profileBanner from "../assets/astronaut-navy-banner.png";
 
 const defaultProfile = {
   name: "Neha M.N.",
@@ -76,6 +77,8 @@ export default function Profile() {
       </p>
 
       <div className="profile-content">
+
+        {/* EXISTING PROFILE CARD */}
         <div className="profile-card">
           <div className="profile-avatar">
             <img
@@ -115,8 +118,8 @@ export default function Profile() {
             ))}
 
             <p>
-  <strong>Designation:</strong> Team Member
-</p>
+              <strong>Designation:</strong> Team Member
+            </p>
           </div>
 
           <div className="profile-actions">
@@ -141,6 +144,15 @@ export default function Profile() {
             )}
           </div>
         </div>
+
+        {/* ASTRONAUT IMAGE BESIDE PROFILE */}
+        <div className="profile-banner">
+          <img
+            src={profileBanner}
+            alt="Astronaut working on laptop in navy space"
+          />
+        </div>
+
       </div>
     </div>
   );
