@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useState } from "react";
-import { API_URL } from "../../api.js";
+
+import { useState } from "react";
 import "../css/ProjectPhases.css";
 
 const STATUS_LABELS = {

@@ -18,26 +18,22 @@ function useProjects() {
       navigate("/login", { replace: true });
       return;
     }
-
-    async function loadProjects() {
-      try {
-        const response = await fetch(`${API}/api/project-lead/my-projects`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.message || "Unable to load projects.");
-        setProjects(Array.isArray(data.projects) ? data.projects : []);
-      } catch (requestError) {
-        setError(requestError.message || "Unable to connect to the backend.");
-      } finally {
-        setLoading(false);
+    fetch(`${API}/api/project-lead/my-projects`, {
+      headers: {
+        Authorization: `Bearer ${token}`
       }
-    }
-
-    loadProjects();
+    }).then(async r => {
+      const d = await r.json();
+      if (!r.ok) throw Error(d.message || "Unable to load projects.");
+      setProjects(d.projects || []);
+    }).catch(e => setError(e.message)).finally(() => setLoading(false));
   }, [navigate]);
-
-  return { projects, setProjects, loading, error, navigate };
+  return {
+    projects,
+    loading,
+    error,
+    navigate
+  };
 }
 
 export function ProjectLeadProjects() {

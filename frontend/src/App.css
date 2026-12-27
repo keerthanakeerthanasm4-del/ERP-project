@@ -5,7 +5,7 @@
 ========================================= */
 
 :root {
-  --campus-image: url("/campus-bg.jpg");
+  --campus-image: linear-gradient(145deg, #14234e, #1677ff);
 
   --blue: #1677ff;
   --cyan: #08c3ef;

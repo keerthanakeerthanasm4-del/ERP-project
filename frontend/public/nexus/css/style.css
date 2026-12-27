@@ -247,16 +247,20 @@
 @media(prefers-reduced-motion:reduce){.calm-ribbons,.calm-travel,.calm-dawn svg,.calm-mark{animation:none!important}}.paused .calm-ribbons,.paused .calm-travel,.paused .calm-dawn svg,.paused .calm-mark{animation-play-state:paused!important}
 
 
-/* Balanced typography timing: gently staggered, never rushed or sluggish. */
+/* Opening logo and lettering. */
 #intro{transition:opacity .32s ease,visibility .32s}
-.intro-mark,.intro-halo,.intro-core:before,.intro-core:after,.intro-ring{animation-duration:2.1s}
-.intro-mark .draw{animation-duration:1.12s;animation-delay:.10s}
-.intro-mark .dot{animation-duration:1.05s;animation-delay:.18s}
-.intro-name{animation:intro-type .38s .22s both}
-.intro-tag{animation:intro-type .38s .48s both}
-.intro-name .cine-letter{animation:quick-type .56s both;animation-delay:calc(.28s + var(--letter,0)*.05s)}
-.intro-tag .cine-letter{animation:quick-type .50s both;animation-delay:calc(.56s + var(--letter,0)*.022s)}
-.intro-progress:after{animation-duration:2.05s}
+.intro-mark,.intro-halo,.intro-core:before,.intro-core:after,.intro-ring{animation-duration:4s}
+.intro-mark{animation-name:opening-logo;animation-timing-function:ease-in-out}
+.intro-mark .draw{animation-duration:2.5s;animation-delay:.15s}
+.intro-mark .dot{animation-duration:1.8s;animation-delay:.65s}
+.intro-name{animation:intro-type .8s .9s both}
+.intro-tag{animation:intro-type .8s 1.6s both}
+.intro-name .cine-letter{animation:quick-type .8s both;animation-delay:calc(1s + var(--letter,0)*.065s)}
+.intro-tag .cine-letter{animation:quick-type .75s both;animation-delay:calc(1.7s + var(--letter,0)*.025s)}
+.intro-progress:after{animation-duration:4.5s}
+@keyframes opening-logo{0%{opacity:.55;transform:scale(.92);filter:drop-shadow(0 0 8px #ff947d44)}65%{opacity:1;transform:scale(1);filter:drop-shadow(0 0 24px #ff947d77)}100%{opacity:1;transform:scale(1);filter:drop-shadow(0 0 30px #ff947d88)}}
+body.opening{overflow:hidden}
+.mode-home .frame>nav,.mode-home .frame>.hero,.mode-home .frame>.statusbar{visibility:visible;opacity:1}
 .caption-word{animation:quick-type .55s both;animation-delay:calc(var(--w)*.065s)}
 .cine-letter{will-change:auto}
 @keyframes quick-type{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}

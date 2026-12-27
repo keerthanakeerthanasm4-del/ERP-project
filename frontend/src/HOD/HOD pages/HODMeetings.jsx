@@ -1,5 +1,5 @@
 
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import "../HOD styles/HODMeetings.css";
 import { API_URL } from "../../api.js";
@@ -134,7 +134,36 @@ const formatTime = (time) => {
 // TYPED TIME
 // =====================================
 
-const TimePicker = ({ label, name, value, onChange }) => {
+const parseTimeParts = (time) => {
+  const match = String(time || "").trim().match(/^(\d{1,2}):(\d{2})(?:\s*(AM|PM))?$/i);
+  if (!match) return { hour: "", minute: "", period: "" };
+
+  let hour = Number(match[1]);
+  let period = match[3]?.toUpperCase() || "";
+  if (!period) {
+    period = hour >= 12 ? "PM" : "AM";
+    hour = hour % 12 || 12;
+  }
+  return { hour: String(hour), minute: match[2], period };
+};
+
+const TimePicker = ({ label, value, onChange }) => {
+  const [parts, setParts] = useState(() => parseTimeParts(value));
+
+  useEffect(() => {
+    // Keep the segmented picker in sync when its controlled value changes.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setParts(parseTimeParts(value));
+  }, [value]);
+
+  const updatePart = (key, nextValue) => {
+    const nextParts = { ...parts, [key]: nextValue };
+    setParts(nextParts);
+    onChange(nextParts.hour && nextParts.minute && nextParts.period
+      ? `${Number(nextParts.hour)}:${nextParts.minute} ${nextParts.period}`
+      : "");
+  };
+
   return (
     <div className="hod-form-group">
       <label>{label}</label>
@@ -477,6 +506,8 @@ const HODMeetings = ({
   // =====================================
 
   useEffect(() => {
+    // Start async refreshes; state updates occur after network responses.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchMeetings();
     fetchProjects();
 
@@ -697,8 +728,13 @@ const HODMeetings = ({
       return;
     }
 
-    const start = getTimeMinutes(`${formData.startTime} ${formData.period}`);
-    const end = getTimeMinutes(`${formData.endTime} ${formData.period}`);
+    const start = getTimeMinutes(formData.startTime);
+    const end = getTimeMinutes(formData.endTime);
+
+    if (start < 8 * 60 || end > 17 * 60) {
+      window.alert("Meetings must be scheduled between 8:00 AM and 5:00 PM.");
+      return;
+    }
 
     if (start === null || end === null || end <= start) {
       window.alert(
@@ -905,6 +941,11 @@ const HODMeetings = ({
           <h1>Meetings</h1>
           <p>Manage your department meetings</p>
         </div>
+        <img
+          className="hod-meeting-astronaut"
+          src="/nexus/asset/hod-meeting-astronaut.png"
+          alt="Astronauts collaborating around a holographic meeting table"
+        />
       </div>
 
       {/* TODAY'S MEETINGS */}

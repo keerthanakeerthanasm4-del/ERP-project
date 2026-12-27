@@ -1,6 +1,7 @@
 
-import { useCallback, useState, useEffect } from "react";
+import { useCallback, useState, useEffect, useRef } from "react";
 import { API_URL } from "../../api.js";
+import nexusLogo from "../../assets/nexus-logo.png";
 
 import HODProjects from "./HODProjects";
 import CreateProjectLead from "./CreateProjectLead.jsx";
@@ -15,10 +16,13 @@ import {
   UserPlus,
   LogOut,
   Bell,
+  BellRing,
   Clock,
   Plus,
   ArrowRight,
   ShieldCheck,
+  Music2,
+  VolumeX,
   Cpu,
   Bot,
   X,
@@ -52,21 +56,104 @@ const redirectToLogin = () => {
   window.location.replace("/login");
 };
 
+// =====================================
+// COMMON HELPERS
+// =====================================
+
+const normalize = (value) => {
+  const normalizedValue =
+    value && typeof value === "object"
+      ? value.project_name ||
+        value.projectName ||
+        value.name ||
+        value.project_id ||
+        value.id
+      : value;
+
+  return String(normalizedValue || "")
+    .trim()
+    .toLowerCase();
+};
+
+const getMeetingId = (meeting) =>
+  meeting.meeting_id ||
+  meeting.meetingId ||
+  meeting.id;
+
+const getProjectLeadApproval = (meeting) =>
+  meeting.project_lead_approval_status ||
+  meeting.projectLeadApprovalStatus ||
+  meeting.project_lead_status ||
+  meeting.projectLeadStatus ||
+  meeting.project_lead_approval ||
+  meeting.projectLeadApproval ||
+  "";
+
+const hasProjectLeadApproved = (meeting) => {
+  const leadStatus = normalize(getProjectLeadApproval(meeting)).replace(/[\s-]+/g, "_");
+  if (leadStatus) return ["approved", "accepted", "project_lead_approved"].includes(leadStatus);
+  const status = normalize(meeting.status).replace(/[\s-]+/g, "_");
+  return ["approved", "fixed", "confirmed", "pending_hod", "awaiting_hod", "project_lead_approved", "approved_by_project_lead"].includes(status);
+};
+
+const isAwaitingHodDecision = (meeting) => {
+  const status = normalize(meeting.status).replace(/[\s-]+/g, "_");
+  if (!hasProjectLeadApproved(meeting)) return false;
+  const hodStatus = normalize(
+    meeting.hod_approval_status || meeting.hodApprovalStatus || meeting.hod_status
+  ).replace(/[\s-]+/g, "_");
+
+  if (hodStatus) return ["pending", "pending_hod", "awaiting_hod"].includes(hodStatus);
+  return ["pending", "pending_hod", "awaiting_hod", "project_lead_approved", "approved_by_project_lead"].includes(status);
+};
+
+const getHodStatusLabel = (meeting) => {
+  const status = normalize(meeting.status);
+  if (!hasProjectLeadApproved(meeting)) return "Awaiting Project Lead";
+  if (isAwaitingHodDecision(meeting)) return "Pending";
+  if (["approved", "fixed", "confirmed"].includes(status)) return "Fixed";
+  if (status === "rejected") return "Rejected";
+  return meeting.status || "Pending";
+};
+
+const getMeetingStartTime = (meeting) =>
+  meeting.startTime ||
+  meeting.start_time ||
+  meeting.meeting_start_time ||
+  meeting.from_time ||
+  "";
+
+const getMeetingEndTime = (meeting) =>
+  meeting.endTime ||
+  meeting.end_time ||
+  meeting.meeting_end_time ||
+  meeting.to_time ||
+  "";
+
+const getMeetingRawDate = (meeting) =>
+  meeting.date ||
+  meeting.meetingDate ||
+  meeting.meeting_date ||
+  meeting.scheduledDate ||
+  meeting.scheduled_date ||
+  meeting.meeting_datetime ||
+  "";
+
+// =====================================
+// DASHBOARD
+// =====================================
+
 function HODDashboard() {
   const [activePage, setActivePage] = useState("Dashboard");
-
-  const [showMoreOptions, setShowMoreOptions] = useState(false);
-
-  const [theme, setTheme] = useState(() => {
-    return localStorage.getItem("hodAppearanceTheme") || "midnight";
+  const [hodTheme, setHodTheme] = useState(() => {
+    try { return localStorage.getItem("nexus-theme") === "marigold" ? "marigold" : "lumen"; }
+    catch { return "lumen"; }
   });
-
-  const [showThemeMenu, setShowThemeMenu] = useState(false);
-
-  useEffect(() => {
-    localStorage.setItem("hodAppearanceTheme", theme);
-  }, [theme]);
-
+  const [musicOn, setMusicOn] = useState(() => {
+    try { return localStorage.getItem("nexus-music") !== "off"; } catch { return true; }
+  });
+  const [astronautWaving, setAstronautWaving] = useState(false);
+  const ambientRef = useRef(null);
   const [openCreateMeeting, setOpenCreateMeeting] = useState(false);
 
   // Remembers which Meetings section should open
@@ -82,8 +169,39 @@ function HODDashboard() {
 
   const [selectedMeeting, setSelectedMeeting] = useState(null);
   const [selectedProject, setSelectedProject] = useState(null);
+  const [projectTeamOpen, setProjectTeamOpen] = useState(false);
 
   const [projectsLoading, setProjectsLoading] = useState(true);
+
+  useEffect(() => {
+    if (!selectedProject) return;
+    const latest = projects.find((item) => item.project_id === selectedProject.project_id);
+    if (latest && latest !== selectedProject) setSelectedProject(latest);
+  }, [projects, selectedProject]);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = hodTheme;
+    try { localStorage.setItem("nexus-theme", hodTheme); } catch {}
+    const onTheme = (event) => setHodTheme(event.detail === "marigold" ? "marigold" : "lumen");
+    window.addEventListener("nexus:theme", onTheme);
+    return () => window.removeEventListener("nexus:theme", onTheme);
+  }, [hodTheme]);
+
+  const toggleAmbientMusic = async () => {
+    const audio = ambientRef.current;
+    if (!audio) return;
+    if (musicOn) {
+      audio.pause();
+      setMusicOn(false);
+      try { localStorage.setItem("nexus-music", "off"); } catch {}
+      return;
+    }
+    try {
+      await audio.play();
+      setMusicOn(true);
+      try { localStorage.setItem("nexus-music", "on"); } catch {}
+    } catch { setMusicOn(false); }
+  };
 
   // =====================================
   // DATE AND TIME HELPERS
@@ -209,7 +327,7 @@ function HODDashboard() {
   const getTodayTimeBlocks = () => {
     const today = getLocalDate();
 
-    const DAY_START = 9 * 60;
+    const DAY_START = 8 * 60;
     const DAY_END = 17 * 60;
 
     const todayMeetings = meetings
@@ -323,27 +441,14 @@ function HODDashboard() {
           const status = project.status || "Not available";
           const projectPhases = project.phases || [];
 
-          const phases =
-            projectPhases.length > 0
-              ? projectPhases
-              : Array.from({ length: 5 }, (_, index) => ({
-                  phase_id: `placeholder-${project.project_id}-${index + 1}`,
-                  phase_name: `Phase ${index + 1}`,
-                  is_completed: status.toLowerCase() === "completed",
-                  is_current:
-                    status.toLowerCase() === "active" && index === 0,
-                  is_placeholder: true
-                }));
-
-          return {
-            ...project,
-            name,
-            status,
-            phases,
-            icon
-          };
-        }
-      );
+        return {
+          ...project,
+          name,
+          status,
+          phases: projectPhases,
+          icon
+        };
+      });
 
       setProjects(formattedProjects);
     } catch (error) {
@@ -500,39 +605,6 @@ function HODDashboard() {
     setMeetingInitialSection(section);
     setActivePage("Meetings");
     setShowMoreOptions(false);
-  };
-
-  // =====================================
-  // GET MEETINGS FOR SELECTED PROJECT
-  // =====================================
-
-  const getProjectMeetings = (project) => {
-    if (!project) return [];
-
-    const projectNames = [
-      project.name,
-      project.project_name,
-      project.project_id,
-      project.project_code
-    ]
-      .map(normalize)
-      .filter(Boolean);
-
-    return meetings.filter((meeting) => {
-      const meetingNames = [
-        meeting.project,
-        meeting.projectName,
-        meeting.project_name,
-        meeting.project_id,
-        meeting.projectId
-      ]
-        .map(normalize)
-        .filter(Boolean);
-
-      return meetingNames.some((meetingName) =>
-        projectNames.includes(meetingName)
-      );
-    });
   };
 
   // =====================================
@@ -734,74 +806,95 @@ function HODDashboard() {
   // =====================================
 
   const renderProjectDetails = (project) => {
-    const projectMeetings = getProjectMeetings(project);
+    const formatProjectDate = (value) => {
+      if (!value) return "Not available";
+      const date = new Date(value);
+      return Number.isNaN(date.getTime()) ? "Not available" : date.toLocaleDateString();
+    };
+    const projectPhases = (project.phases || []).filter((phase) => !phase.is_placeholder);
 
     return (
       <div
-        className="meeting-detail-overlay"
+        className="project-modal-overlay"
         onClick={() => setSelectedProject(null)}
       >
         <div
-          className="meeting-detail-modal"
+          className="project-details-modal"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="selected-project-title"
           onClick={(e) => e.stopPropagation()}
         >
-          <div className="meeting-detail-heading">
+          <div className="project-modal-header">
             <div>
-              <h2>{project.name}</h2>
-              <p>Meeting Details</p>
+              <h2 id="selected-project-title">{project.name || project.project_name || "Project Details"}</h2>
+              <p>Project information</p>
             </div>
 
             <button
+              type="button"
               onClick={() => setSelectedProject(null)}
-              className="detail-close"
+              className="project-modal-close"
+              aria-label="Close project details"
             >
               <X />
             </button>
           </div>
 
-          <div className="meeting-detail-body">
-            {projectMeetings.length === 0 ? (
-              <p>No meetings scheduled for this project.</p>
-            ) : (
-              projectMeetings.map((meeting, index) => (
-                <div
-                  className="project-meeting-detail"
-                  key={meeting.meeting_id || index}
-                >
-                  <h3>{meeting.title || "Untitled Meeting"}</h3>
-
-                  <p>
-                    <strong>Team / Project:</strong>{" "}
-                    {getTeamName(meeting)}
-                  </p>
-
-                  <p>
-                    <strong>Date:</strong>{" "}
-                    {formatMeetingDate(meeting)}
-                  </p>
-
-                  <p>
-                    <strong>Start Time:</strong>{" "}
-                    {formatTime(meeting.startTime)}
-                  </p>
-
-                  <p>
-                    <strong>End Time:</strong>{" "}
-                    {formatTime(meeting.endTime)}
-                  </p>
-
-                  <p>
-                    <strong>Venue:</strong> {meeting.venue}
-                  </p>
-
-                  <p>
-                    <strong>Status:</strong>{" "}
-                    {meeting.status || "Pending"}
-                  </p>
+          <div className="project-modal-body">
+            <div className="project-detail-item">
+              <label>Project ID</label>
+              <p>{project.project_id || "Not available"}</p>
+            </div>
+            <div className="project-detail-item">
+              <label>Status</label>
+              <p>{project.status || "Not available"}</p>
+            </div>
+            <div className="project-detail-item project-detail-item-wide">
+              <label>Description</label>
+              <p>{project.description || "No description available"}</p>
+            </div>
+            <div className="project-detail-item">
+              <label>Start Date</label>
+              <p>{formatProjectDate(project.start_date)}</p>
+            </div>
+            <div className="project-detail-item">
+              <label>Deadline</label>
+              <p>{formatProjectDate(project.deadline)}</p>
+            </div>
+            <div className="project-detail-item">
+              <label>Project Lead</label>
+              <p>{project.projectLead?.name || "Not assigned"}</p>
+            </div>
+            <div className="project-detail-item">
+              <label>Project Lead Email</label>
+              <p>{project.projectLead?.email || "Not available"}</p>
+            </div>
+            <div className="project-detail-item">
+              <label>Created On</label>
+              <p>{formatProjectDate(project.created_at)}</p>
+            </div>
+            <div className="project-detail-item project-detail-item-wide">
+              <label className="hod-project-team-heading">Project Team <button type="button" className="hod-team-toggle" aria-expanded={projectTeamOpen} onClick={() => setProjectTeamOpen((open) => !open)}>{projectTeamOpen ? "Hide team" : "Show team"}</button></label>
+              {projectTeamOpen && (project.members || []).length ? <div className="hod-project-team-list">{[...(project.members || [])].sort((a,b) => ({TECH_LEAD:0,TEAM_LEAD:1,TEAM_MEMBER:2}[a.role] ?? 3)-({TECH_LEAD:0,TEAM_LEAD:1,TEAM_MEMBER:2}[b.role] ?? 3)).map((member,index) => <div className="hod-project-team-row" key={member.user_id || member.userId || index}><strong>{member.name || "Unnamed member"}</strong><span>{String(member.role || "UNASSIGNED").replaceAll("_"," ")}</span>{member.email && <small>{member.email}</small>}</div>)}</div> : projectTeamOpen ? <p>No project team members assigned.</p> : null}
+            </div>
+            <div className="project-detail-item project-detail-item-wide">
+              <label>Project Phases</label>
+              {projectPhases.length > 0 ? (
+                <div className="hod-project-phase-list">
+                  {projectPhases.map((phase,index) => <div className="hod-project-phase-row" key={phase.phaseId || phase.phase_id || index}><strong>{phase.phaseName || phase.phase_name || `Phase ${index + 1}`}</strong><span>{phase.status || (phase.is_completed ? "COMPLETED" : "NOT STARTED")}</span>{(phase.objective || phase.deadline) && <small>{phase.objective || ""}{phase.objective && phase.deadline ? " · " : ""}{phase.deadline ? `Due ${formatProjectDate(phase.deadline)}` : ""}</small>}</div>)}
                 </div>
-              ))
-            )}
+              ) : <p>No phases have been created.</p>}
+            </div>
           </div>
+
+          <button
+            type="button"
+            className="project-modal-done"
+            onClick={() => setSelectedProject(null)}
+          >
+            Close Details
+          </button>
         </div>
       </div>
     );
@@ -841,67 +934,35 @@ function HODDashboard() {
 
           <header className="hod-header">
             <div>
-              <h1>WELCOME TO PROGRIS PROJECT PORTAL</h1>
+              <h1>WELCOME TO NEXUS ERP</h1>
               <p>
                 Manage your department's projects and meetings efficiently
               </p>
             </div>
 
             <div className="hod-header-actions">
-              {/* PALETTE ICON */}
-
-              <div className="hod-theme-wrapper">
-                <button
-                  type="button"
-                  className="hod-theme-icon"
-                  onClick={() => setShowThemeMenu((prev) => !prev)}
-                  title="Change theme"
-                  aria-label="Change theme"
-                  aria-expanded={showThemeMenu}
-                >
-                  <Palette size={18} />
-                </button>
-
-                {showThemeMenu && (
-                  <div className="hod-theme-popup">
-                    <button
-                      type="button"
-                      className={theme === "midnight" ? "selected" : ""}
-                      onClick={() => {
-                        setTheme("midnight");
-                        setShowThemeMenu(false);
-                      }}
-                    >
-                      Midnight
-                    </button>
-
-                    <button
-                      type="button"
-                      className={theme === "ice-silver" ? "selected" : ""}
-                      onClick={() => {
-                        setTheme("ice-silver");
-                        setShowThemeMenu(false);
-                      }}
-                    >
-                      Ice Silver
-                    </button>
-
-                    <button
-                      type="button"
-                      className={theme === "blush-blue" ? "selected" : ""}
-                      onClick={() => {
-                        setTheme("blush-blue");
-                        setShowThemeMenu(false);
-                      }}
-                    >
-                      Blush Blue
-                    </button>
-                  </div>
-                )}
-              </div>
-
-              {/* NOTIFICATION */}
-
+              <button
+                type="button"
+                className="hod-theme-toggle"
+                aria-label={`Current theme: ${hodTheme === "lumen" ? "Midnight" : "Ice Silver"}. Switch theme`}
+                title={`Switch to ${hodTheme === "lumen" ? "Ice Silver" : "Midnight"}`}
+                onClick={() => setHodTheme((current) => current === "lumen" ? "marigold" : "lumen")}
+              >
+                <span aria-hidden="true">{hodTheme === "lumen" ? "◐" : "◑"}</span>
+                {hodTheme === "lumen" ? "Midnight" : "Ice Silver"}
+              </button>
+              <button
+                type="button"
+                className="hod-theme-toggle hod-music-toggle"
+                aria-label={musicOn ? "Turn background music off" : "Turn background music on"}
+                title={musicOn ? "Turn background music off" : "Turn background music on"}
+                aria-pressed={musicOn}
+                onClick={toggleAmbientMusic}
+              >
+                {musicOn ? <Music2 size={18} /> : <VolumeX size={18} />}
+                Music {musicOn ? "On" : "Off"}
+              </button>
+              <audio ref={ambientRef} src="/nexus/asset/ambient.mp3" loop preload="none" />
               <button
                 className="notification-button"
                 onClick={() => setActivePage("Notifications")}
@@ -951,7 +1012,7 @@ function HODDashboard() {
             style={{ cursor: "pointer" }}
           >
             <div className="banner-icon">
-              <Bell />
+              <BellRing />
             </div>
 
             <div className="banner-divider"></div>
@@ -978,6 +1039,27 @@ function HODDashboard() {
               </div>
             </div>
 
+            <div className="banner-action-group">
+            <div className="banner-orbit-scene">
+            <div
+              className={`banner-astronaut${astronautWaving ? " is-waving" : ""}`}
+              role="img"
+              aria-label={astronautWaving ? "Astronaut waving" : "Relaxed astronaut floating"}
+              onPointerMove={(event) => {
+                setAstronautWaving(true);
+                const box = event.currentTarget.getBoundingClientRect();
+                const tilt = ((event.clientX - box.left) / box.width - 0.5) * 10;
+                event.currentTarget.style.setProperty("--astronaut-tilt", `${tilt}deg`);
+              }}
+              onPointerLeave={(event) => {
+                setAstronautWaving(false);
+                event.currentTarget.style.setProperty("--astronaut-tilt", "0deg");
+              }}
+            >
+              <img src="/nexus/asset/hod-relaxed-astronaut.png" alt="" />
+              <img src="/nexus/asset/hod-waving-astronaut.png" alt="" />
+            </div>
+            </div>
             <button
               className="banner-button"
               onClick={(e) => {
@@ -992,6 +1074,7 @@ function HODDashboard() {
             >
               View Details <ArrowRight size={20} />
             </button>
+            </div>
           </section>
 
           {/* QUICK ACTIONS */}
@@ -1029,6 +1112,8 @@ function HODDashboard() {
               <ArrowRight className="quick-arrow" />
             </button>
           </section>
+
+
 
           {/* TODAY'S DYNAMIC MEETING SLOTS */}
 
@@ -1215,23 +1300,13 @@ function HODDashboard() {
                           <span
                             key={phase.phase_id || index}
                             className={`phase-block ${
-                              phase.is_completed
+                              phase.is_completed || String(phase.status).toUpperCase() === "COMPLETED"
                                 ? "completed"
-                                : phase.is_current
+                                : phase.is_current || ["IN_PROGRESS", "APPROVED"].includes(String(phase.status).toUpperCase())
                                   ? "current"
                                   : "pending"
                             }`}
-                            title={`${phase.phase_name}${
-                              phase.is_placeholder
-                                ? ` • ${
-                                    phase.is_current
-                                      ? "In progress"
-                                      : phase.is_completed
-                                        ? "Completed"
-                                        : "Not started"
-                                  }`
-                                : ""
-                            }`}
+                            title={`${phase.phaseName || phase.phase_name || `Phase ${index + 1}`} • ${phase.status || (phase.is_completed ? "Completed" : "Not started")}`}
                           />
                         ))}
                       </div>
@@ -1271,18 +1346,16 @@ function HODDashboard() {
   // =====================================
 
   return (
-    <div
-      className="hod-app hod-layout"
-      data-theme={theme}
-    >
-      {/* SIDEBAR */}
+    <div className="hod-layout" data-hod-theme={hodTheme}>
 
-      <aside className="hod-sidebar">
-        <nav className="sidebar-navigation">
-
-          {/* FIRST FOUR NAVIGATION OPTIONS */}
-
-          {navigation.slice(0, 4).map((item) => (
+      {/* SIDEBAR NAVIGATION */}
+      <nav className="hod-sidebar" aria-label="HOD dashboard navigation">
+        <div className="sidebar-brand">
+          <img className="svce-logo" src={nexusLogo} alt="Nexus ERP" />
+          <div><h2>NEXUS ERP</h2><p>HOD Portal</p></div>
+        </div>
+        <div className="sidebar-navigation">
+          {navigation.map((item) => (
             <button
               key={item.name}
               className={`sidebar-link ${
@@ -1297,46 +1370,27 @@ function HODDashboard() {
 
                 setShowMoreOptions(false);
               }}
-              title={item.name}
             >
               {item.icon}
               <span>{item.name}</span>
             </button>
           ))}
-          {/* MORE OPTIONS / CREATE PROJECT LEAD */}
+        </div>
+        <button
+          className="sidebar-link"
+          onClick={() => {
+            localStorage.removeItem("token");
+            localStorage.removeItem("user");
+            sessionStorage.removeItem("token");
+            sessionStorage.removeItem("user");
 
-          {navigation.length > 4 && (
-            <button
-              type="button"
-              className={`sidebar-link ${
-                activePage === "Create Project Lead" ? "active" : ""
-              }`}
-              onClick={() => {
-                if (!showMoreOptions) {
-                  setShowMoreOptions(true);
-                } else {
-                  setActivePage("Create Project Lead");
-                  setShowMoreOptions(false);
-                }
-              }}
-              title={
-                showMoreOptions
-                  ? "Create Project Lead"
-                  : "More Options"
-              }
-              aria-expanded={showMoreOptions}
-            >
-              {showMoreOptions ? <UserPlus /> : <MoreHorizontal />}
-
-              <span>
-                {showMoreOptions
-                  ? "Create Project Lead"
-                  : "More Options"}
-              </span>
-            </button>
-          )}
-        </nav>
-      </aside>
+            window.location.href = "/";
+          }}
+        >
+          <LogOut />
+          <span>Logout</span>
+        </button>
+      </nav>
 
       {/* MAIN CONTENT */}
 

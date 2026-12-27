@@ -75,7 +75,13 @@ function ProjectCard({ project, onOpen }) {
 }
 
 export default function ProjectLeadDashboard() {
-  const [user, setUser] = useState(null);
+  const [user] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem("user") || "null");
+    } catch {
+      return null;
+    }
+  });
   const [projects, setProjects] = useState([]);
   const [notifications, setNotifications] = useState([]);
   const [notificationsLoading, setNotificationsLoading] = useState(true);
@@ -84,14 +90,9 @@ export default function ProjectLeadDashboard() {
   const navigate = useNavigate();
 
   useEffect(() => {
-    try {
-      const storedUser = localStorage.getItem("user") || sessionStorage.getItem("user");
-      setUser(storedUser ? JSON.parse(storedUser) : null);
-    } catch {
-      setUser(null);
-    }
+    const token =
+      localStorage.getItem("token") || sessionStorage.getItem("token");
 
-    const token = localStorage.getItem("token") || sessionStorage.getItem("token");
     if (!token) {
       navigate("/login", { replace: true });
       return;

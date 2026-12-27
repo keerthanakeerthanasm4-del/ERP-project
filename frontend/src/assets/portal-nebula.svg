@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <radialGradient id="space"><stop stop-color="#162a50"/><stop offset=".55" stop-color="#080e24"/><stop offset="1" stop-color="#02050c"/></radialGradient>
+    <radialGradient id="cloud"><stop stop-color="#6e55bc" stop-opacity=".65"/><stop offset=".5" stop-color="#245ca4" stop-opacity=".32"/><stop offset="1" stop-color="#152a62" stop-opacity="0"/></radialGradient>
+    <filter id="dust"><feTurbulence type="fractalNoise" baseFrequency=".008 .018" numOctaves="4" seed="8"/><feColorMatrix type="saturate" values="0"/></filter>
+    <mask id="fade"><ellipse cx="1120" cy="420" rx="620" ry="310" fill="white"/></mask>
+  </defs>
+  <path fill="url(#space)" d="M0 0h1600v900H0z"/>
+  <ellipse cx="1120" cy="420" rx="680" ry="360" fill="url(#cloud)" transform="rotate(-18 1120 420)"/>
+  <path d="M0 0h1600v900H0z" filter="url(#dust)" mask="url(#fade)" opacity=".12"/>
+  <g fill="#d5e6ff" opacity=".7">
+    <circle cx="130" cy="120" r="1.5"/><circle cx="245" cy="570" r="1"/><circle cx="390" cy="220" r="2"/><circle cx="510" cy="740" r="1.5"/><circle cx="620" cy="95" r="1"/><circle cx="710" cy="390" r="1.5"/><circle cx="850" cy="170" r="2"/><circle cx="950" cy="680" r="1"/><circle cx="1060" cy="260" r="1.5"/><circle cx="1190" cy="520" r="2"/><circle cx="1260" cy="130" r="1"/><circle cx="1360" cy="340" r="1.5"/><circle cx="1480" cy="700" r="2"/><circle cx="1530" cy="190" r="1"/>
+  </g>
+</svg>
