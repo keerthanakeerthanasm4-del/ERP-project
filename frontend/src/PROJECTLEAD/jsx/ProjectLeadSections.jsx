@@ -29,11 +29,12 @@ function useProjects() {
     }).catch(e => setError(e.message)).finally(() => setLoading(false));
   }, [navigate]);
   return {
-    projects,
-    loading,
-    error,
-    navigate
-  };
+  projects,
+  setProjects,
+  loading,
+  error,
+  navigate
+};
 }
 
 export function ProjectLeadProjects() {

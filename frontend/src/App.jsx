@@ -3371,7 +3371,7 @@ export default function App() {
         <Route path="dashboard" element={<ProjectLeadDashboard />} />
         <Route path="projects" element={<ProjectLeadProjects />} />
         <Route path="profile" element={<ProjectLeadProfile />} />s
-        <Route path="create-project" element={<CreateProject />} />
+        <Route path="create-project" element={<ProjectLeadProjects />} />
         <Route path="projects/:projectId" element={<ProjectDetails />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
