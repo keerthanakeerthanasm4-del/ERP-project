@@ -1,3 +1,4 @@
+import CreateProject from "./PROJECTLEAD/jsx/CreateProject.jsx";
 import HODDashboard from "./HOD/HOD pages/HODDashboard.jsx";
 import { useState, useEffect, useRef } from "react";
 import { Link, Navigate, Route, Routes, useNavigate } from "react-router-dom";
@@ -6,12 +7,12 @@ import portalNebula from "./assets/portal-nebula.svg";
 import Dashboard from "./Dashboard";
 import { API_URL } from "./api.js";
 import ProjectLeadDashboard from "./PROJECTLEAD/jsx/ProjectLeadDashboard.jsx";
-import CreateProject from "./PROJECTLEAD/jsx/CreateProject.jsx";
 import ProjectDetails from "./PROJECTLEAD/jsx/ProjectDetails.jsx";
 import ProjectLeadProfile from "./PROJECTLEAD/jsx/ProjectLeadProfile.jsx";
 import ProjectLeadCover from "./PROJECTLEAD/jsx/ProjectLeadCover.jsx";
 import ProjectLeadLayout from "./PROJECTLEAD/jsx/ProjectLeadLayout.jsx";
 import { ProjectLeadProjects } from "./PROJECTLEAD/jsx/ProjectLeadSections.jsx";
+import ProjectLeadMeetings from "./PROJECTLEAD/jsx/ProjectLeadMeetings.jsx";
 import Home from "./pages/LandingPage";
 
 
@@ -3369,7 +3370,8 @@ export default function App() {
         <Route index element={<Navigate to="dashboard" replace />} />
         <Route path="dashboard" element={<ProjectLeadDashboard />} />
         <Route path="projects" element={<ProjectLeadProjects />} />
-        <Route path="profile" element={<ProjectLeadProfile />} />s
+        <Route path="meetings" element={<ProjectLeadMeetings />} />
+        <Route path="profile" element={<ProjectLeadProfile />} />
         <Route path="create-project" element={<CreateProject />} />
         <Route path="projects/:projectId" element={<ProjectDetails />} />
       </Route>

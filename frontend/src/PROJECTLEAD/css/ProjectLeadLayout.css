@@ -196,6 +196,10 @@
   font-weight: 650;
 }
 
+.pl-topbar-actions { display: flex; align-items: center; gap: 9px; }
+.pl-topbar-logout { min-height: 36px; padding: 0 12px; border: 1px solid var(--pl-border, #e7eaf2); border-radius: 11px; background: var(--pl-surface-2, #f5f7fc); color: var(--pl-text, #13213d); font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; transition: background-color .18s ease,border-color .18s ease,transform .18s ease; }
+.pl-topbar-logout:hover { border-color: var(--pl-accent, #eaaa00); background: var(--pl-raised, #eceff4); transform: translateY(-1px); }
+
 .pl-account-button {
   display: flex;
   align-items: center;
@@ -326,6 +330,46 @@
   .pl-global-particles {
     left: 220px;
   }
+}
+
+/* Floating Project Lead navigation dock */
+.pl-app-shell { padding-bottom: 94px; }
+.pl-sidebar {
+  position: fixed;
+  inset: auto auto max(14px, env(safe-area-inset-bottom)) 50%;
+  z-index: 30;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  height: auto;
+  padding: 8px;
+  border: 1px solid #ffffff24;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--pl-surface, #171427) 88%, transparent);
+  box-shadow: 0 14px 40px #0005;
+  backdrop-filter: blur(20px);
+  transform: translateX(-50%);
+}
+.pl-brand-lockup,.pl-sidebar-rule,.pl-side-label,.pl-sidebar-note { display: none; }
+.pl-side-nav { display: flex; align-items: center; gap: 5px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.pl-side-nav::-webkit-scrollbar { display: none; }
+.pl-side-link { min-height: 44px; flex: none; padding: 0 14px; white-space: nowrap; }
+.pl-sidebar-bottom { display: none; }
+.pl-main-area { width: 100%; margin-left: 0; padding-bottom: 88px; }
+.pl-global-particles { inset: 0; }
+
+@media (max-width: 560px) {
+  .pl-app-shell { padding-bottom: 86px; }
+  .pl-sidebar { bottom: max(10px, env(safe-area-inset-bottom)); max-width: calc(100vw - 18px); gap: 4px; padding: 6px; border-radius: 15px; }
+  .pl-side-nav { gap: 2px; }
+  .pl-side-link { min-height: 42px; gap: 7px; padding: 0 10px; font-size: 12px; }
+  .pl-side-link svg { width: 17px; height: 17px; }
+  .pl-topbar-actions { gap: 6px; }
+  .pl-topbar-logout { min-height: 36px; padding: 0 9px; font-size: 11px; }
+  .pl-main-area { padding-bottom: 78px; }
 }
 
 @media (max-width: 720px) {
