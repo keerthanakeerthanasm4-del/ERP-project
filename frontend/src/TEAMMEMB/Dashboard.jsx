@@ -2,7 +2,7 @@ import Tasks from "./Tasks";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   ArrowRight, Bell, ChevronDown, CircleAlert, CircleCheck, ClipboardList,
-  Clock3, FolderOpen, History, House, ListChecks, Menu, Moon, Star, Sun,
+  Clock3, FolderOpen, History, House, ListChecks, Menu, Moon,  Sun,
   UserRound, UsersRound,
 } from "lucide-react";
 import "./Dashboard.css";
@@ -442,7 +442,7 @@ function drawCircuitBackdrop(ctx, width, time) {
   ctx.restore();
 }
 
-function BannerArtwork() {
+function BannerArtwork({ variant = "home" }) {
   const canvasRef = useRef(null);
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -490,6 +490,19 @@ function BannerArtwork() {
       const spread = sceneWidth/520;
       ctx.setTransform(k,0,0,k,(canvas.width-sceneWidth*k)/2,(canvas.height-230*k)/2);
       drawCircuitBackdrop(ctx,sceneWidth,t);
+      if (variant === "task") {
+  const taskGlow = ctx.createRadialGradient(
+    sceneWidth * .55, 115, 10,
+    sceneWidth * .55, 115, 260
+  );
+
+  taskGlow.addColorStop(0, "rgba(65,115,255,.18)");
+  taskGlow.addColorStop(.5, "rgba(115,80,255,.12)");
+  taskGlow.addColorStop(1, "rgba(65,115,255,0)");
+
+  ctx.fillStyle = taskGlow;
+  ctx.fillRect(0, 0, sceneWidth, 260);
+}
       // Stretch the ribbon and atmospheric lighting across the available
       // space while keeping the individual 3D objects in proportion.
       ctx.save();
@@ -507,12 +520,21 @@ function BannerArtwork() {
       for (let band = 0; band < 17; band++) {
         const offset = (band-8)*.9;
         const ribbon = ctx.createLinearGradient(0,170,520,70);
-        const shine = .13+.22*Math.sin(band/16*Math.PI);
-        ribbon.addColorStop(0,"rgba(132,157,226,.04)");
-        ribbon.addColorStop(.34,"rgba(133,170,239,"+shine+")");
-        ribbon.addColorStop(.57,"rgba(188,159,226,"+shine+")");
-        ribbon.addColorStop(.8,"rgba(244,131,164,"+shine+")");
-        ribbon.addColorStop(1,"rgba(132,157,226,.04)");
+const shine = .13+.22*Math.sin(band/16*Math.PI);
+
+if (variant === "task") {
+  ribbon.addColorStop(0,"rgba(70,105,255,.04)");
+  ribbon.addColorStop(.34,"rgba(65,145,255,"+shine+")");
+  ribbon.addColorStop(.57,"rgba(120,95,255,"+shine+")");
+  ribbon.addColorStop(.8,"rgba(170,110,255,"+shine+")");
+  ribbon.addColorStop(1,"rgba(70,105,255,.04)");
+} else {
+  ribbon.addColorStop(0,"rgba(132,157,226,.04)");
+  ribbon.addColorStop(.34,"rgba(133,170,239,"+shine+")");
+  ribbon.addColorStop(.57,"rgba(188,159,226,"+shine+")");
+  ribbon.addColorStop(.8,"rgba(244,131,164,"+shine+")");
+  ribbon.addColorStop(1,"rgba(132,157,226,.04)");
+}
         ctx.beginPath();
         ctx.moveTo(-15,175+offset);
         ctx.bezierCurveTo(80,204+offset,110,112+offset+wave,205,148+offset);
@@ -572,38 +594,437 @@ function BannerArtwork() {
         drawMesh(renderer,mesh,x*spread+pointerX*depth*3,y+pointerY*depth*2,
           [angles[0]+pointerY*depth*.035,angles[1]+pointerX*depth*.055,angles[2]],scale*size,swing);
       }
+      function drawTaskObject(type, x, y, size, t, phase = 0) {
+  ctx.save();
+  ctx.translate(x, y + Math.sin(t * 1.2 + phase) * 4);
+  ctx.scale(size, size);
+
+// Soft warm floating platform
+ctx.save();
+ctx.scale(1.25, .20);
+
+const glow = ctx.createRadialGradient(0, 0, 2, 0, 0, 48);
+glow.addColorStop(0, "rgba(190,151,92,.28)");
+glow.addColorStop(.45, "rgba(166,132,174,.13)");
+glow.addColorStop(1, "rgba(166,132,174,0)");
+
+ctx.fillStyle = glow;
+ctx.beginPath();
+ctx.arc(0, 0, 48, 0, Math.PI * 2);
+ctx.fill();
+ctx.restore();
+
+  // Animated blue-violet orbit ring
+ctx.save();
+ctx.rotate(t * .35 + phase);
+
+ctx.strokeStyle = "rgba(157,125,157,.38)";
+ctx.lineWidth = 2;
+ctx.beginPath();
+ctx.ellipse(0, 24, 37, 9, -.12, 0, Math.PI * 2);
+ctx.stroke();
+
+// Orbiting light
+ctx.fillStyle = "#a9caff";
+ctx.shadowColor = "#638dff";
+ctx.shadowBlur = 12;
+ctx.beginPath();
+ctx.arc(37, 24, 3, 0, Math.PI * 2);
+ctx.fill();
+
+ctx.restore();
+
+  // Object shadow
+  ctx.shadowColor = "#b49a78";
+ctx.shadowBlur = 9;
+const blue = "#b58b32";
+const purple = "#806080";
+const light = "#f5eee2";
+
+  if (type === "checklist" || type === "calendar") {
+    const g = ctx.createLinearGradient(-22, -30, 24, 30);
+g.addColorStop(0, "#fffdf7");
+g.addColorStop(.55, "#eee4d3");
+g.addColorStop(1, "#d8c6a8");
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.roundRect(-23, -31, 46, 59, 7);
+    ctx.fill();
+
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = purple;
+    ctx.lineWidth = 3;
+
+    // Binding rings
+    for (let i = -1; i <= 1; i++) {
+      ctx.beginPath();
+      ctx.arc(i * 12, -30, 4, Math.PI, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    if (type === "checklist") {
+
+      
+
+  // Glowing completion badge
+  ctx.save();
+  ctx.fillStyle = "#6257ef";
+  ctx.shadowColor = "#4779ed";
+  ctx.shadowBlur = 12;
+  ctx.beginPath();
+  ctx.arc(15, -23, 7, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = "#ffffff";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(11, -23);
+  ctx.lineTo(14, -20);
+  ctx.lineTo(19, -26);
+  ctx.stroke();
+  ctx.restore();
+
+  for (let i = 0; i < 3; i++) {
+    ctx.fillStyle = blue;
+        ctx.beginPath();
+        ctx.roundRect(-16, -15 + i * 14, 9, 9, 2);
+        ctx.fill();
+
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(-14, -10 + i * 14);
+        ctx.lineTo(-12, -7 + i * 14);
+        ctx.lineTo(-8, -14 + i * 14);
+        ctx.stroke();
+
+        ctx.fillStyle = "#778ce0";
+        ctx.fillRect(0, -12 + i * 14, 15, 3);
+      }
+    } else {
+      ctx.fillStyle = blue;
+      ctx.font = "bold 25px Arial";
+      ctx.textAlign = "center";
+      ctx.fillText("✓", 0, 10);
+      // Calendar date label
+ctx.fillStyle = "#6257ef";
+ctx.font = "bold 9px Arial";
+ctx.textAlign = "center";
+ctx.fillText("DUE", 0, 23);
+      // Calendar deadline indicator
+ctx.fillStyle = "#f0a6df";
+ctx.shadowColor = "#a56cff";
+ctx.shadowBlur = 10;
+ctx.beginPath();
+ctx.arc(16, -20, 5, 0, Math.PI * 2);
+ctx.fill();
+ctx.shadowBlur = 0;
+    }
+  }
+  if (type === "calendar") {
+  // Floating deadline clock
+  ctx.save();
+  ctx.translate(27, 18);
+
+  ctx.fillStyle = "#edf2ff";
+  ctx.shadowColor = "#7796ff";
+  ctx.shadowBlur = 12;
+
+  ctx.beginPath();
+  ctx.arc(0, 0, 9, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = "#6257ef";
+  ctx.lineWidth = 1.8;
+
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(0, -5);
+  ctx.moveTo(0, 0);
+  ctx.lineTo(4, 2);
+  ctx.stroke();
+
+  ctx.restore();
+}
+  if (type === "folder") {
+    const g = ctx.createLinearGradient(-25, -15, 25, 25);
+   g.addColorStop(0, "#d9b76b");
+   g.addColorStop(1, "#806080");
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.roundRect(-26, -18, 52, 39, 7);
+    ctx.fill();
+    // Submission document peeking out
+ctx.fillStyle = "#e5edff";
+ctx.beginPath();
+ctx.roundRect(-12, -12, 25, 27, 3);
+ctx.fill();
+
+ctx.fillStyle = "#b58b32";
+ctx.fillRect(-7, -6, 14, 2);
+ctx.fillRect(-7, 0, 11, 2);
+ctx.fillRect(-7, 6, 8, 2);
+
+   ctx.fillStyle = "#ead4a5";
+    ctx.beginPath();
+    ctx.roundRect(-22, -25, 25, 12, 4);
+    ctx.fill();
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 24px Arial";
+    ctx.textAlign = "center";
+    ctx.fillText("✓", 8, 10);
+  }
+
+  if (type === "chart") {
+    const heights = [18, 29, 42];
+    heights.forEach((h, i) => {
+      const g = ctx.createLinearGradient(0, -h, 0, 0);
+      g.addColorStop(0, "#e5c477");
+      g.addColorStop(1, "#806080");
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.roundRect(-24 + i * 18, -h, 12, h, 4);
+      ctx.fill();
+    });
+    // Rising progress trend line
+ctx.save();
+ctx.strokeStyle = "#ffffff";
+ctx.lineWidth = 2.5;
+ctx.shadowColor = "#83baff";
+ctx.shadowBlur = 8;
+
+ctx.beginPath();
+ctx.moveTo(-25, -8);
+ctx.lineTo(-8, -19);
+ctx.lineTo(8, -25);
+ctx.lineTo(25, -43);
+ctx.stroke();
+
+// Progress points
+[-25, -8, 8, 25].forEach((x, i) => {
+  const y = [-8, -19, -25, -43][i];
+
+  ctx.fillStyle = "#dce8ff";
+  ctx.beginPath();
+  ctx.arc(x, y, 2.5, 0, Math.PI * 2);
+  ctx.fill();
+});
+
+ctx.restore();
+  }
+
+  if (type === "target") {
+    [23, 16, 9].forEach((r, i) => {
+      ctx.beginPath();
+      ctx.arc(0, -5, r, 0, Math.PI * 2);
+      ctx.strokeStyle = i === 0 ? "#b58b32" : i === 1 ? "#9b789b" : "#f2e7d5";
+      ctx.lineWidth = 5;
+      ctx.stroke();
+    });
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.arc(0, -5, 3, 0, Math.PI * 2);
+    ctx.fill();
+    // Arrow hitting the target
+ctx.save();
+ctx.strokeStyle = "#ffffff";
+ctx.lineWidth = 2.5;
+ctx.shadowColor = "#8bbaff";
+ctx.shadowBlur = 10;
+
+ctx.beginPath();
+ctx.moveTo(9, -14);
+ctx.lineTo(23, -28);
+ctx.stroke();
+
+// Arrow head
+ctx.beginPath();
+ctx.moveTo(16, -28);
+ctx.lineTo(23, -28);
+ctx.lineTo(23, -21);
+ctx.stroke();
+
+ctx.restore();
+  }
+
+  if (type === "bell") {
+    ctx.fillStyle = "#7189f4";
+    ctx.beginPath();
+    ctx.arc(0, -8, 15, Math.PI, 0);
+    ctx.lineTo(17, 12);
+    ctx.lineTo(-17, 12);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = "#f5eee2";
+    ctx.beginPath();
+    ctx.arc(0, 13, 4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#806080";
+    ctx.beginPath();
+    ctx.arc(13, -22, 5, 0, Math.PI * 2);
+    ctx.fill();
+    // Animated notification pulse
+const pulse = 7 + Math.sin(t * 3) * 2;
+
+ctx.strokeStyle = "rgba(150,175,255,.75)";
+ctx.lineWidth = 2;
+ctx.shadowColor = "#7c8dff";
+ctx.shadowBlur = 10;
+
+ctx.beginPath();
+ctx.arc(13, -22, pulse, 0, Math.PI * 2);
+ctx.stroke();
+
+ctx.shadowBlur = 0;
+  }
+
+  if (type === "trophy") {
+    ctx.fillStyle = "#a78bff";
+    ctx.beginPath();
+    ctx.roundRect(-11, -23, 22, 31, 5);
+    ctx.fill();
+    ctx.strokeStyle = "#9b789b";    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.arc(-14, -13, 10, -Math.PI / 2, Math.PI / 2);
+    ctx.arc(14, -13, 10, Math.PI / 2, -Math.PI / 2);
+    ctx.stroke();
+    ctx.fillStyle = "#f5eaff";
+    ctx.font = "bold 16px Arial";
+    ctx.textAlign = "center";
+    ctx.fillText("★", 0, -3);
+    // Animated achievement sparkle
+const trophyGlow = .5 + Math.sin(t * 2.5) * .3;
+
+ctx.fillStyle = `rgba(220,205,255,${trophyGlow})`;
+ctx.shadowColor = "#a78bff";
+ctx.shadowBlur = 16;
+
+ctx.beginPath();
+ctx.arc(17, -27, 3, 0, Math.PI * 2);
+ctx.fill();
+
+ctx.shadowBlur = 0;
+    ctx.fillStyle = purple;
+    ctx.fillRect(-5, 9, 10, 8);
+    ctx.fillRect(-13, 17, 26, 4);
+  }
+
+  if (type === "plane") {
+    ctx.fillStyle = "#d9b76b";
+    // Glowing submission trail
+ctx.save();
+
+const trail = ctx.createLinearGradient(-42, 8, -5, 8);
+trail.addColorStop(0, "rgba(100,110,255,0)");
+trail.addColorStop(1, "rgba(120,190,255,.8)");
+
+ctx.strokeStyle = trail;
+ctx.lineWidth = 3;
+ctx.lineCap = "round";
+ctx.shadowColor = "#658cff";
+ctx.shadowBlur = 10;
+
+ctx.beginPath();
+ctx.moveTo(-42, 12 + Math.sin(t * 3) * 2);
+ctx.quadraticCurveTo(-24, 3, -9, 5);
+ctx.stroke();
+
+ctx.restore();
+    ctx.beginPath();
+    ctx.moveTo(-25, -4);
+    ctx.lineTo(26, -23);
+    ctx.lineTo(9, 22);
+    ctx.lineTo(2, 5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = "#806080";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(2, 5);
+    ctx.lineTo(26, -23);
+    ctx.stroke();
+  }
+
+// Floating sparkle
+ctx.fillStyle = "rgba(178,190,255,.9)";
+ctx.shadowColor = "#8d8bff";
+ctx.shadowBlur = 10;
+ctx.beginPath();
+ctx.arc(27, -28, 2 + Math.sin(t * 2 + phase), 0, Math.PI * 2);
+ctx.fill();
+
+ctx.restore();
+}
       // Each object has its own motion and period.
-      const smooth = n => { const v = Math.max(0,Math.min(1,n)); return v*v*(3-2*v); };
-      place(meshes.check,48,103,[.15,.3,.12+sin(t*.8)*.04],1.18,0,.5);
-      place(meshes.cap,144+3*sin(t*.45),54+2*cos(t*.6),[.48+sin(t*.7)*.07,-.3+sin(t*.45)*.22,-.12],1.3,sin(t*1.4)*.14,.8);
-      place(meshes.chip,340,31,[.6,-.28+sin(t*.65)*.08,.12],.87,0,.7);
-      place(meshes.database,367,111,[.5,-.2+sin(t*.5)*.06,-.1],1.02,0,.9);
-      // The books take turns, including the return motion.
-      const bookCycle = t%16;
-      const turn = smooth((bookCycle-2)/2)*(1-smooth((bookCycle-5)/2));
-      const secondTurn = smooth((bookCycle-9)/2)*(1-smooth((bookCycle-12)/2));
-      const secondBookAngles = [.5,-.38+sin(t*.55)*.1,.15+sin(t*.55)*.05];
-      place(meshes.book2,432,49,secondBookAngles,1.2,0,.7);
-      place(turnPage(meshes.page,Math.PI*secondTurn),432,49,secondBookAngles,1.2,0,.7);
-      const bookAngles = [.55+sin(t*.75)*.045,-.32,-.13+sin(t*.6)*.045];
-      const bookX = 99+cos(t*.6)*1.5;
-      place(meshes.book,bookX,169,bookAngles,1.28,0,1.1);
-      place(turnPage(meshes.page,Math.PI*turn),bookX,169,bookAngles,1.28,0,1.1);
-      const laptopAngles = [.47,-.32+sin(t*.35)*.065,-.12+sin(t*.5)*.018];
-      place(meshes.laptop,267,147,laptopAngles,1.34,0,1);
-      place(makeScreenGlint((1-cos(t*.8))/2),267,147,laptopAngles,1.34,0,1);
-      place(meshes.diploma,395+2*sin(t*.65),186,[.55,-.2,1.06+sin(t*.65)*.1],1.25,0,.85);
-      place(meshes.pencil,474,128,[.15,.2+sin(t*.9)*.4,-.52],1.35,0,.8);
+      // Separate 3D scenes for Home and Task pages.
+if (variant === "task") {
+
+  // Main large task components
+  drawTaskObject("checklist", sceneWidth * .10, 88, 1.4, t, 0);
+  drawTaskObject("calendar", sceneWidth * .36, 72, 1.3, t, 1);
+  drawTaskObject("folder", sceneWidth * .62, 88, 1.4, t, 2);
+  drawTaskObject("chart", sceneWidth * .87, 78, 1.35, t, 3);
+
+  // Smaller floating task accessories
+  drawTaskObject("bell", sceneWidth * .22, 177, .82, t, 1);
+  drawTaskObject("target", sceneWidth * .47, 180, .85, t, 2);
+  drawTaskObject("trophy", sceneWidth * .72, 175, .82, t, 3);
+  drawTaskObject("plane", sceneWidth * .94, 165, .82, t, 4);
+
+} else {
+  // ORIGINAL HOME ANIMATION — KEEP UNCHANGED
+  const sin = Math.sin, cos = Math.cos;
+  const smooth = n => {
+    const v = Math.max(0, Math.min(1, n));
+    return v * v * (3 - 2 * v);
+  };
+
+  place(meshes.check,48,103,[.15,.3,.12+sin(t*.8)*.04],1.18,0,.5);
+  place(meshes.cap,144+3*sin(t*.45),54+2*cos(t*.6),[.48+sin(t*.7)*.07,-.3+sin(t*.45)*.22,-.12],1.3,sin(t*1.4)*.14,.8);
+  place(meshes.chip,340,31,[.6,-.28+sin(t*.65)*.08,.12],.87,0,.7);
+  place(meshes.database,367,111,[.5,-.2+sin(t*.5)*.06,-.1],1.02,0,.9);
+
+  const bookCycle = t % 16;
+  const turn = smooth((bookCycle-2)/2)*(1-smooth((bookCycle-5)/2));
+  const secondTurn = smooth((bookCycle-9)/2)*(1-smooth((bookCycle-12)/2));
+  const secondBookAngles = [.5,-.38+sin(t*.55)*.1,.15+sin(t*.55)*.05];
+
+  place(meshes.book2,432,49,secondBookAngles,1.2,0,.7);
+  place(turnPage(meshes.page,Math.PI*secondTurn),432,49,secondBookAngles,1.2,0,.7);
+
+  const bookAngles = [.55+sin(t*.75)*.045,-.32,-.13+sin(t*.6)*.045];
+  const bookX = 99+cos(t*.6)*1.5;
+
+  place(meshes.book,bookX,169,bookAngles,1.28,0,1.1);
+  place(turnPage(meshes.page,Math.PI*turn),bookX,169,bookAngles,1.28,0,1.1);
+
+  const laptopAngles = [.47,-.32+sin(t*.35)*.065,-.12+sin(t*.5)*.018];
+
+  place(meshes.laptop,267,147,laptopAngles,1.34,0,1);
+  place(makeScreenGlint((1-cos(t*.8))/2),267,147,laptopAngles,1.34,0,1);
+  place(meshes.diploma,395+2*sin(t*.65),186,[.55,-.2,1.06+sin(t*.65)*.1],1.25,0,.85);
+  place(meshes.pencil,474,128,[.15,.2+sin(t*.9)*.4,-.52],1.35,0,.8);
+}
       renderer.paint(ctx);
       [[28,49],[202,24],[355,38],[490,64],[456,186],[180,196]].forEach(([x,y],i) => {
         x *= spread;
         const r = 3.5+1.4*sin(t*1.5+i*1.7);
         const sparkle = ctx.createRadialGradient(x,y,0,x,y,r*3);
-        sparkle.addColorStop(0,"rgba(255,208,226,.35)");
-        sparkle.addColorStop(1,"rgba(255,208,226,0)");
-        ctx.fillStyle = sparkle;
+        if (variant === "task") {
+  sparkle.addColorStop(0,"rgba(115,155,255,.4)");
+  sparkle.addColorStop(1,"rgba(115,155,255,0)");
+} else {
+  sparkle.addColorStop(0,"rgba(255,208,226,.35)");
+  sparkle.addColorStop(1,"rgba(255,208,226,0)");
+}
+ctx.fillStyle = sparkle;
         ctx.fillRect(x-r*3,y-r*3,r*6,r*6);
-        ctx.fillStyle = "rgba(247,188,211,"+(.55+.2*cos(t*1.5+i))+")";
+        ctx.fillStyle = variant === "task"
+  ? "rgba(160,170,255,"+(.55+.2*cos(t*1.5+i))+")"
+  : "rgba(247,188,211,"+(.55+.2*cos(t*1.5+i))+")";
         ctx.beginPath();
         ctx.moveTo(x,y-r*1.7); ctx.lineTo(x+r*.45,y-r*.45);
         ctx.lineTo(x+r*1.4,y); ctx.lineTo(x+r*.45,y+r*.45);
@@ -659,7 +1080,11 @@ function BannerArtwork() {
   return <div className="tm-art" aria-hidden="true"><canvas ref={canvasRef}/></div>;
 }
 
-function TeamBanner({ projectName }) {
+function TeamBanner({
+  projectName,
+  tagline = "Manage • Track • Collaborate • Succeed",
+  artwork = "home"
+}) {
   const bannerRef = useRef(null);
   const copyRef = useRef(null);
   const title = typeof projectName === "string" && projectName.trim()
@@ -730,27 +1155,26 @@ function TeamBanner({ projectName }) {
     <section className="tm-banner" ref={bannerRef}>
       <div className="tm-banner-copy" ref={copyRef}>
         <h1 title={title}>{title}</h1>
-        <p>Manage • Track • Collaborate • Succeed</p>
+<p>{tagline}</p>
         <span className="tm-role"><UsersRound size={21}/> Role: Team Member</span>
       </div>
-      <BannerArtwork/>
+      <BannerArtwork variant={artwork}/>
     </section>
   );
 }
 export default function TeamMemberDashboard() {
   const [collapsed, setCollapsed] = useState(() => window.matchMedia("(max-width: 850px)").matches);
   const [theme, setTheme] = useState(() => {
-    try {
-      const stored = localStorage.getItem("tm-theme");
-      return stored === "light" ? "silver" : ["dark", "silver", "star"].includes(stored) ? stored : "dark";
-    } catch {
-      return "dark";
-    }
+try {
+  const stored = localStorage.getItem("tm-theme");
+  return stored === "silver" || stored === "dark" ? stored : "dark";
+} catch {
+  return "dark";
+}
   });
   const [activePage, setActivePage] = useState("Home");
-  const themeOrder = ["dark", "silver", "star"];
-  const ThemeIcon = ({ dark: Moon, silver: Sun, star: Star })[theme];
-
+  const themeOrder = ["dark", "silver"];
+const ThemeIcon = ({ dark: Moon, silver: Sun })[theme];
   function cycleTheme() {
     const nextTheme = themeOrder[(themeOrder.indexOf(theme) + 1) % themeOrder.length];
     setTheme(nextTheme);
@@ -803,13 +1227,7 @@ export default function TeamMemberDashboard() {
         className="tm-icon-button tm-theme-button"
         onClick={cycleTheme}
         aria-label={"Current theme: " + theme + ". Click to switch themes."}
-        title={
-          theme === "dark"
-            ? "Dark mode"
-            : theme === "silver"
-            ? "Silver mode"
-            : "Star theme"
-        }
+        title={theme === "dark" ? "Moon mode" : "Sun mode"}
       >
         <ThemeIcon size={20} />
       </button>
@@ -884,11 +1302,18 @@ export default function TeamMemberDashboard() {
 
   {/* TASK PAGE ONLY */}
   {activePage === "Task" && (
-    <Tasks
-      theme={theme}
-      onOpenChecklist={() => setActivePage("Checklist")}
-    />
-  )}
+  <Tasks
+    theme={theme}
+    onOpenChecklist={() => setActivePage("Checklist")}
+    hero={
+  <TeamBanner
+  projectName="Task Center"
+  tagline="Your Assigned Work • Deadlines • Submissions"
+  artwork="task"
+/>
+}
+  />
+)}
 </main>
 
     </div>

@@ -18,6 +18,9 @@ const PORT = 5000;
 // Development HOD credentials requested for the login page.
 const HOD_LOGIN_EMAIL = "hodsvce@gmail.com";
 const HOD_LOGIN_PASSWORD = "hodsvce@123";
+const ADMIN_LOGIN_EMAIL = process.env.admin_id;
+const ADMIN_LOGIN_PASSWORD = process.env.admin_password;
+
 
 // Environment variables
 const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID;
@@ -297,11 +300,34 @@ app.post("/api/auth/login", async (req, res) => {
     }
 
     const normalizedEmail = email.trim().toLowerCase();
+    //--------------------------------------
+    // Check for hardcoded admin login
+    //--------------------------------------
+    if (
+      normalizedEmail === ADMIN_LOGIN_EMAIL &&
+      password === ADMIN_LOGIN_PASSWORD
+    ) {
+      const token = jwt.sign(
+        { user_id: null, role: "ADMIN", auth_method: "code" },
+        JWT_SECRET,
+        { expiresIn: "1d" }
+      );
 
-    // --------------------------------
-    // 1. HARDCODED HOD LOGIN
-    // --------------------------------
-
+      return res.json({
+        message: "Admin login successful",
+        token,
+        user: {
+          user_id: null,
+          name: "Admin",
+          usn: null,
+          email: normalizedEmail,
+          role: "ADMIN",
+        },
+      });
+    }
+    //---------------------------------------------
+    //HOD login check
+    //---------------------------------------------
     if (
       normalizedEmail === HOD_LOGIN_EMAIL &&
       password === HOD_LOGIN_PASSWORD
@@ -597,7 +623,23 @@ app.get("/api/project-lead/my-projects", requireAuth, async (req, res) => {
     const projects = await prisma.project.findMany({
       where: { projectLeadId: projectLeadAccountId },
       orderBy: { created_at: "desc" },
-      include: { members: { include: { user: { select: { user_id: true, name: true, usn: true, email: true } } } } },
+      include: {
+        phases: {
+          orderBy: { phase_order: "asc" },
+        },
+        members: {
+          include: {
+            user: {
+              select: {
+                user_id: true,
+                name: true,
+                usn: true,
+                email: true,
+              },
+            },
+          },
+        },
+      },
     });
     res.json({ projects: projects.map(({ members, ...project }) => ({
       ...project,
@@ -1678,6 +1720,93 @@ app.patch("/api/hod/profile/image", async (req, res) => {
     });
   }
 });
+// ======================================================
+// TEAM LEAD - GET ASSIGNED PROJECTS
+// ======================================================
+
+app.get("/api/team-lead/my-projects", requireAuth, async (req, res) => {
+  try {
+    const userId = Number(req.auth.user_id);
+
+    if (!Number.isInteger(userId) || userId < 1) {
+      return res.status(403).json({
+        message: "A valid user account is required."
+      });
+    }
+
+    const projects = await prisma.project.findMany({
+      where: {
+        members: {
+          some: {
+            user_id: userId,
+            role: "TEAM_LEAD"
+          }
+        }
+      },
+      orderBy: {
+        created_at: "desc"
+      },
+      select: {
+        project_id: true,
+        project_name: true,
+        description: true,
+        status: true,
+        start_date: true,
+        deadline: true,
+        phases: {
+          orderBy: {
+            phase_order: "asc"
+          },
+          select: {
+            phase_id: true,
+            phase_name: true,
+            phase_order: true,
+            is_completed: true
+          }
+        },
+        members: {
+          select: {
+            role: true,
+            user: {
+              select: {
+                user_id: true,
+                name: true,
+                usn: true
+              }
+            }
+          }
+        }
+      }
+    });
+
+    const result = projects.map(project => {
+      const totalPhases = project.phases.length;
+      const completedPhases = project.phases.filter(
+        phase => phase.is_completed
+      ).length;
+
+      return {
+        ...project,
+        totalPhases,
+        completedPhases,
+        progressPercent: totalPhases
+          ? Math.round((completedPhases / totalPhases) * 100)
+          : 0
+      };
+    });
+
+    res.json({
+      isTeamLead: projects.length > 0,
+      projects: result
+    });
+  } catch (error) {
+    console.error("Team Lead projects error:", error);
+    res.status(500).json({
+      message: "Unable to load Team Lead projects."
+    });
+  }
+});
+
 /* -------------------------------------------------------
    START SERVER
 ------------------------------------------------------- */

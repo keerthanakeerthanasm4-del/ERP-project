@@ -2,7 +2,7 @@ import HODDashboard from "./HOD/HOD pages/HODDashboard.jsx";
 import { useState, useEffect, useRef } from "react";
 import { Link, Navigate, Route, Routes, useNavigate } from "react-router-dom";
 import "./App.css";
-import portalNebula from "./assets/portal-nebula.webp";
+
 import Dashboard from "./Dashboard";
 import { API_URL } from "./api.js";
 import ProjectLeadDashboard from "./PROJECTLEAD/jsx/ProjectLeadDashboard.jsx";
@@ -1036,11 +1036,8 @@ const LOGIN_GALAXY_STYLES = `
   }
 
   .erp-auth-scene:not(.erp-register-scene) {
-    background:
-      linear-gradient(rgba(0, 0, 0, .18), rgba(0, 0, 0, .18)),
-      url("${portalNebula}") center / cover no-repeat,
-      #02050c;
-  }
+    background: #02050c;
+}
   .erp-shooting-star {
     position: absolute;
     z-index: 1;
@@ -1635,7 +1632,7 @@ const REGISTER_STYLES = `
 
   /* Carry the login and landing page galaxy palette through registration. */
   .erp-register-scene {
-    background: #02050c url("${portalNebula}") center / cover no-repeat;
+   background: #02050c;
     color: #f3f1f8;
   }
 

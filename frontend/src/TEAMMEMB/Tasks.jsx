@@ -1,20 +1,54 @@
-
+import TaskHero3D from "./TaskHero3D";
 
 import { useMemo, useState } from "react";
 import {
-  ClipboardList, CalendarDays, Search, Send, CheckCircle2,
-  Upload, X, Paperclip, List, Grid2X2,
-  Target, BookOpen, Code2, Sparkles
+  ClipboardList,
+  CalendarDays,
+  Search,
+  Send,
+  CheckCircle2,
+  Upload,
+  X,
+  Paperclip,
+  List,
+  Grid2X2,
+  Target,
+  BookOpen,
+  Code2,
+  Sparkles,
+  GraduationCap,
+  Laptop,
+  Database,
+  CalendarCheck,
+  FileCheck,
+  Pencil,
+  ClipboardCheck,
+  AlarmClock,
+  Bell,
+  BriefcaseBusiness,
+  FileText,
+  FolderOpen,
+  ListChecks,
+  Lightbulb,
+  MessageCircle,
+  Rocket,
+  Settings,
+  ShieldCheck,
+  Star,
+  Trophy,
+  Workflow,
+  Zap,
+  ChartNoAxesCombined
 } from "lucide-react";
 import "./Tasks.css";
 
 const initialTasks = [];
 
 const tabs = ["All Tasks", "To Do", "In Progress", "Review", "Completed"];
-
 export default function Tasks({
   theme = "dark",
-  onOpenChecklist = () => {}
+  onOpenChecklist = () => {},
+  hero
 }) {
   const [tasks, setTasks] = useState(initialTasks);
   const [activeTab, setActiveTab] = useState("All Tasks");
@@ -54,69 +88,9 @@ const completionRate = tasks.length
 
   
   return (
-    <div className="tm-tasks-page" data-theme={theme}>
+   <div className="tm-tasks-page" data-theme={theme === "star" ? "dark" : theme}> 
      {/* ANIMATED TASK HERO */}
-<section className="tm-task-hero">
-
-  <div className="tm-task-hero-content">
-    <span className="tm-task-eyebrow">
-      <Sparkles size={14} /> YOUR WORKSPACE
-    </span>
-
-    <h1>Task Command Center</h1>
-
-    
-
-    <div className="tm-hero-progress">
-      <div className="tm-hero-progress-info">
-        <span>Overall completion</span>
-        <strong>{completionRate}%</strong>
-      </div>
-
-      <div className="tm-hero-progress-track">
-        <div
-          className="tm-hero-progress-fill"
-          style={{ width: `${completionRate}%` }}
-        />
-      </div>
-
-      <small>
-        {completedCount} of {tasks.length} tasks completed
-      </small>
-    </div>
-  </div>
-
-  <div className="tm-task-hero-art">
-
-    <div className="tm-orbit tm-orbit-one" />
-    <div className="tm-orbit tm-orbit-two" />
-
-    <div className="tm-floating-icon tm-float-book">
-      <BookOpen size={29} />
-    </div>
-
-    <div className="tm-floating-icon tm-float-code">
-      <Code2 size={30} />
-    </div>
-
-    <div className="tm-floating-icon tm-float-target">
-      <Target size={34} />
-    </div>
-
-    <div className="tm-hero-clipboard">
-      <ClipboardList size={58} />
-      <span />
-      <span />
-      <span />
-    </div>
-
-    <div className="tm-hero-sparkle sparkle-one">✦</div>
-    <div className="tm-hero-sparkle sparkle-two">✧</div>
-    <div className="tm-hero-sparkle sparkle-three">✦</div>
-
-  </div>
-
-</section>
+       {hero}
       <div className="tm-tasks-toolbar">
         <div className="tm-tasks-title">
           <ClipboardList size={23} />
