@@ -1,6 +1,7 @@
 
 import { useCallback, useState, useEffect, useRef } from "react";
 import { API_URL } from "../../api.js";
+import nexusLogo from "../../assets/nexus-logo.png";
 
 import HODProjects from "./HODProjects";
 import CreateProjectLead from "./CreateProjectLead.jsx";
@@ -1040,6 +1041,7 @@ function HODDashboard() {
             </div>
 
             <div className="banner-action-group">
+            <div className="banner-orbit-scene">
             <div
               className={`banner-astronaut${astronautWaving ? " is-waving" : ""}`}
               role="img"
@@ -1057,6 +1059,7 @@ function HODDashboard() {
             >
               <img src="/nexus/asset/hod-relaxed-astronaut.png" alt="" />
               <img src="/nexus/asset/hod-waving-astronaut.png" alt="" />
+            </div>
             </div>
             <button
               className="banner-button"
@@ -1352,13 +1355,17 @@ function HODDashboard() {
   return (
     <div className="hod-layout" data-hod-theme={hodTheme}>
 
-      {/* FLOATING NAVIGATION */}
-      <nav className="hod-floating-nav" aria-label="HOD dashboard navigation">
-        <div className="floating-nav-items">
+      {/* SIDEBAR NAVIGATION */}
+      <nav className="hod-sidebar" aria-label="HOD dashboard navigation">
+        <div className="sidebar-brand">
+          <img className="svce-logo" src={nexusLogo} alt="Nexus ERP" />
+          <div><h2>NEXUS ERP</h2><p>HOD Portal</p></div>
+        </div>
+        <div className="sidebar-navigation">
           {navigation.map((item) => (
             <button
               key={item.name}
-              className={`floating-nav-link ${
+              className={`sidebar-link ${
                 activePage === item.name ? "active" : ""
               }`}
               onClick={() => {
@@ -1368,7 +1375,6 @@ function HODDashboard() {
                   setActivePage(item.name);
                 }
               }}
-              title={item.name}
             >
               {item.icon}
               <span>{item.name}</span>
@@ -1376,7 +1382,7 @@ function HODDashboard() {
           ))}
         </div>
         <button
-          className="floating-nav-link floating-logout-link"
+          className="sidebar-link"
           onClick={() => {
             localStorage.removeItem("token");
             localStorage.removeItem("user");
