@@ -31,8 +31,12 @@ if (!JWT_SECRET) {
 
 // Middleware
 const allowedFrontendOrigins = new Set([
+  "http://localhost:5176",
+"http://127.0.0.1:5176",
   "http://localhost:5173",
   "http://127.0.0.1:5173",
+  "http://localhost:5174",
+  "http://127.0.0.1:5174",
   ...Object.values(os.networkInterfaces()).flatMap((interfaces) =>
     (interfaces || [])
       .filter((address) =>
@@ -1772,10 +1776,17 @@ app.get("/api/team-lead/my-projects", requireAuth, async (req, res) => {
 import installTeamLead from "./teamLead.mjs";
 installTeamLead(app, prisma, requireAuth);
 
-app.listen(PORT, "0.0.0.0", () => {
-  console.log(
-    `Backend running at http://localhost:${PORT}`
-  );
+const server = app.listen(PORT, "0.0.0.0", () => {
+  console.log("Backend running at http://localhost:" + PORT);
+  console.log("SERVER LISTENING:", server.listening);
+});
+
+server.on("close", () => {
+  console.log("SERVER CLOSE EVENT DETECTED");
+});
+
+server.on("error", (err) => {
+  console.error("SERVER ERROR:", err);
 });
 
 /* -------------------------------------------------------

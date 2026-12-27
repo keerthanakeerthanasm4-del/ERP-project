@@ -165,4 +165,132 @@ export default function installTeamLead(app,prisma,requireAuth){
     }
     return {ok:true}
   },{isolationLevel:'Serializable'}))
+
+  // ================= SUBMISSION MANAGEMENT =================
+
+  // Team Lead: Create an image/PDF submission
+  route('post', '/submissions', async (u, b) => {
+    const project_id = str(b.project_id, 100);
+    const phaseId = id(Number(b.phaseId));
+    await lead(prisma, project_id, u);
+
+    const phase = await prisma.projectPhase.findFirst({
+      where: { phase_id: phaseId, project_id },
+      select: { phase_id: true }
+    });
+    if (!phase) fail('Selected phase does not belong to this project.');
+
+    const checklistId = b.checklistId == null ? null : id(Number(b.checklistId));
+    if (checklistId !== null) {
+      const item = await prisma.phaseChecklist.findFirst({
+        where: { id: checklistId, phaseId },
+        select: { id: true }
+      });
+      if (!item) fail('Selected checklist item is invalid.');
+    }
+
+    const match = typeof b.fileData === 'string'
+      ? /^data:(image\/jpeg|image\/png|image\/webp|application\/pdf);base64,([A-Za-z0-9+/]+={0,2})$/.exec(b.fileData)
+      : null;
+    if (!match) fail('Upload a valid JPG, PNG, WEBP or PDF file.');
+
+    const bytes = Buffer.from(match[2], 'base64');
+    if (!bytes.length || bytes.length > 3 * 1024 * 1024 || bytes.toString('base64') !== match[2]) {
+      fail('File must be valid and no larger than 3 MB.');
+    }
+
+    const type = match[1];
+    const valid =
+      (type === 'application/pdf' && bytes.subarray(0, 5).toString() === '%PDF-') ||
+      (type === 'image/png' && bytes.subarray(0, 8).equals(Buffer.from([137,80,78,71,13,10,26,10]))) ||
+      (type === 'image/jpeg' && bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255) ||
+      (type === 'image/webp' && bytes.subarray(0, 4).toString() === 'RIFF' && bytes.subarray(8, 12).toString() === 'WEBP');
+
+    if (!valid) fail('File content does not match its file type.');
+
+    const created = await prisma.submission.create({
+      data: {
+        submissionType: 'OVERALL',
+        title: str(b.title, 160),
+        description: b.description ? str(b.description, 2000) : null,
+        project_id,
+        phaseId,
+        checklistId,
+        submittedById: u,
+        fileName: str(b.fileName, 180),
+        fileType: type,
+        fileSize: bytes.length,
+        fileUrl: b.fileData,
+        status: 'Pending'
+      },
+      select: { id: true, title: true, status: true }
+    });
+
+    return { ok: true, submission: created };
+  });
+  // Team Lead: View all submissions for an assigned project
+  route('get', '/submissions/:projectId', async (u, b, req) => {
+    const project_id = str(req.params.projectId);
+    await lead(prisma, project_id, u);
+
+    return {
+      submissions: await prisma.submission.findMany({
+        where: { project_id },
+        include: {
+          submittedBy: { select: profile },
+          reviewedBy: { select: profile },
+          phase: { select: { phase_id: true, phase_name: true } },
+          checklist: true,
+          task: true
+        },
+        orderBy: { submittedAt: 'desc' }
+      })
+    };
+  });
+
+  // Team Lead: Approve or reject a submission with feedback
+  route('post', '/submissions/:id/review', async (u, b, req) => {
+    const submissionId = id(Number(req.params.id));
+    const status = b.status;
+
+    if (!['Approved', 'Rejected'].includes(status)) {
+      fail('Status must be Approved or Rejected.');
+    }
+
+    if (typeof b.feedback !== 'string' || b.feedback.length > 2000) {
+      fail('Feedback must be 2000 characters or less.');
+    }
+
+    const submission = await prisma.submission.findUnique({
+      where: { id: submissionId },
+      select: { id: true, project_id: true, status: true }
+    });
+
+    if (!submission) fail('Submission not found.', 404);
+
+    await lead(prisma, submission.project_id, u);
+
+    return prisma.submission.update({
+      where: { id: submissionId },
+      data: {
+        status,
+        feedback: b.feedback.trim() || null,
+        reviewedById: u,
+        reviewedAt: new Date()
+      }
+    });
+  });
+
+  // Logged-in user: View their own submissions
+  route('get', '/my-submissions', async u => ({
+    submissions: await prisma.submission.findMany({
+      where: { submittedById: u },
+      include: {
+        project: { select: { project_id: true, project_name: true } },
+        phase: { select: { phase_id: true, phase_name: true } },
+        reviewedBy: { select: profile }
+      },
+      orderBy: { submittedAt: 'desc' }
+    })
+  }));
 }

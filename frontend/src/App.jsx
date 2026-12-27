@@ -1,4 +1,9 @@
 import HODDashboard from "./HOD/HOD pages/HODDashboard.jsx";
+import TeamLeadDashboard from "./TEAMLEAD/pages/TeamLeadDashboard.jsx";
+import TeamLeadProfile from "./TEAMLEAD/pages/TeamLeadProfile.jsx";
+import TeamLeadMeetings from "./TEAMLEAD/pages/TeamLeadMeetings.jsx";
+import TeamLeadTasks from "./TEAMLEAD/pages/TeamLeadTasks.jsx";
+import TeamLeadAssignedWorks from "./TEAMLEAD/pages/TeamLeadAssignedWorks.jsx";
 import { useState, useEffect, useRef } from "react";
 import { Link, Navigate, Route, Routes, useNavigate } from "react-router-dom";
 import "./App.css";
@@ -16,7 +21,7 @@ import Home from "./pages/LandingPage";
 
 
 /* =========================================================
-   API CONFIGURATION — UNCHANGED
+   API CONFIGURATION â€” UNCHANGED
 ========================================================= */
 
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID?.trim() || "";
@@ -40,7 +45,7 @@ function LockIcon() {
 }
 
 /* =========================================================
-   EXISTING LOGIN STORAGE — UNCHANGED
+   EXISTING LOGIN STORAGE â€” UNCHANGED
 ========================================================= */
 
 function saveLogin(data, rememberMe, navigate) {
@@ -168,7 +173,7 @@ const AUTH_STYLES = `
   }
 
   /* ============================================
-     ROTATING BLUE LIGHT — TOP RIGHT
+     ROTATING BLUE LIGHT â€” TOP RIGHT
   ============================================ */
 
   .erp-rays {
@@ -268,7 +273,7 @@ const AUTH_STYLES = `
   }
 
   /* ============================================
-     LOGIN PAGE — EXISTING STYLES
+     LOGIN PAGE â€” EXISTING STYLES
   ============================================ */
 
   .erp-login-stage {
@@ -2118,7 +2123,7 @@ function TargetIllustration() {
 /* =========================================================
    NEW REGISTER LEFT ILLUSTRATION
 
-   FLOATING TEAM CARD — REFERENCE IMAGE
+   FLOATING TEAM CARD â€” REFERENCE IMAGE
 ========================================================= */
 
 function TeamIllustration() {
@@ -2314,7 +2319,7 @@ function TeamIllustration() {
 /* =========================================================
    NEW REGISTER RIGHT ILLUSTRATION
 
-   FLOATING CHECKLIST — REFERENCE IMAGE
+   FLOATING CHECKLIST â€” REFERENCE IMAGE
 ========================================================= */
 
 function ChecklistIllustration() {
@@ -2563,7 +2568,7 @@ function ChecklistIllustration() {
 }
 
 /* =========================================================
-   SHARED EMAIL ICON — REGISTER ONLY
+   SHARED EMAIL ICON â€” REGISTER ONLY
 ========================================================= */
 
 function EmailIcon() {
@@ -2796,7 +2801,7 @@ function LoginPage() {
         to="/"
         className="erp-auth-home"
       >
-        ← Home
+        â† Home
       </Link>
 
       {/* ERP LOGO */}
@@ -2921,7 +2926,7 @@ function LoginPage() {
             >
               {isLoggingIn ? "Signing in..." : "Login"}
 
-              <span aria-hidden="true">→</span>
+              <span aria-hidden="true">â†’</span>
             </button>
           </form>
 
@@ -3086,7 +3091,7 @@ function RegisterPage() {
         to="/"
         className="erp-auth-home"
       >
-        ← Home
+        â† Home
       </Link>
 
       {/* SAME ERP PLANET LOGO */}
@@ -3296,7 +3301,7 @@ function RegisterPage() {
                 : "Create Account"}
 
               <span aria-hidden="true">
-                →
+                â†’
               </span>
             </button>
           </form>
@@ -3346,6 +3351,7 @@ function RoleDashboard() {
   }
 
   if (storedUser?.role === "HOD") return <HODDashboard />;
+if (storedUser?.role === "TEAM_LEAD") return <TeamLeadDashboard />;
   if (storedUser?.role === "PROJECT_LEAD") return <Navigate to="/project-lead/dashboard" replace />;
   if (!storedUser) return <Navigate to="/login" replace />;
   return <Dashboard />;
@@ -3369,10 +3375,15 @@ export default function App() {
         <Route index element={<Navigate to="dashboard" replace />} />
         <Route path="dashboard" element={<ProjectLeadDashboard />} />
         <Route path="projects" element={<ProjectLeadProjects />} />
-        <Route path="profile" element={<ProjectLeadProfile />} />s
+        <Route path="profile" element={<ProjectLeadProfile />} />
         <Route path="create-project" element={<CreateProject />} />
         <Route path="projects/:projectId" element={<ProjectDetails />} />
       </Route>
+      <Route path="/team-lead/dashboard" element={<TeamLeadDashboard />} />
+      <Route path="/team-lead/profile" element={<TeamLeadProfile />} />
+      <Route path="/team-lead/meetings" element={<TeamLeadMeetings />} />
+      <Route path="/team-lead/tasks" element={<TeamLeadTasks />} />
+      <Route path="/team-lead/assigned-works" element={<TeamLeadAssignedWorks />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
