@@ -1,0 +1,73 @@
+/* The approved design did not include these original working ERP controls.
+   Match the existing Nexus palette, without changing landing or signup artwork. */
+.erp-login-options {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:9px;
+  margin:1px 0 12px;
+  color:inherit;
+  font-size:12px;
+  font-weight:600;
+}
+.erp-remember-option {
+  display:inline-flex;
+  align-items:center;
+  gap:7px;
+  cursor:pointer;
+  color:inherit;
+}
+.erp-remember-option input {
+  width:16px!important;
+  height:16px!important;
+  min-height:16px!important;
+  padding:0!important;
+  margin:0!important;
+  accent-color:#ff947d;
+  cursor:pointer;
+}
+.erp-utility-link {
+  background:none;
+  border:0;
+  color:var(--accent,#ff947d);
+  padding:3px 0;
+  font-size:inherit;
+  font-weight:inherit;
+}
+.erp-google-option {
+  display:flex;
+  width:100%;
+  align-items:center;
+  justify-content:center;
+  gap:10px;
+  min-height:40px;
+  margin-top:10px;
+  border:1px solid currentColor;
+  border-radius:10px;
+  background:transparent;
+  color:inherit;
+  font-size:13px;
+  font-weight:650;
+  opacity:.95;
+}
+.erp-google-option:hover:not(:disabled) { background:#ffffff12; }
+#loginForm .primary:disabled,#signupForm .primary:disabled,.erp-google-option:disabled {
+  opacity:.65;
+  cursor:wait;
+}
+#loginForm .form-note:not(:empty),#signupForm .form-note:not(:empty) {
+  font-size:12px;
+  line-height:1.4;
+  overflow-wrap:anywhere;
+  margin:9px 0 0;
+}
+:root[data-theme=marigold] .erp-remember-option input { accent-color:#EAAA00; }
+:root[data-theme=marigold] .erp-utility-link { color:#EAAA00; }
+/* Allow scrolling instead of clipping the added existing controls on shorter screens. */
+@media (max-height:760px) {
+  .mode-login .frame {height:auto!important;min-height:100svh!important}
+  .mode-login .echo-signin {min-height:600px}
+}
+@media (max-width:720px) {
+  .mode-login .echo-signin {min-height:0}
+}

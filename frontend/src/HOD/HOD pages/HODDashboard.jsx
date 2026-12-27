@@ -1,6 +1,5 @@
 
 import { useCallback, useState, useEffect } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
 import { API_URL } from "../../api.js";
 
 import HODProjects from "./HODProjects";
@@ -22,11 +21,13 @@ import {
   ShieldCheck,
   Cpu,
   Bot,
-  X
+  X,
+  Palette,
+  MoreHorizontal
 } from "lucide-react";
 
 import "../HOD styles/HODDashboard.css";
-
+import "../HODTheme.css";
 
 // =====================================
 // AUTH HEADERS
@@ -53,6 +54,19 @@ const redirectToLogin = () => {
 
 function HODDashboard() {
   const [activePage, setActivePage] = useState("Dashboard");
+
+  const [showMoreOptions, setShowMoreOptions] = useState(false);
+
+  const [theme, setTheme] = useState(() => {
+    return localStorage.getItem("hodAppearanceTheme") || "midnight";
+  });
+
+  const [showThemeMenu, setShowThemeMenu] = useState(false);
+
+  useEffect(() => {
+    localStorage.setItem("hodAppearanceTheme", theme);
+  }, [theme]);
+
   const [openCreateMeeting, setOpenCreateMeeting] = useState(false);
 
   // Remembers which Meetings section should open
@@ -485,6 +499,7 @@ function HODDashboard() {
     setOpenCreateMeeting(createForm);
     setMeetingInitialSection(section);
     setActivePage("Meetings");
+    setShowMoreOptions(false);
   };
 
   // =====================================
@@ -576,7 +591,6 @@ function HODDashboard() {
 
   const getNextMeeting = () => {
     const today = getLocalDate();
-
     const now = new Date();
 
     const currentMinutes =
@@ -584,14 +598,10 @@ function HODDashboard() {
 
     return (
       upcomingMeetings.find((meeting) => {
-        // A meeting on a future date is eligible
         if (meeting.normalizedDate > today) {
           return true;
         }
 
-        // Today's meeting must not have started yet.
-        // Using >= includes a meeting starting at exactly
-        // the current meeting's end time.
         if (meeting.normalizedDate === today) {
           const start = getTimeMinutes(meeting.startTime);
 
@@ -838,6 +848,60 @@ function HODDashboard() {
             </div>
 
             <div className="hod-header-actions">
+              {/* PALETTE ICON */}
+
+              <div className="hod-theme-wrapper">
+                <button
+                  type="button"
+                  className="hod-theme-icon"
+                  onClick={() => setShowThemeMenu((prev) => !prev)}
+                  title="Change theme"
+                  aria-label="Change theme"
+                  aria-expanded={showThemeMenu}
+                >
+                  <Palette size={18} />
+                </button>
+
+                {showThemeMenu && (
+                  <div className="hod-theme-popup">
+                    <button
+                      type="button"
+                      className={theme === "midnight" ? "selected" : ""}
+                      onClick={() => {
+                        setTheme("midnight");
+                        setShowThemeMenu(false);
+                      }}
+                    >
+                      Midnight
+                    </button>
+
+                    <button
+                      type="button"
+                      className={theme === "ice-silver" ? "selected" : ""}
+                      onClick={() => {
+                        setTheme("ice-silver");
+                        setShowThemeMenu(false);
+                      }}
+                    >
+                      Ice Silver
+                    </button>
+
+                    <button
+                      type="button"
+                      className={theme === "blush-blue" ? "selected" : ""}
+                      onClick={() => {
+                        setTheme("blush-blue");
+                        setShowThemeMenu(false);
+                      }}
+                    >
+                      Blush Blue
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {/* NOTIFICATION */}
+
               <button
                 className="notification-button"
                 onClick={() => setActivePage("Notifications")}
@@ -845,6 +909,8 @@ function HODDashboard() {
                 <Bell />
                 <span className="notification-count">3</span>
               </button>
+
+              {/* PROFILE */}
 
               <button
                 className="hod-avatar"
@@ -857,6 +923,8 @@ function HODDashboard() {
                   "HOD"
                 )}
               </button>
+
+              {/* LOGOUT */}
 
               <button
                 className="hod-header-logout"
@@ -1003,7 +1071,6 @@ function HODDashboard() {
           {/* DASHBOARD BOTTOM */}
 
           <section className="dashboard-bottom">
-
             {/* UPCOMING MEETINGS */}
 
             <div className="dashboard-card upcoming-card">
@@ -1012,9 +1079,7 @@ function HODDashboard() {
                 <h3>Upcoming Meetings</h3>
 
                 <button
-                  onClick={() =>
-                    openMeetingsPage(false, "upcoming")
-                  }
+                  onClick={() => openMeetingsPage(false, "upcoming")}
                 >
                   View All <ArrowRight size={16} />
                 </button>
@@ -1206,15 +1271,18 @@ function HODDashboard() {
   // =====================================
 
   return (
-    <div className="hod-layout">
-
+    <div
+      className="hod-app hod-layout"
+      data-theme={theme}
+    >
       {/* SIDEBAR */}
 
-      <aside
-        className="hod-sidebar"
-      >
+      <aside className="hod-sidebar">
         <nav className="sidebar-navigation">
-          {navigation.map((item) => (
+
+          {/* FIRST FOUR NAVIGATION OPTIONS */}
+
+          {navigation.slice(0, 4).map((item) => (
             <button
               key={item.name}
               className={`sidebar-link ${
@@ -1226,6 +1294,8 @@ function HODDashboard() {
                 } else {
                   setActivePage(item.name);
                 }
+
+                setShowMoreOptions(false);
               }}
               title={item.name}
             >
@@ -1233,6 +1303,38 @@ function HODDashboard() {
               <span>{item.name}</span>
             </button>
           ))}
+          {/* MORE OPTIONS / CREATE PROJECT LEAD */}
+
+          {navigation.length > 4 && (
+            <button
+              type="button"
+              className={`sidebar-link ${
+                activePage === "Create Project Lead" ? "active" : ""
+              }`}
+              onClick={() => {
+                if (!showMoreOptions) {
+                  setShowMoreOptions(true);
+                } else {
+                  setActivePage("Create Project Lead");
+                  setShowMoreOptions(false);
+                }
+              }}
+              title={
+                showMoreOptions
+                  ? "Create Project Lead"
+                  : "More Options"
+              }
+              aria-expanded={showMoreOptions}
+            >
+              {showMoreOptions ? <UserPlus /> : <MoreHorizontal />}
+
+              <span>
+                {showMoreOptions
+                  ? "Create Project Lead"
+                  : "More Options"}
+              </span>
+            </button>
+          )}
         </nav>
       </aside>
 
@@ -1249,7 +1351,6 @@ function HODDashboard() {
       {/* PROJECT DETAILS POPUP */}
 
       {selectedProject && renderProjectDetails(selectedProject)}
-
     </div>
   );
 }

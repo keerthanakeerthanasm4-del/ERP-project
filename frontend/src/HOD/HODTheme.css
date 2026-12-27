@@ -1,0 +1,231 @@
+
+/* =========================================
+   HOD SHARED THEME SYSTEM
+   Approved UI/UX colour palettes
+========================================= */
+
+.hod-app {
+  font-family: "Inter", sans-serif;
+  min-height: 100vh;
+
+  /* MIDNIGHT - DEFAULT */
+  --background: #100E18;
+  --surface: #211B30;
+  --surface-raised: #211B30;
+  --panel: #211B30;
+  --panel-hover: #2B2340;
+
+  --text: #F3EDF9;
+  --secondary: #F3EDF9;
+  --muted: #B4AABF;
+
+  --accent: #FF947D;
+  --accent-secondary: #D2B7FF;
+  --accent-soft: #211B30;
+  --on-accent: #21131B;
+
+  --header-action: #D2B7FF;
+  --selected: #D2B7FF;
+  --selected-text: #21131B;
+
+  --border: #211B30;
+  --divider: #211B30;
+
+  --success: #D2B7FF;
+  --warning: #FF947D;
+  --danger: #FF947D;
+
+  --shadow: 0 8px 28px rgba(0, 0, 0, 0.20);
+
+  --motion-fast: 160ms;
+  --motion-normal: 220ms;
+  --motion-page: 280ms;
+  --motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  background: var(--background);
+  color: var(--text);
+
+  transition:
+    background 0.25s ease,
+    color 0.25s ease;
+}
+
+
+/* =========================================
+   MIDNIGHT
+   Ink + Lilac + Coral
+========================================= */
+
+.hod-app[data-theme="midnight"] {
+  --background: #100E18;
+
+  --surface: #211B30;
+  --surface-raised: #211B30;
+  --panel: #211B30;
+  --panel-hover: #2B2340;
+
+  --text: #F3EDF9;
+  --secondary: #F3EDF9;
+  --muted: #B4AABF;
+
+  --accent: #FF947D;
+  --accent-secondary: #D2B7FF;
+  --accent-soft: #211B30;
+  --on-accent: #21131B;
+
+  --header-action: #D2B7FF;
+  --selected: #D2B7FF;
+  --selected-text: #21131B;
+
+  --border: #211B30;
+  --divider: #211B30;
+
+  --success: #D2B7FF;
+  --warning: #FF947D;
+  --danger: #FF947D;
+
+  --shadow: 0 8px 28px rgba(0, 0, 0, 0.20);
+}
+
+
+/* =========================================
+   ICE SILVER
+   Silver + Aubergine + Marigold
+========================================= */
+
+.hod-app[data-theme="ice-silver"] {
+  --background: #DDE3E8;
+
+  --surface: #DDE3E8;
+  --surface-raised: #DDE3E8;
+  --panel: #3A0F34;
+  --panel-hover: #512047;
+
+  --text: #3A0F34;
+  --secondary: #3A0F34;
+  --muted: #62465F;
+
+  --accent: #EAAA00;
+  --accent-secondary: #755000;
+  --accent-soft: #3A0F34;
+  --on-accent: #3A0F34;
+
+  --header-action: #755000;
+  --selected: #EAAA00;
+  --selected-text: #3A0F34;
+
+  --border: #3A0F3430;
+  --divider: #3A0F3430;
+
+  --success: #755000;
+  --warning: #EAAA00;
+  --danger: #3A0F34;
+
+  --shadow: 0 8px 26px rgba(58, 15, 52, 0.10);
+}
+
+
+/* =========================================
+   BLUSH BLUE
+   Midnight Navy + Card Navy + Cyan
+========================================= */
+
+.hod-app[data-theme="blush-blue"] {
+  --background: #020B18;
+
+  --surface: #091A30;
+  --surface-raised: #0B203B;
+  --panel: #071426;
+  --panel-hover: #102947;
+
+  --text: #EAF3FF;
+  --secondary: #EAF3FF;
+  --muted: #8FA6C2;
+
+  --accent: #00DFFF;
+  --accent-secondary: #A696FF;
+  --accent-soft: #0B203B;
+  --on-accent: #020B18;
+
+  --header-action: #A696FF;
+  --selected: #00DFFF;
+  --selected-text: #020B18;
+
+  --border: #1A3756;
+  --divider: #1A3756;
+
+  --success: #60EFBA;
+  --warning: #78B0FF;
+  --danger: #B6A3FF;
+
+  --shadow: 0 8px 28px rgba(0, 0, 0, 0.28);
+}
+
+
+/* =========================================
+   COMMON HOD ELEMENTS
+========================================= */
+
+.hod-app button,
+.hod-app input,
+.hod-app select,
+.hod-app textarea {
+  font-family: inherit;
+}
+
+.hod-app button {
+  transition:
+    background var(--motion-normal) ease,
+    color var(--motion-normal) ease,
+    border-color var(--motion-normal) ease,
+    transform var(--motion-fast) ease;
+}
+
+
+/* =========================================
+   APPEARANCE SELECTOR
+========================================= */
+
+.hod-theme-selector {
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.hod-theme-selector label {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.hod-theme-selector select {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  outline: none;
+  cursor: pointer;
+}
+
+.hod-theme-selector select option {
+  background: var(--surface);
+  color: var(--text);
+}
+
+
+/* =========================================
+   REDUCED MOTION
+========================================= */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
