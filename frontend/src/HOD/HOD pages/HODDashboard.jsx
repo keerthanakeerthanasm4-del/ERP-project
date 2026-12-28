@@ -7,6 +7,7 @@ import HODProjects from "./HODProjects";
 import CreateProjectLead from "./CreateProjectLead.jsx";
 import HODProfile from "./HODProfile.jsx";
 import HODMeetings from "./HODMeetings.jsx";
+import HODNotifications, { useHodNotifications } from "./HODNotifications.jsx";
 
 import {
   LayoutDashboard,
@@ -92,6 +93,8 @@ const getProjectLeadApproval = (meeting) =>
   "";
 
 const hasProjectLeadApproved = (meeting) => {
+  // Requests created by a Project Lead are already ready for HOD review.
+  if (meeting.requestedByPLId != null) return true;
   const leadStatus = normalize(getProjectLeadApproval(meeting)).replace(/[\s-]+/g, "_");
   if (leadStatus) return ["approved", "accepted", "project_lead_approved"].includes(leadStatus);
   const status = normalize(meeting.status).replace(/[\s-]+/g, "_");
@@ -146,6 +149,9 @@ const getMeetingRawDate = (meeting) =>
 // =====================================
 
 function HODDashboard() {
+  const logoutDialogRef = useRef(null);
+  const hodNotifications = useHodNotifications();
+  const [notificationProjectId, setNotificationProjectId] = useState(null);
   const [activePage, setActivePage] = useState("Dashboard");
   const [hodTheme, setHodTheme] = useState(() => {
     try { return localStorage.getItem("nexus-theme") === "marigold" ? "marigold" : "lumen"; }
@@ -498,7 +504,7 @@ function HODDashboard() {
   const fetchHODMeetings = useCallback(async () => {
     try {
       const response = await fetch(
-        "http://localhost:5000/api/hod/meetings",
+        `${API_URL}/api/hod/meetings`,
         {
           headers: getHodAuthHeaders()
         }
@@ -597,7 +603,7 @@ function HODDashboard() {
 
     try {
       const response = await fetch(
-        `http://localhost:5000/api/hod/meetings/${meetingId}/status`,
+        `${API_URL}/api/hod/meetings/${meetingId}/status`,
         {
           method: "PATCH",
           headers: {
@@ -919,6 +925,16 @@ function HODDashboard() {
   // =====================================
 
   const renderPage = () => {
+    if (activePage === "Notifications") {
+      return <HODNotifications {...hodNotifications} onOpen={(item) => {
+        if (!item.readAt) hodNotifications.markRead(item.notificationId);
+        if (item.type === "MEETING") openMeetingsPage(false, "pending");
+        else {
+          setNotificationProjectId(item.projectId || null);
+          setActivePage("Projects");
+        }
+      }} />;
+    }
     if (activePage === "Create Project Lead") {
       return <CreateProjectLead />;
     }
@@ -928,7 +944,7 @@ function HODDashboard() {
     }
 
     if (activePage === "Projects") {
-      return <HODProjects />;
+      return <HODProjects initialProjectId={notificationProjectId} onInitialProjectOpened={() => setNotificationProjectId(null)} />;
     }
 
     if (activePage === "Meetings") {
@@ -982,7 +998,7 @@ function HODDashboard() {
                 onClick={() => setActivePage("Notifications")}
               >
                 <Bell />
-                <span className="notification-count">3</span>
+                {hodNotifications.unreadCount > 0 && <span className="notification-count">{hodNotifications.unreadCount > 99 ? "99+" : hodNotifications.unreadCount}</span>}
               </button>
 
               <button
@@ -1384,18 +1400,27 @@ function HODDashboard() {
         <button
           className="sidebar-link"
           onClick={() => {
-            localStorage.removeItem("token");
-            localStorage.removeItem("user");
-            sessionStorage.removeItem("token");
-            sessionStorage.removeItem("user");
-
-            window.location.href = "/";
+            logoutDialogRef.current?.showModal();
           }}
         >
           <LogOut />
           <span>Logout</span>
         </button>
       </nav>
+      <dialog ref={logoutDialogRef} className="hod-logout-dialog" aria-labelledby="hod-logout-title">
+        <h2 id="hod-logout-title">Confirm logout</h2>
+        <p>Are you sure you want to log out?</p>
+        <div className="hod-logout-actions">
+          <button type="button" onClick={() => logoutDialogRef.current?.close()}>Cancel</button>
+          <button type="button" className="hod-logout-confirm" onClick={() => {
+            localStorage.removeItem("token");
+            localStorage.removeItem("user");
+            sessionStorage.removeItem("token");
+            sessionStorage.removeItem("user");
+            window.location.href = "/";
+          }}>Log out</button>
+        </div>
+      </dialog>
 
       {/* MAIN CONTENT */}
 

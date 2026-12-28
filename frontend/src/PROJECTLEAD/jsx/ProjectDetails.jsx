@@ -65,6 +65,10 @@ export default function ProjectDetails() {
     }
   }, [navigate, projectId]);
 
+  const syncPhases = useCallback((nextPhases) => {
+    setProject((current) => current ? { ...current, phases: nextPhases } : current);
+  }, []);
+
   useEffect(() => {
     if (!token()) {
       navigate("/login", { replace: true });
@@ -173,7 +177,7 @@ export default function ProjectDetails() {
   const phases = project?.phases || [];
 
   const completedPhases = phases.filter(
-    phase => phase.is_completed
+    phase => phase.status === "COMPLETED"
   ).length;
 
   const progressPercent = phases.length
@@ -393,7 +397,9 @@ export default function ProjectDetails() {
             {/* NEW: PROJECT PHASES COMPONENT */}
             {showPhases && (
               <ProjectPhases
+                projectId={project.project_id}
                 projectName={project.project_name}
+                onPhasesChange={syncPhases}
               />
             )}
 

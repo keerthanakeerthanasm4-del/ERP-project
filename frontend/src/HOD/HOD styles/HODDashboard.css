@@ -268,7 +268,7 @@
 .banner-button {
   border: none;
   border-radius: 40px;
-  padding: 20px 30px;
+  padding: 14px 24px;
   background: linear-gradient(110deg, #04cde9, #234fe8, #c52be9);
   color: white;
   font-size: 17px;
@@ -2451,10 +2451,11 @@ HOD PROFILE EDIT / SAVE BUTTONS
 .hod-layout[data-hod-theme] .banner-icon { box-shadow: 0 0 16px color-mix(in srgb,var(--hod-accent) 28%,transparent); }
 .hod-layout[data-hod-theme] .next-meeting-banner .banner-icon svg { filter: drop-shadow(0 0 1px currentColor) drop-shadow(0 0 2px color-mix(in srgb,var(--hod-accent) 22%,transparent)); }
 .hod-layout[data-hod-theme] .next-meeting-banner::before { content: none !important; }
-.hod-layout[data-hod-theme] .banner-orbit-scene { position: relative; display: flex; flex: 0 1 clamp(170px,20vw,300px); height: 116px; align-items: center; justify-content: center; }
+.hod-layout[data-hod-theme] .banner-orbit-scene { position: relative; top: 14px; display: flex; flex: 0 1 clamp(170px,20vw,300px); height: 116px; align-items: center; justify-content: center; }
 .hod-layout[data-hod-theme] .banner-orbit-scene::before { content: ""; position: absolute; left: 3%; bottom: -52px; width: 94%; height: 110px; border-radius: 50%; border-top: 2px solid #D2B7FF; box-shadow: 0 -6px 20px #D2B7FF45; background: radial-gradient(ellipse at 50% 100%,#7A518633,transparent 70%); pointer-events: none; }
 .hod-layout[data-hod-theme="marigold"] .banner-orbit-scene::before { border-top-color: #F7D878; box-shadow: 0 -6px 20px #EAAA0040; background: radial-gradient(ellipse at 50% 100%,#EAAA0028,transparent 70%); }
-.hod-layout[data-hod-theme] .banner-orbit-scene .banner-astronaut { z-index: 1; }
+.hod-layout[data-hod-theme] .banner-orbit-scene .banner-astronaut { z-index: 1; align-self: flex-start; height: 78px; }
+.hod-layout[data-hod-theme] .next-meeting-banner .banner-button { padding: 14px 22px; border-radius: 18px; white-space: nowrap; flex-shrink: 0; gap: 8px; }
 @media (max-width: 760px) { .hod-layout[data-hod-theme] .banner-orbit-scene { flex-basis: 120px; height: 94px; } }
 @media (max-width: 560px) { .hod-layout[data-hod-theme] .banner-orbit-scene { display: none; } }
 @keyframes hod-banner-stars { from { opacity: .45; } to { opacity: 1; } }
@@ -2563,3 +2564,23 @@ HOD PROFILE EDIT / SAVE BUTTONS
 .hod-layout[data-hod-theme] .sidebar-link { min-height: 52px; width: 100%; justify-content: flex-start; gap: 14px; padding: 12px; font-size: 15px; text-align: left; }
 @media (max-width: 800px) { .hod-layout[data-hod-theme] > .hod-sidebar { flex-basis: 190px; width: 190px; }.hod-layout[data-hod-theme] > .hod-main { width: calc(100% - 190px); padding: 20px 14px; } }
 .hod-layout[data-hod-theme="marigold"] :is(.hod-projects-astronaut,.profile-id-astronaut,.hod-meeting-astronaut,.pl-header-astronaut) { filter: saturate(.72) sepia(.18) hue-rotate(-8deg) brightness(1.05) contrast(.95) drop-shadow(0 8px 18px #3A0F3420); }
+ .hod-notifications-page { color: var(--hod-text); }
+.hod-notifications-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 24px; }
+.hod-notifications-heading h1 { margin: 0 0 6px; }
+.hod-notifications-heading p,.hod-notification-item p { margin: 0; }
+.hod-notifications-list { display: grid; gap: 12px; }
+.hod-notification-item { display: flex; align-items: center; gap: 16px; padding: 18px; border: 1px solid var(--hod-line); border-radius: 16px; background: var(--hod-card); }
+.hod-notification-item > svg { flex-shrink: 0; color: var(--hod-accent); }
+.hod-notification-item > div { flex: 1; }
+.hod-notification-item small { color: var(--hod-muted); }
+.hod-notification-item.is-unread { border-left: 4px solid var(--hod-accent); }
+.hod-notifications-page button { border: 1px solid var(--hod-line); border-radius: 10px; padding: 9px 14px; background: var(--hod-panel); color: var(--hod-text); display: inline-flex; gap: 8px; align-items: center; cursor: pointer; }
+.hod-notifications-page button:disabled { opacity: .55; cursor: default; }
+.hod-logout-dialog { position: fixed; margin: auto; width: min(400px, calc(100vw - 32px)); padding: 26px; border: 1px solid var(--hod-line); border-radius: 18px; background: var(--hod-card); color: var(--hod-text); }
+.hod-logout-dialog::backdrop { background: #100e1899; }
+.hod-logout-dialog h2 { margin: 0 0 8px; }
+.hod-logout-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 22px; }
+.hod-logout-actions button { padding: 10px 18px; border: 1px solid var(--hod-line); border-radius: 10px; background: var(--hod-card); color: var(--hod-text); cursor: pointer; }
+.hod-logout-actions .hod-logout-confirm { background: var(--hod-accent); color: var(--hod-button-text); }
+.hod-layout[data-hod-theme] .hod-logout-dialog .hod-logout-actions button { background: var(--hod-card) !important; color: var(--hod-text) !important; border: 1px solid var(--hod-line) !important; }
+.hod-layout[data-hod-theme] .hod-logout-dialog .hod-logout-actions .hod-logout-confirm { background: var(--hod-accent) !important; color: var(--hod-button-text) !important; }

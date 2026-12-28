@@ -2,18 +2,17 @@ import HODDashboard from "./HOD/HOD pages/HODDashboard.jsx";
 import { useState, useEffect, useRef } from "react";
 import { Link, Navigate, Route, Routes, useNavigate } from "react-router-dom";
 import "./App.css";
-import portalNebula from "./assets/portal-nebula.svg";
+import portalNebula from "./assets/hero.png";
 import Dashboard from "./Dashboard";
 import { API_URL } from "./api.js";
 import ProjectLeadDashboard from "./PROJECTLEAD/jsx/ProjectLeadDashboard.jsx";
-import CreateProject from "./PROJECTLEAD/jsx/CreateProject.jsx";
 import ProjectDetails from "./PROJECTLEAD/jsx/ProjectDetails.jsx";
 import ProjectLeadProfile from "./PROJECTLEAD/jsx/ProjectLeadProfile.jsx";
 import ProjectLeadCover from "./PROJECTLEAD/jsx/ProjectLeadCover.jsx";
 import ProjectLeadLayout from "./PROJECTLEAD/jsx/ProjectLeadLayout.jsx";
 import { ProjectLeadProjects } from "./PROJECTLEAD/jsx/ProjectLeadSections.jsx";
+import ProjectLeadMeetings from "./PROJECTLEAD/jsx/ProjectLeadMeetings.jsx";
 import Home from "./pages/LandingPage";
-
 
 /* =========================================================
    API CONFIGURATION — UNCHANGED
@@ -2623,9 +2622,7 @@ function LoginPage() {
   const [rememberMe, setRememberMe] = useState(true);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [message, setMessage] = useState(
-    GOOGLE_CLIENT_ID ? "" : "Google sign-in is not configured. Use your email and password instead."
-  );
+  const [message, setMessage] = useState("");
   const [isLoggingIn, setIsLoggingIn] = useState(false);
   const navigate = useNavigate();
   const googleTokenClient = useRef(null);
@@ -2633,6 +2630,7 @@ function LoginPage() {
   // Load Google Identity Services only when a browser client ID is configured.
   useEffect(() => {
     if (!GOOGLE_CLIENT_ID) {
+      setMessage("Google sign-in is not configured. Use your email and password instead.");
       return;
     }
     let script = document.querySelector('script[src="https://accounts.google.com/gsi/client"]');
@@ -3370,8 +3368,8 @@ export default function App() {
         <Route index element={<Navigate to="dashboard" replace />} />
         <Route path="dashboard" element={<ProjectLeadDashboard />} />
         <Route path="projects" element={<ProjectLeadProjects />} />
-        <Route path="profile" element={<ProjectLeadProfile />} />s
-        <Route path="create-project" element={<CreateProject />} />
+        <Route path="meetings" element={<ProjectLeadMeetings />} />
+        <Route path="profile" element={<ProjectLeadProfile />} />
         <Route path="projects/:projectId" element={<ProjectDetails />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

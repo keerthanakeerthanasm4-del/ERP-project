@@ -1,12 +1,18 @@
 import { useCallback, useState, useEffect } from "react";
 import { API_URL } from "../../api.js";
 
-function HODProjects() {
+function HODProjects({ initialProjectId, onInitialProjectOpened }) {
   const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState("");
   const [selectedProject, setSelectedProject] = useState(null);
   const [teamOpen, setTeamOpen] = useState(false);
+  useEffect(() => {
+    if (!initialProjectId || loading) return;
+    const project = projects.find(item => String(item.project_id) === String(initialProjectId));
+    if (project) setSelectedProject(project);
+    onInitialProjectOpened?.();
+  }, [initialProjectId, loading, projects, onInitialProjectOpened]);
   const projectStatusCounts = projects.reduce((counts, project) => {
     const status = String(project.status || "ACTIVE").toUpperCase().replace(/[ -]/g, "_");
     const key = status === "ON_HOLD" ? "onHold" : status === "COMPLETED" ? "completed" : status === "CANCELLED" ? "cancelled" : "active";

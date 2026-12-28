@@ -230,6 +230,7 @@ const getProjectLeadApproval = (meeting) =>
   "";
 
 const hasProjectLeadApproved = (meeting) => {
+  if (meeting.requestedByPLId != null) return true;
   const leadStatus = normalize(getProjectLeadApproval(meeting)).replace(/[\s-]+/g, "_");
 
   if (leadStatus) {
@@ -371,6 +372,7 @@ const HODMeetings = ({
   const formRef = useRef(null);
   const upcomingSectionRef = useRef(null);
   const todaySectionRef = useRef(null);
+  const pendingSectionRef = useRef(null);
 
   const [meetings, setMeetings] = useState([]);
   const [projects, setProjects] = useState([]);
@@ -403,6 +405,8 @@ const HODMeetings = ({
           behavior: "smooth",
           block: "start"
         });
+      } else if (initialSection === "pending" && pendingSectionRef.current) {
+        pendingSectionRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
       } else if (
         initialSection === "upcoming" &&
         upcomingSectionRef.current
@@ -950,6 +954,22 @@ const HODMeetings = ({
       </div>
 
       {/* TODAY'S MEETINGS */}
+
+      <section className="dashboard-card upcoming-card" ref={pendingSectionRef}>
+        <div className="section-heading card-heading"><CalendarDays /><h3>Meeting requests to review</h3></div>
+        {loading ? <p>Loading requests…</p> : !meetings.some(isAwaitingHodDecision) ? <p>No meeting requests awaiting review.</p> : (
+          <div className="hod-notifications-list">
+            {meetings.filter(isAwaitingHodDecision).map(meeting => (
+              <article className="hod-notification-item" key={getMeetingId(meeting)}>
+                <div><strong>{getMeetingTitle(meeting)}</strong><p>{formatMeetingDate(meeting)} · {formatTime(getStartTime(meeting))}</p></div>
+                <button type="button" onClick={() => setSelectedMeeting(meeting)}>Details</button>
+                <button type="button" disabled={updatingMeetingId === getMeetingId(meeting)} onClick={() => updateMeetingStatus(getMeetingId(meeting), "Approved")}>Accept</button>
+                <button type="button" disabled={updatingMeetingId === getMeetingId(meeting)} onClick={() => updateMeetingStatus(getMeetingId(meeting), "Rejected")}>Deny</button>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
 
       <div
         className="dashboard-card upcoming-card"
