@@ -1974,6 +1974,125 @@ app.delete(
   }
 );
 // ==========================================
+// Team member submission history, grouped by assigned task.
+app.get("/api/team-member/submission-history", requireAuth, async (req, res) => {
+  try {
+    const user = await userFromAuth(req.auth);
+    if (!user) return res.status(401).json({ success: false, message: "User not found." });
+    const tasks = await prisma.individualTask.findMany({
+      where: { assignedToId: user.userId, submissions: { some: { submittedById: user.userId } } },
+      include: {
+        task: { include: { phase: { include: { project: true } } } },
+        submissions: {
+          where: { submittedById: user.userId },
+          orderBy: { submittedAt: "desc" },
+          include: {
+            files: true,
+            reviews: {
+              orderBy: { reviewedAt: "desc" },
+              include: {
+                reviewerUser: { select: { name: true } },
+                reviewerPL: { select: { name: true } },
+              },
+            },
+          },
+        },
+      },
+    });
+    res.json({ success: true, tasks: tasks.map(task => ({
+      individualTaskId: task.individualTaskId,
+      title: task.title,
+      projectName: task.task.phase.project.projectName,
+      submissions: task.submissions,
+    })) });
+  } catch (error) {
+    console.error("Submission history error:", error);
+    res.status(500).json({ success: false, message: "Unable to load submission history." });
+  }
+});
+
+app.post("/api/team-member/tasks/:taskId/submissions", requireAuth, async (req, res) => {
+  try {
+    const user = await userFromAuth(req.auth);
+    if (!user) return res.status(401).json({ success: false, message: "User not found." });
+    const taskId = Number(req.params.taskId);
+    if (!Number.isInteger(taskId) || taskId < 1)
+      return res.status(400).json({ success: false, message: "Invalid task ID." });
+    const task = await prisma.individualTask.findFirst({
+      where: { individualTaskId: taskId, assignedToId: user.userId },
+    });
+    if (!task) return res.status(404).json({ success: false, message: "Task not found." });
+    const { fileName, fileType, fileData, description } = req.body || {};
+    const match = typeof fileData === "string" && fileData.match(/^data:[^,]*;base64,([A-Za-z0-9+/]+={0,2})$/);
+    if (typeof fileName !== "string" || !fileName.trim() || !match)
+      return res.status(400).json({ success: false, message: "Choose a valid file." });
+    const fileSize = Buffer.from(match[1], "base64").length;
+    if (fileSize > 3 * 1024 * 1024)
+      return res.status(400).json({ success: false, message: "File must be 3 MB or smaller." });
+    const submission = await prisma.submission.create({
+      data: {
+        individualTaskId: taskId, submittedById: user.userId,
+        description: typeof description === "string" ? description.slice(0, 2000) : null,
+        files: { create: {
+          fileName: fileName.slice(0, 255), fileType: typeof fileType === "string" ? fileType : "application/octet-stream",
+          fileSize, fileUrl: fileData,
+        } },
+      },
+    });
+    res.status(201).json({ success: true, submission });
+  } catch (error) {
+    console.error("Submission save error:", error);
+    res.status(500).json({ success: false, message: "Unable to save submission." });
+  }
+});
+
+// Record a review against one specific submission version.
+app.post("/api/submissions/:submissionId/reviews", requireAuth, async (req, res) => {
+  try {
+    const submissionId = Number(req.params.submissionId);
+    const { decision, feedback } = req.body || {};
+    if (!Number.isInteger(submissionId) || submissionId < 1 ||
+        !["APPROVED", "CHANGES_REQUESTED"].includes(decision) ||
+        typeof feedback !== "string" || !feedback.trim())
+      return res.status(400).json({ success: false, message: "A decision and remark are required." });
+    const submission = await prisma.submission.findUnique({
+      where: { submissionId },
+      include: { individualTask: { include: { task: { include: { phase: { include: { project: true } } } } } } },
+    });
+    if (!submission) return res.status(404).json({ success: false, message: "Submission not found." });
+    const project = submission.individualTask.task.phase.project;
+    let reviewerRole, reviewerUserId, reviewerPLId;
+    if (req.auth.role === "PROJECT_LEAD") {
+      const lead = await projectLeadFromAuth(req.auth);
+      if (lead?.accountId === project.projectLeadAccountId) { reviewerRole = "PL"; reviewerPLId = lead.accountId; }
+    } else {
+      const user = await userFromAuth(req.auth);
+      if (user && user.userId !== submission.submittedById) {
+        const member = await prisma.projectMember.findFirst({
+          where: { userId: user.userId, projectId: project.projectId, endedAt: null },
+          include: { techLead: true, teamLead: true },
+        });
+        if (member && ["TECH_LEAD", "TEAM_LEAD"].includes(roleForMembership(member))) {
+          reviewerRole = roleForMembership(member);
+          reviewerUserId = user.userId;
+        }
+      }
+    }
+    if (!reviewerRole) return res.status(403).json({ success: false, message: "Reviewer access required." });
+    const [review] = await prisma.$transaction([
+      prisma.submissionReview.create({ data: {
+        submissionId, reviewerRole, reviewerUserId, reviewerPLId,
+        decision, feedback: feedback.trim().slice(0, 2000), reviewedAt: new Date(),
+      } }),
+      prisma.submission.update({ where: { submissionId }, data: { status: decision } }),
+    ]);
+    res.status(201).json({ success: true, review });
+  } catch (error) {
+    console.error("Submission review error:", error);
+    res.status(500).json({ success: false, message: "Unable to save review." });
+  }
+});
+
 // TEAM MEMBER - SUBMISSION HISTORY
 // ==========================================
 

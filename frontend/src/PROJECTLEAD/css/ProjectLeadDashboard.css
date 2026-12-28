@@ -13,7 +13,7 @@
   background: #0a0a0a;
   color: var(--pl-ink);
   font-family: inherit;
-}
+} 
 
 .pl-sidebar {
   position: fixed;
@@ -91,7 +91,7 @@
   border: 0;
   border-radius: 11px;
   background: transparent;
-  color: #bdc8dd;
+  color: #bdc8dd; 
   text-decoration: none;
   text-align: left;
   font: inherit;
@@ -1145,6 +1145,32 @@
     padding: 7px 15px 4px 0;
   }
 }
+/* PROJECT LEAD — ALL 3 THEMES: PURE WHITE TEXT */
 
+.pl-app-shell,
+.pl-app-shell * {
+  color: #ffffff !important;
+}
+
+/* Keep colored icons and decorative backgrounds unchanged */
+.pl-stat-icon,
+.pl-action-icon,
+.pl-status-pill,
+.pl-role-pill,
+.pl-count-pill,
+.pl-note-dot,
+.pl-brand-mark,
+.pl-account-avatar {
+  color: #ffffff !important;
+}
+
+/* Keep hero text white */
+.pl-landing-content h1,
+.pl-landing-content p,
+.pl-landing-eyebrow,
+.pl-landing-glance strong,
+.pl-landing-glance span {
+  color: #ffffff !important;
+}
 
 

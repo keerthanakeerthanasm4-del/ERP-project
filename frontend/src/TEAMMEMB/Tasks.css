@@ -1848,6 +1848,13 @@ box-shadow: 0 12px 35px #00000025, 0 0 22px #65528B30;
   }
 }
 
+.tm-tasks-page .tm-task-hero,
+.tm-tasks-page .tm-task-hero-art {
+  overflow: hidden !important;
+  contain: paint;
+}
+.tm-tasks-page .tm-task-hero-art { clip-path: inset(0); }
+
 /* =========================================
    FINAL TASK PAGE THEME
    Warm Gold + Plum + Neutral
@@ -2262,42 +2269,6 @@ box-shadow: 0 12px 35px #00000025, 0 0 22px #65528B30;
   --n-panel: #3A0F34;
 }
 
-/* The task illustration uses the same palette as the page controls. */
-.tm-dashboard.tm-task-shell .tm-banner-task {
-  --tm-task-art-paper: #DCE4F7;
-  --tm-task-art-mid: #8798CF;
-  --tm-task-art-deep: #52638D;
-  --tm-task-art-accent: #819DE4;
-  --tm-task-art-pink: #ED91A9;
-  --tm-task-art-glow: #A9BDF3;
-  --tm-task-art-contrast: #F3EDF9;
-  --tm-task-art-lavender: #D2B7FF;
-  --tm-task-art-coral: #FF947D;
-  --tm-task-art-coralpink: #F39AAB;
-  --tm-task-art-navy: #172943;
-  --tm-task-art-surface: #30283E;
-  --tm-task-art-nav: #211B30;
-  --tm-task-art-base: #100E18;
-  --tm-task-art-muted: #B4AABF;
-}
-.tm-dashboard.tm-task-shell[data-theme="silver"] .tm-banner-task {
-  --tm-task-art-paper: var(--n-raised);
-  --tm-task-art-mid: var(--n-muted);
-  --tm-task-art-deep: var(--n-text);
-  --tm-task-art-accent: var(--n-action);
-  --tm-task-art-pink: var(--n-soft);
-  --tm-task-art-glow: var(--n-accent);
-  --tm-task-art-contrast: var(--n-text);
-  --tm-task-art-lavender: var(--n-action);
-  --tm-task-art-coral: var(--n-accent);
-  --tm-task-art-coralpink: var(--n-soft);
-  --tm-task-art-navy: var(--n-text);
-  --tm-task-art-surface: var(--n-nav);
-  --tm-task-art-nav: var(--n-nav);
-  --tm-task-art-base: var(--n-base);
-  --tm-task-art-muted: var(--n-muted);
-}
-
 .tm-tasks-page {
   width: 100%;
   min-width: 0;
@@ -2559,7 +2530,139 @@ box-shadow: 0 12px 35px #00000025, 0 0 22px #65528B30;
   .tm-tasks-page .tm-task-name-cell { flex: 1 1 100%; }
 }
 @media (max-width: 520px) {
+  .tm-tasks-page .tm-task-hero {
+    height: auto;
+    min-height: 0;
+    flex-direction: column;
+  }
+  .tm-tasks-page .tm-task-hero-copy {
+    flex: none;
+    width: 100%;
+    padding: 16px 18px 4px;
+  }
+  .tm-tasks-page .tm-task-hero-copy h1 { font-size: 30px; }
+  .tm-tasks-page .tm-task-hero-copy p {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .tm-tasks-page .tm-task-hero-art { flex: none; width: 100%; height: 130px; }
   .tm-tasks-page .tm-task-search { flex-basis: 100%; }
   .tm-tasks-page .tm-priority-select { flex: 1; min-width: 0; }
   .tm-tasks-page .tm-task-tabs { gap: 16px; }
+}
+
+/* Task Center's glossy hero and canvas live with the task page styles. */
+.tm-tasks-page .tm-task-hero {
+  position: relative;
+  display: flex !important;
+  grid-template-columns: none !important;
+  align-items: stretch;
+  justify-content: stretch;
+  width: 100%;
+  height: clamp(155px, 24vh, 215px) !important;
+  min-height: 155px !important;
+  margin: 0 0 20px;
+  padding: 0 !important;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--n-action) 30%, var(--n-border)) !important;
+  border-radius: 22px;
+  background:
+    radial-gradient(ellipse at 88% 5%, color-mix(in srgb, var(--n-accent) 19%, transparent), transparent 35%),
+    radial-gradient(ellipse at 75% 110%, color-mix(in srgb, var(--n-action) 19%, transparent), transparent 45%),
+    linear-gradient(125deg, var(--n-nav), var(--n-surface) 54%, var(--n-raised)) !important;
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--n-action) 26%, transparent),
+    0 12px 32px color-mix(in srgb, var(--n-base) 28%, transparent) !important;
+}
+.tm-tasks-page .tm-task-hero-copy {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex: 0 0 40%;
+  min-width: 0;
+  max-width: none;
+  flex-direction: column;
+  align-self: center;
+  align-items: flex-start;
+  padding: 16px clamp(20px, 2.5vw, 42px);
+}
+.tm-tasks-page .tm-task-hero-copy h1 {
+  margin: 0;
+  color: var(--n-text) !important;
+  font: 600 clamp(29px, 3vw, 48px)/1.08 Georgia, "Times New Roman", serif !important;
+  letter-spacing: -1.2px;
+  text-shadow: none !important;
+}
+.tm-tasks-page .tm-task-hero-copy p {
+  max-width: 100%;
+  margin: 7px 0 0;
+  color: var(--n-muted) !important;
+  font-size: clamp(12px, 1.1vw, 18px);
+  line-height: 1.4;
+  white-space: nowrap;
+}
+.tm-tasks-page .tm-task-hero-role {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 5px 11px;
+  border: 1px solid var(--n-border);
+  border-radius: 24px;
+  background: color-mix(in srgb, var(--n-raised) 78%, transparent);
+  color: var(--n-text);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.tm-tasks-page .tm-task-hero-role svg { color: var(--n-accent); }
+.tm-tasks-page .tm-task-hero-art {
+  position: relative;
+  z-index: 1;
+  display: block !important;
+  flex: 1 1 0;
+  width: auto;
+  height: auto;
+  min-width: 0;
+  overflow: hidden;
+  perspective: none !important;
+  transform: none !important;
+}
+.tm-tasks-page .tm-task-hero-art::before,
+.tm-tasks-page .tm-task-hero-art::after { content: none !important; display: none !important; }
+.tm-tasks-page .tm-task-hero-art canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.tm-tasks-page[data-theme="silver"] .tm-task-hero {
+  border-color: var(--n-border) !important;
+  background:
+    radial-gradient(ellipse at 88% 5%, color-mix(in srgb, var(--n-accent) 17%, transparent), transparent 35%),
+    radial-gradient(ellipse at 75% 110%, color-mix(in srgb, var(--n-soft) 43%, transparent), transparent 45%),
+    linear-gradient(125deg, var(--n-raised), var(--n-surface) 54%, var(--n-nav)) !important;
+}
+@media (max-width: 760px) {
+  .tm-tasks-page .tm-task-hero {
+    height: auto !important;
+    min-height: 0 !important;
+    flex-direction: column;
+  }
+  .tm-tasks-page .tm-task-hero-copy {
+    flex: none;
+    width: 100%;
+    padding: 18px 20px 4px;
+  }
+  .tm-tasks-page .tm-task-hero-copy h1 { font-size: 34px !important; }
+  .tm-tasks-page .tm-task-hero-copy p {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .tm-tasks-page .tm-task-hero-art {
+    display: block !important;
+    flex: none;
+    width: 100%;
+    height: 145px;
+  }
 }

@@ -488,32 +488,3 @@
 
 /* Home copy uses the 30% text colour in both modes. */
 .tm-dashboard.tm-home-page { --tm-text: var(--n-text); --tm-muted: var(--n-text); }
-
-/* The task banner shares the home palette without a card frame. */
-.tm-dashboard .tm-banner-task {
-  --tm-task-art-paper: #DCE4F7;
-  --tm-task-art-mid: #8798CF;
-  --tm-task-art-deep: #52638D;
-  --tm-task-art-accent: #819DE4;
-  --tm-task-art-pink: #ED91A9;
-  --tm-task-art-glow: #A9BDF3;
-  --tm-task-art-contrast: #F3EDF9;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-}
-.tm-dashboard .tm-banner-task::before { background: none; }
-.tm-dashboard[data-theme="silver"] .tm-banner-task {
-  --tm-task-art-paper: var(--n-raised);
-  --tm-task-art-mid: var(--n-muted);
-  --tm-task-art-deep: var(--n-text);
-  --tm-task-art-accent: var(--n-action);
-  --tm-task-art-pink: var(--n-soft);
-  --tm-task-art-glow: var(--n-accent);
-  --tm-task-art-contrast: var(--n-text);
-  border: 0;
-  background: transparent;
-  box-shadow: none;
-}
-.tm-dashboard[data-theme="silver"] .tm-banner-task::before { background: none; }

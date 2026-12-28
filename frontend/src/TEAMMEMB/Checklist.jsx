@@ -68,7 +68,7 @@ function TeamMemberHeader({ theme, onToggleTheme, breadcrumb }) {
   return <header className="tm-header">
     {breadcrumb && <div className="tm-breadcrumb">{breadcrumb}</div>}
     <div className="tm-header-controls">
-      <button className="tm-icon-button" aria-label="Notifications coming soon" disabled><Bell size={24}/></button>
+      <button className="tm-icon-button" onClick={() => navigate("/team-member/notifications")} aria-label="Open notifications" title="Notifications"><Bell size={24}/></button>
       <button className="tm-icon-button tm-theme-button" onClick={onToggleTheme}
         aria-label={theme === "dark" ? "Switch to Sun mode" : "Switch to Moon mode"}
         title={theme === "dark" ? "Switch to Sun mode" : "Switch to Moon mode"}><ThemeIcon size={20}/></button>
@@ -99,7 +99,7 @@ function TeamMemberSidebar({ active, collapsed, onToggle }) {
       <button className="tm-icon-button tm-collapse" onClick={onToggle} aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"} aria-expanded={!collapsed}><Menu size={23}/></button>
     </div>
     <nav className="tm-nav" aria-label="Dashboard navigation">{navigation.map(({ label, icon: Icon }) => {
-      const path = label === "Home" ? "/team-member/dashboard" : label === "Task" ? "/team-member/task" : label === "Checklist" ? "/team-member/checklist" : label === "Profile" ? "/team-member/profile" : null;
+      const path = label === "Home" ? "/team-member/dashboard" : label === "Task" ? "/team-member/task" : label === "Checklist" ? "/team-member/checklist" : label === "Profile" ? "/team-member/profile" : label === "Submission History" ? "/team-member/submissions" : null;
       return <button key={label} disabled={!path} className={label === active ? "tm-active" : ""}
         onClick={path ? () => navigate(path) : undefined} title={collapsed || !path ? label : undefined}
         aria-label={label} aria-current={label === active ? "page" : undefined}>

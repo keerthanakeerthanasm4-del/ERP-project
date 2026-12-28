@@ -1,3 +1,5 @@
+
+
 import HODDashboard from "./HOD/HOD pages/HODDashboard.jsx";
 import { useState, useEffect, useRef } from "react";
 import { Link, Navigate, Route, Routes, useNavigate } from "react-router-dom";
@@ -15,7 +17,10 @@ import Home from "./pages/LandingPage";
 import TechLeadHome from "./TECHLEAD/Home.jsx";
 import TeamMemberDashboard, { TeamMemberTasks } from "./TEAMMEMB/Home.jsx";
 import TeammemberChecklist from "./TEAMMEMB/Checklist.jsx"; 
-
+import TeamMemberSubmissionHistory from "./TEAMMEMB/SubmissionHistory.jsx";
+import SubmissionHistory, { TeamMemberPageLayout } from "./TEAMMEMB/SubmissionHistory.jsx";
+import TeamMemberProfile from "./TEAMMEMB/profile.jsx";
+import Notifications from "./TEAMMEMB/Notifications.jsx";
 /* =========================================================
    API CONFIGURATION — UNCHANGED
 ========================================================= */
@@ -3338,6 +3343,9 @@ function RegisterPage() {
     </main>
   );
 }
+/* =========================================================
+   MAIN ERP APP
+========================================================= */
 function RoleDashboard() {
   let storedUser;
 
@@ -3368,27 +3376,92 @@ if (storedUser?.role === "TEAM_MEMBER") return <Navigate to="/team-member/dashbo
 export default function App() {
   return (
     <Routes>
-      {/* HOME PAGE */}
-      <Route element={<Home saveLogin={saveLogin} />}>
-        <Route index element={null} />
-        <Route path="login" element={null} />
-        <Route path="register" element={null} />
+      {/* LANDING PAGE */}
+      <Route
+        path="/"
+        element={<Home saveLogin={saveLogin} />}
+      />
+
+      {/* LOGIN */}
+      <Route
+        path="/login"
+        element={<LoginPage />}
+      />
+
+      {/* REGISTER */}
+      <Route
+        path="/register"
+        element={<RegisterPage />}
+      />
+
+      {/* GENERAL ROLE DASHBOARD */}
+      <Route
+        path="/dashboard"
+        element={<RoleDashboard />}
+      />
+
+      {/* TEAM MEMBER DASHBOARD */}
+      <Route
+        path="/team-member"
+        element={<TeamMemberDashboard />}
+      />
+
+      {/* HOD DASHBOARD */}
+      <Route
+        path="/hod"
+        element={<HODDashboard />}
+      />
+
+      {/* PROJECT LEAD WELCOME */}
+      <Route
+        path="/project-lead/welcome"
+        element={<ProjectLeadCover />}
+      />
+
+      {/* PROJECT LEAD SECTION */}
+      <Route
+        path="/project-lead"
+        element={<ProjectLeadLayout />}
+      >
+        <Route
+          index
+          element={<Navigate to="dashboard" replace />}
+        />
+
+        <Route
+          path="dashboard"
+          element={<ProjectLeadDashboard />}
+        />
+
+        <Route
+          path="projects"
+          element={<ProjectLeadProjects />}
+        />
+
+        <Route
+          path="profile"
+          element={<ProjectLeadProfile />}
+        />
+
+        <Route
+          path="create-project"
+          element={<CreateProject />}
+        />
+
+        <Route
+          path="projects/:projectId"
+          element={<ProjectDetails />}
+        />
       </Route>
+      <Route path="/team-member" element={<Navigate to="/team-member/dashboard" replace />} />
+      <Route path="/hod" element={<HODDashboard />} />
       <Route path="/team-member/dashboard" element={<TeamMemberDashboard />} />
       <Route path="/team-member/task" element={<TeamMemberTasks />} />
       <Route path="/team-member/checklist" element={<TeammemberChecklist />} />
-      <Route path="/dashboard" element={<RoleDashboard />} />
+      <Route path="/team-member/submissionhistory" element={<TeamMemberSubmissionHistory />} />
+      <Route path="/team-member/profile" element={<TeamMemberPageLayout active="Profile"><TeamMemberProfile /></TeamMemberPageLayout>} />
+      <Route path="/team-member/notifications" element={<TeamMemberPageLayout active="Notifications"><Notifications /></TeamMemberPageLayout>} />
       <Route path="/tech-lead" element={<TechLeadHome />} />
-      <Route path="/project-lead/welcome" element={<ProjectLeadCover />} />
-      <Route path="/project-lead" element={<ProjectLeadLayout />}>
-        <Route index element={<Navigate to="dashboard" replace />} />
-        <Route path="dashboard" element={<ProjectLeadDashboard />} />
-        <Route path="projects" element={<ProjectLeadProjects />} />
-        <Route path="profile" element={<ProjectLeadProfile />} />
-        <Route path="create-project" element={<CreateProject />} />
-        <Route path="projects/:projectId" element={<ProjectDetails />} />
-      </Route>
-      
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );

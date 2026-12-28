@@ -1,0 +1,318 @@
+.tm-main:has(> .profile-page) {
+  display: flex;
+  min-height: 100vh;
+  flex-direction: column;
+  padding: 0;
+}
+.tm-main:has(> .profile-page) > .tm-header {
+  flex: 0 0 78px;
+  min-height: 78px;
+  padding-inline: clamp(16px, 2vw, 34px);
+}
+
+.profile-page {
+  --profile-bg: var(--tm-bg);
+  --profile-surface: var(--tm-card);
+  --profile-raised: var(--tm-raised);
+  --profile-text: var(--tm-text);
+  --profile-muted: var(--tm-muted);
+  --profile-accent: var(--tm-pink);
+  --profile-action: var(--tm-lavender);
+  --profile-border: var(--tm-border);
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  flex: 1 0 auto;
+  min-height: calc(100vh - 78px);
+  overflow: hidden;
+  box-sizing: border-box;
+  place-items: center;
+  padding: clamp(26px, 6vw, 88px);
+  color: var(--profile-text);
+  background:
+    radial-gradient(ellipse at 8% 12%, color-mix(in srgb, var(--profile-action) 12%, transparent), transparent 33%),
+    radial-gradient(ellipse at 93% 86%, color-mix(in srgb, var(--profile-accent) 8%, transparent), transparent 31%);
+}
+.profile-ambient-art,
+.profile-particle-canvas {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.profile-ambient-art { opacity: .85; }
+.profile-particle-canvas { opacity: .72; }
+.profile-illustration-canvas {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.profile-ambient-wave,
+.profile-ambient-orbit {
+  fill: none;
+  stroke: url(#profile-ambient-line);
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+.profile-ambient-wave { stroke-width: 1.5px; stroke-dasharray: 4 16; animation: profile-wave-travel 18s linear infinite; }
+.profile-ambient-wave-two { stroke-width: 1px; opacity: .6; animation-duration: 25s; animation-direction: reverse; }
+.profile-ambient-orbit { stroke-width: 1px; stroke-dasharray: 2 14; opacity: .45; animation: profile-orbit-travel 32s linear infinite; }
+.profile-ambient-node { fill: var(--tm-pink); filter: drop-shadow(0 0 7px var(--tm-pink)); }
+.profile-ambient-node-two { fill: var(--tm-lavender); filter: drop-shadow(0 0 7px var(--tm-lavender)); }
+.profile-card {
+  position: relative;
+  z-index: 1;
+  isolation: isolate;
+  display: grid;
+  width: min(100%, 860px);
+  min-height: 440px;
+  grid-template-columns: minmax(200px, .78fr) 1px minmax(0, 2.22fr);
+  align-items: stretch;
+  gap: clamp(22px, 3.2vw, 42px);
+  overflow: hidden;
+  padding: clamp(24px, 3vw, 36px);
+  border: 1px solid color-mix(in srgb, var(--profile-action) 42%, var(--profile-border));
+  border-radius: 20px;
+  background:
+    radial-gradient(ellipse at 78% 0%, color-mix(in srgb, var(--profile-action) 12%, transparent), transparent 43%),
+    linear-gradient(125deg, color-mix(in srgb, var(--profile-surface) 90%, var(--profile-bg)), color-mix(in srgb, var(--profile-raised) 88%, var(--profile-bg)));
+  box-shadow: 0 20px 55px color-mix(in srgb, var(--profile-bg) 34%, transparent),
+    inset 0 1px 0 color-mix(in srgb, var(--profile-text) 13%, transparent);
+  backdrop-filter: blur(14px);
+  animation: profile-card-enter .65s cubic-bezier(.2,.72,.25,1) both;
+}
+.profile-card::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: linear-gradient(118deg, transparent 28%, color-mix(in srgb, var(--profile-text) 5%, transparent) 47%, transparent 64%);
+  content: "";
+  pointer-events: none;
+  animation: profile-card-sheen 9s ease-in-out infinite;
+}
+.profile-card-person,
+.profile-card-details,
+.profile-card-divider { position: relative; z-index: 1; }
+.profile-card-person {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+.profile-avatar-wrap {
+  position: relative;
+  width: clamp(100px, 12vw, 132px);
+  aspect-ratio: 1;
+  margin-bottom: 12px;
+}
+.profile-avatar-slot {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  place-items: center;
+  border: 2px solid color-mix(in srgb, var(--profile-action) 76%, var(--profile-border));
+  border-radius: 50%;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--profile-action) 36%, var(--profile-surface)), color-mix(in srgb, var(--profile-raised) 86%, var(--profile-bg)));
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--profile-action) 10%, transparent),
+    0 0 30px color-mix(in srgb, var(--profile-action) 18%, transparent), inset 0 2px 12px color-mix(in srgb, var(--profile-text) 18%, transparent);
+  animation: profile-avatar-glow 4.5s ease-in-out infinite;
+}
+.profile-avatar-placeholder { width: 58%; height: 58%; color: color-mix(in srgb, var(--profile-action) 70%, var(--profile-muted)); stroke-width: 1.5; }
+.profile-avatar-image { width: 100%; height: 100%; object-fit: cover; object-position: center; }
+.profile-photo-button {
+  position: absolute;
+  right: -2px;
+  bottom: 5px;
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border: 1px solid var(--profile-action);
+  border-radius: 50%;
+  background: var(--profile-surface);
+  color: var(--profile-text);
+  box-shadow: 0 3px 12px color-mix(in srgb, var(--profile-bg) 35%, transparent);
+  cursor: pointer;
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+.profile-photo-button:hover { transform: scale(1.08); box-shadow: 0 0 16px color-mix(in srgb, var(--profile-action) 48%, transparent); }
+.profile-photo-input { display: none; }
+.profile-card-person h1,
+.profile-person-name-input {
+  max-width: 100%;
+  margin: 0;
+  color: var(--profile-text);
+  font: 600 clamp(25px, 3vw, 34px)/1.12 Georgia, "Times New Roman", serif;
+  overflow-wrap: anywhere;
+}
+.profile-person-name-input {
+  width: 100%;
+  padding: 5px 8px;
+  border: 1px solid var(--profile-border);
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--profile-bg) 54%, transparent);
+  text-align: center;
+}
+.profile-role {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 12px;
+  padding: 6px 13px;
+  border: 1px solid color-mix(in srgb, var(--profile-accent) 38%, var(--profile-border));
+  border-radius: 22px;
+  background: color-mix(in srgb, var(--profile-accent) 14%, var(--profile-surface));
+  color: var(--profile-text);
+  font-size: 13px;
+  font-weight: 650;
+}
+.profile-role svg { color: var(--profile-accent); }
+.profile-card-divider { width: 1px; align-self: stretch; background: color-mix(in srgb, var(--profile-action) 35%, var(--profile-border)); }
+.profile-card-details { min-width: 0; }
+.profile-card-heading { display: flex; min-height: 42px; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.profile-card-heading h2 {
+  position: relative;
+  margin: 0;
+  padding-bottom: 8px;
+  color: var(--profile-text);
+  font: 600 clamp(24px, 2.5vw, 32px)/1.15 Georgia, "Times New Roman", serif;
+}
+.profile-card-heading h2::after {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--profile-action), transparent);
+  content: "";
+}
+.profile-card-heading-actions { display: flex; flex: 0 0 auto; align-items: center; gap: 8px; }
+.profile-edit-button,
+.profile-cancel-button {
+  display: inline-flex;
+  min-height: 36px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 15px;
+  border: 1px solid color-mix(in srgb, var(--n-accent, var(--profile-accent)) 72%, var(--profile-border));
+  border-radius: 11px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--n-accent, var(--profile-accent)) 92%, white), var(--n-accent, var(--profile-accent)) 68%);
+  color: var(--n-ink, var(--profile-bg));
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--profile-text) 16%, transparent);
+  cursor: pointer;
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+.profile-edit-button:hover,
+.profile-cancel-button:hover { transform: translateY(-2px); box-shadow: 0 5px 16px color-mix(in srgb, var(--profile-action) 22%, transparent); }
+.profile-cancel-button {
+  border-color: var(--profile-border);
+  background: var(--profile-raised);
+  color: var(--profile-text);
+  box-shadow: none;
+}
+.profile-detail-list { display: grid; gap: 7px; margin-top: 14px; }
+.profile-detail-row {
+  display: grid;
+  min-height: 46px;
+  grid-template-columns: 18px minmax(74px, .42fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  padding: 8px 15px;
+  border: 1px solid color-mix(in srgb, var(--profile-action) 20%, var(--profile-border));
+  border-radius: 11px;
+  background: linear-gradient(100deg, color-mix(in srgb, var(--profile-action) 12%, var(--profile-surface)), color-mix(in srgb, var(--profile-raised) 86%, var(--profile-bg)));
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--profile-text) 9%, transparent);
+  transition: border-color .25s ease, transform .25s ease, background .25s ease;
+}
+.profile-detail-row:hover { transform: translateX(3px); border-color: color-mix(in srgb, var(--profile-action) 48%, var(--profile-border)); }
+.profile-detail-row > svg { color: var(--profile-action); }
+.profile-detail-label { color: var(--profile-muted); font-size: 14px; }
+.profile-detail-row strong { min-width: 0; color: var(--profile-text); font-size: 14px; font-weight: 550; overflow-wrap: anywhere; }
+.profile-detail-row input {
+  width: 100%;
+  min-width: 0;
+  padding: 5px 8px;
+  border: 1px solid var(--profile-border);
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--profile-bg) 62%, transparent);
+  color: var(--profile-text);
+  font: inherit;
+}
+.profile-fetch-status { margin: 0 0 6px; color: var(--profile-muted); font-size: 13px; }
+.profile-loading-mark { width: 8px; height: 8px; border-radius: 50%; background: var(--profile-action); animation: profile-load-pulse 1s ease-in-out infinite alternate; }
+.profile-card-block {
+  position: absolute;
+  z-index: 0;
+  width: 22px;
+  height: 22px;
+  border: 1px solid color-mix(in srgb, var(--profile-action) 30%, transparent);
+  border-radius: 6px;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--profile-action) 36%, var(--profile-surface)), color-mix(in srgb, var(--profile-accent) 20%, var(--profile-raised)));
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--profile-text) 20%, transparent), 0 4px 15px color-mix(in srgb, var(--profile-action) 14%, transparent);
+  opacity: .55;
+  pointer-events: none;
+  animation: profile-block-drift 7s ease-in-out infinite;
+}
+.profile-card-block-one { top: 35px; right: 25%; }
+.profile-card-block-two { right: 7%; bottom: 32px; width: 30px; height: 30px; animation-delay: -3.5s; }
+@keyframes profile-wave-travel { to { stroke-dashoffset: -400px; } }
+@keyframes profile-orbit-travel { to { stroke-dashoffset: 560px; } }
+@keyframes profile-card-enter { from { opacity: 0; transform: translateY(12px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes profile-card-sheen { 0%, 100% { opacity: .35; transform: translateX(-8%); } 50% { opacity: .8; transform: translateX(8%); } }
+@keyframes profile-avatar-glow { 0%, 100% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--profile-action) 9%, transparent), 0 0 25px color-mix(in srgb, var(--profile-action) 15%, transparent), inset 0 2px 12px color-mix(in srgb, var(--profile-text) 16%, transparent); } 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--profile-action) 15%, transparent), 0 0 34px color-mix(in srgb, var(--profile-action) 25%, transparent), inset 0 2px 14px color-mix(in srgb, var(--profile-text) 21%, transparent); } }
+@keyframes profile-block-drift { 0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); opacity: .38; } 50% { transform: translate3d(0, -8px, 0) rotate(5deg); opacity: .72; } }
+@keyframes profile-load-pulse { from { opacity: .3; transform: scale(.75); } to { opacity: 1; transform: scale(1.15); } }
+
+.tm-dashboard[data-theme="silver"] .profile-edit-button,
+:root[data-nexus-mode="light"] .tm-dashboard .profile-edit-button,
+html[data-theme="marigold"] .tm-dashboard .profile-edit-button {
+  border-color: color-mix(in srgb, var(--n-ink) 72%, var(--profile-border));
+  background: linear-gradient(135deg, color-mix(in srgb, var(--n-ink) 92%, white), var(--n-ink) 70%);
+  color: var(--n-signup, #DDE3E8);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--n-signup, #DDE3E8) 28%, transparent), 0 5px 16px color-mix(in srgb, var(--n-ink) 24%, transparent);
+}
+.tm-dashboard[data-theme="silver"] .profile-edit-button:hover,
+:root[data-nexus-mode="light"] .tm-dashboard .profile-edit-button:hover,
+html[data-theme="marigold"] .tm-dashboard .profile-edit-button:hover {
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--n-signup, #DDE3E8) 32%, transparent), 0 7px 20px color-mix(in srgb, var(--n-ink) 32%, transparent);
+}
+
+@media (max-width: 850px) {
+  .tm-main:has(> .profile-page) > .tm-header { flex-basis: 59px; min-height: 59px; }
+  .profile-page { min-height: calc(100vh - 59px); padding: 24px 16px; }
+  .profile-card { grid-template-columns: minmax(150px, .72fr) 1px minmax(0, 1.8fr); gap: 20px; padding: 24px; }
+}
+@media (max-width: 620px) {
+  .profile-page { align-items: start; padding: 20px 13px; }
+  .profile-card { min-height: auto; grid-template-columns: 1fr; gap: 18px; padding: 21px 17px; }
+  .profile-card-person { padding: 4px 0 0; }
+  .profile-avatar-wrap { width: 108px; }
+  .profile-card-divider { width: 100%; height: 1px; }
+  .profile-card-heading { align-items: center; }
+  .profile-card-heading h2 { font-size: 25px; }
+  .profile-edit-button, .profile-cancel-button { min-height: 34px; padding-inline: 10px; font-size: 12px; }
+  .profile-detail-row { grid-template-columns: 18px 70px minmax(0, 1fr); gap: 8px; padding-inline: 10px; }
+  .profile-card-block-one { right: 13%; }
+}
+@media (max-width: 380px) {
+  .profile-card-heading { align-items: flex-start; flex-direction: column; }
+  .profile-detail-row { grid-template-columns: 18px 60px minmax(0, 1fr); gap: 6px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .profile-card, .profile-card::before, .profile-avatar-slot, .profile-card-block, .profile-loading-mark,
+
+  .profile-detail-row, .profile-photo-button, .profile-edit-button, .profile-cancel-button { transition: none !important; }
+}
