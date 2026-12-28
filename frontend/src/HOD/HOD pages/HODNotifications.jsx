@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
-import { Bell, CheckCheck } from "lucide-react";
+import { Bell, CheckCheck, FolderOpen } from "lucide-react";
 import { API_URL } from "../../api.js";
 
 export function useHodNotifications() {
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [unreadByType, setUnreadByType] = useState({});
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const headers = () => {
@@ -18,6 +19,7 @@ export function useHodNotifications() {
       if (!response.ok) throw new Error(data.message || "Unable to load notifications.");
       setNotifications(data.notifications || []);
       setUnreadCount(data.unreadCount || 0);
+      setUnreadByType(data.unreadByType || {});
       setError("");
     } catch (err) {
       setError(err.message || "Unable to load notifications.");
@@ -44,10 +46,13 @@ export function useHodNotifications() {
       setError(err.message || "Unable to update notifications.");
     }
   };
-  return { notifications, unreadCount, error, loading, markRead };
+  return { notifications, unreadCount, unreadByType, error, loading, markRead };
 }
 
-export default function HODNotifications({ notifications, unreadCount, error, loading, markRead, onOpen }) {
+export default function HODNotifications({ notifications, unreadCount, unreadByType, error, loading, markRead, onOpen }) {
+  const [selected, setSelected] = useState("MEETING");
+  const items = notifications.filter(item => item.type === selected);
+  const Icon = selected === "MEETING" ? Bell : FolderOpen;
   return (
     <section className="hod-notifications-page">
       <header className="hod-notifications-heading">
@@ -55,14 +60,22 @@ export default function HODNotifications({ notifications, unreadCount, error, lo
         <button type="button" onClick={() => markRead()} disabled={!unreadCount}><CheckCheck size={18} /> Mark all as read</button>
       </header>
       {error && <p role="alert">{error}</p>}
-      {loading ? <p>Loading notifications…</p> : !notifications.length ? <p>No notifications yet.</p> : (
+      <div className="hod-notification-tabs" aria-label="Notification categories">
+        {[["Meetings", "MEETING", Bell], ["Projects", "PROJECT", FolderOpen]].map(([title, type, TabIcon]) => (
+          <button type="button" key={type} aria-pressed={selected === type} onClick={() => setSelected(type)}>
+            <TabIcon size={18} /> {title}
+            <span className="hod-tab-count" aria-label={`${unreadByType?.[type] || 0} unread`}>{unreadByType?.[type] || 0}</span>
+          </button>
+        ))}
+      </div>
+      {loading ? <p>Loading notifications…</p> : !items.length ? <p>No {selected === "MEETING" ? "meeting" : "project"} notifications yet.</p> : (
         <div className="hod-notifications-list">
-          {notifications.map(item => (
+          {items.map(item => (
             <article key={item.notificationId} className={`hod-notification-item ${item.readAt ? "" : "is-unread"}`}>
-              <Bell size={20} />
-              <div><strong>{item.type}</strong><p>{item.message}</p><small>{new Date(item.createdAt).toLocaleString()}</small></div>
+              <Icon size={20} />
+              <div><strong>{selected === "MEETING" ? "Meeting" : "Project"}</strong><p>{item.message}</p><small>{new Date(item.createdAt).toLocaleString()}</small></div>
               {!item.readAt && <button type="button" onClick={() => markRead(item.notificationId)}>Mark as read</button>}
-              <button type="button" onClick={() => onOpen(item)}>{item.type === "MEETING" ? "Review meetings" : "View activity"}</button>
+              <button type="button" onClick={() => onOpen(item)}>{selected === "MEETING" ? "View meetings" : "View project"}</button>
             </article>
           ))}
         </div>

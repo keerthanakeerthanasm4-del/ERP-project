@@ -157,9 +157,7 @@ function HODDashboard() {
     try { return localStorage.getItem("nexus-theme") === "marigold" ? "marigold" : "lumen"; }
     catch { return "lumen"; }
   });
-  const [musicOn, setMusicOn] = useState(() => {
-    try { return localStorage.getItem("nexus-music") !== "off"; } catch { return true; }
-  });
+  const [musicOn, setMusicOn] = useState(false);
   const [astronautWaving, setAstronautWaving] = useState(false);
   const ambientRef = useRef(null);
   const [openCreateMeeting, setOpenCreateMeeting] = useState(false);
@@ -192,6 +190,28 @@ function HODDashboard() {
     window.addEventListener("nexus:theme", onTheme);
     return () => window.removeEventListener("nexus:theme", onTheme);
   }, [hodTheme]);
+
+  useEffect(() => {
+    const audio = ambientRef.current;
+    if (!audio) return;
+    let enabled = true;
+    try { enabled = localStorage.getItem("nexus-music") !== "off"; } catch {}
+    if (!enabled) return;
+    const start = () => { audio.play().catch(() => {}); };
+    const onGesture = (event) => {
+      if (event.target?.closest?.(".hod-music-toggle")) return;
+      try { if (localStorage.getItem("nexus-music") === "off") return; } catch {}
+      if (audio.paused) start();
+    };
+    start();
+    window.addEventListener("pointerdown", onGesture);
+    window.addEventListener("keydown", onGesture);
+    return () => {
+      window.removeEventListener("pointerdown", onGesture);
+      window.removeEventListener("keydown", onGesture);
+      audio.pause();
+    };
+  }, []);
 
   const toggleAmbientMusic = async () => {
     const audio = ambientRef.current;
@@ -724,6 +744,7 @@ function HODDashboard() {
   const bannerNow = new Date();
   const bannerCurrentMinutes = bannerNow.getHours() * 60 + bannerNow.getMinutes();
   const nextMeeting = upcomingMeetings.find((meeting) => {
+    if (!["approved", "fixed", "confirmed"].includes(normalize(meeting.status))) return false;
     if (meeting.normalizedDate > currentDate) return true;
     if (meeting.normalizedDate !== currentDate) return false;
     const start = getTimeMinutes(getMeetingStartTime(meeting));
@@ -756,65 +777,30 @@ function HODDashboard() {
 
   const renderMeetingDetails = (meeting) => {
     if (!meeting) return null;
-
+    const title = meeting.title || "Meeting";
+    const details = [
+      ["Project/ Team Name", getTeamName(meeting)],
+      ["Meeting Title", title],
+      ["Date", formatMeetingDate(meeting)],
+      ["Start Time", formatTime(getMeetingStartTime(meeting)) || "Not available"],
+      ["End Time", formatTime(getMeetingEndTime(meeting)) || "Not available"],
+      ["Venue", meeting.venue || meeting.location || "Not available"],
+      ["Approval Status", getHodStatusLabel(meeting)],
+    ];
     return (
-      <div
-        className="meeting-detail-overlay"
-        onClick={() => setSelectedMeeting(null)}
-      >
-        <div
-          className="meeting-detail-modal"
-          onClick={(e) => e.stopPropagation()}
-        >
-          <div className="meeting-detail-heading">
-            <div>
-              <h2>Meeting Details</h2>
-              <p>Complete meeting information</p>
-            </div>
-
-            <button
-              onClick={() => setSelectedMeeting(null)}
-              className="detail-close"
-            >
-              <X />
-            </button>
+      <div className="hod-details-overlay" onClick={() => setSelectedMeeting(null)}>
+        <div className="hod-inline-details" role="dialog" aria-modal="true" aria-label="Meeting Details" onClick={event => event.stopPropagation()}>
+          <div className="hod-details-heading">
+            <div><h3>Meeting Details</h3><p>{title}</p></div>
+            <button type="button" className="hod-form-close" aria-label="Close meeting details" onClick={() => setSelectedMeeting(null)}><X size={19} /></button>
           </div>
-
-          <div className="meeting-detail-body">
-            <p>
-              <strong>Team / Project:</strong>{" "}
-              {getTeamName(meeting)}
-            </p>
-
-            <p>
-              <strong>Meeting Title:</strong>{" "}
-              {meeting.title || "Not available"}
-            </p>
-
-            <p>
-              <strong>Date:</strong>{" "}
-              {formatMeetingDate(meeting)}
-            </p>
-
-            <p>
-              <strong>Start Time:</strong>{" "}
-              {formatTime(getMeetingStartTime(meeting)) || "Not available"}
-            </p>
-
-            <p>
-              <strong>End Time:</strong>{" "}
-              {formatTime(getMeetingEndTime(meeting)) || "Not available"}
-            </p>
-
-            <p>
-              <strong>Venue:</strong>{" "}
-              {meeting.venue || meeting.location || "Not available"}
-            </p>
-
-            <p>
-              <strong>Status:</strong>{" "}
-              {meeting.status || "Pending"}
-            </p>
+          <div className="hod-details-grid">
+            {details.map(([label, value]) => (
+              <div className="hod-detail-item" key={label}><span>{label}</span><strong>{value || "Not available"}</strong></div>
+            ))}
+          </div>
+          <div className="hod-details-footer">
+            <button type="button" onClick={() => setSelectedMeeting(null)}>Close Details</button>
           </div>
         </div>
       </div>
@@ -992,7 +978,6 @@ function HODDashboard() {
                 {musicOn ? <Music2 size={18} /> : <VolumeX size={18} />}
                 Music {musicOn ? "On" : "Off"}
               </button>
-              <audio ref={ambientRef} src="/nexus/asset/ambient.mp3" loop preload="none" />
               <button
                 className="notification-button"
                 onClick={() => setActivePage("Notifications")}
@@ -1191,7 +1176,7 @@ function HODDashboard() {
               </div>
 
               <div className="table-wrapper">
-                <table className="dashboard-meetings-table">
+                <table className="dashboard-meetings-table upcoming-meetings-table">
                   <thead>
                     <tr>
                       <th>Sl. No.</th>
@@ -1227,6 +1212,8 @@ function HODDashboard() {
                               {" • "}
                               {formatTime(getMeetingStartTime(meeting)) ||
                                 "Time not set"}
+                              {" - "}
+                              {formatTime(getMeetingEndTime(meeting)) || "Time not set"}
                             </td>
 
                             <td>
@@ -1370,6 +1357,8 @@ function HODDashboard() {
 
   return (
     <div className="hod-layout" data-hod-theme={hodTheme}>
+      <audio ref={ambientRef} src="/nexus/asset/ambient.mp3" loop preload="auto"
+        onPlay={() => setMusicOn(true)} onPause={() => setMusicOn(false)} />
 
       {/* SIDEBAR NAVIGATION */}
       <nav className="hod-sidebar" aria-label="HOD dashboard navigation">

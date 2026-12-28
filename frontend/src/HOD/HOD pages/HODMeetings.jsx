@@ -927,6 +927,9 @@ const HODMeetings = ({
               <strong>{getApprovalStatus(selectedMeeting)}</strong>
             </div>
           </div>
+          <div className="hod-details-footer">
+            <button type="button" onClick={() => setSelectedMeeting(null)}>Close Details</button>
+          </div>
         </div>
       </div>
     );
@@ -962,9 +965,9 @@ const HODMeetings = ({
             {meetings.filter(isAwaitingHodDecision).map(meeting => (
               <article className="hod-notification-item" key={getMeetingId(meeting)}>
                 <div><strong>{getMeetingTitle(meeting)}</strong><p>{formatMeetingDate(meeting)} · {formatTime(getStartTime(meeting))}</p></div>
-                <button type="button" onClick={() => setSelectedMeeting(meeting)}>Details</button>
-                <button type="button" disabled={updatingMeetingId === getMeetingId(meeting)} onClick={() => updateMeetingStatus(getMeetingId(meeting), "Approved")}>Accept</button>
-                <button type="button" disabled={updatingMeetingId === getMeetingId(meeting)} onClick={() => updateMeetingStatus(getMeetingId(meeting), "Rejected")}>Deny</button>
+                <button type="button" className="hod-request-details" onClick={() => setSelectedMeeting(meeting)}>Details</button>
+                <button type="button" className="hod-request-accept" disabled={updatingMeetingId === getMeetingId(meeting)} onClick={() => updateMeetingStatus(getMeetingId(meeting), "Approved")}>Accept</button>
+                <button type="button" className="hod-request-deny" disabled={updatingMeetingId === getMeetingId(meeting)} onClick={() => updateMeetingStatus(getMeetingId(meeting), "Rejected")}>Deny</button>
               </article>
             ))}
           </div>
@@ -1075,7 +1078,7 @@ const HODMeetings = ({
         </div>
 
         <div className="table-wrapper">
-          <table className="dashboard-meetings-table">
+          <table className="dashboard-meetings-table upcoming-meetings-table">
             <thead>
               <tr>
                 <th>Sl. No.</th>
@@ -1103,8 +1106,6 @@ const HODMeetings = ({
                 upcomingMeetings.map((meeting, index) => {
                   const status = getHodStatusLabel(meeting);
                   const meetingId = getMeetingId(meeting);
-                  const isPending = isAwaitingHodDecision(meeting);
-                  const isUpdating = updatingMeetingId === meetingId;
 
                   return (
                     <tr key={meetingId || index}>
@@ -1118,6 +1119,8 @@ const HODMeetings = ({
                         {formatMeetingDate(meeting)}
                         {" • "}
                         {formatTime(getStartTime(meeting))}
+                        {" - "}
+                        {formatTime(getEndTime(meeting))}
                       </td>
 
                       <td>
@@ -1129,37 +1132,9 @@ const HODMeetings = ({
                       </td>
 
                       <td>
-                        {isPending ? (
-                          <div className="meeting-action-buttons">
-                            <button
-                              type="button"
-                              className="approve-button"
-                              disabled={!isPending || isUpdating}
-                              onClick={() =>
-                                updateMeetingStatus(meetingId, "Approved")
-                              }
-                            >
-                              {isUpdating ? "Updating..." : "Approve"}
-                            </button>
-
-                            <button
-                              type="button"
-                              className="reject-button"
-                              disabled={!isPending || isUpdating}
-                              onClick={() =>
-                                updateMeetingStatus(meetingId, "Rejected")
-                              }
-                            >
-                              {isUpdating ? "Updating..." : "Reject"}
-                            </button>
-                          </div>
-                        ) : (
-                          <span
-                            className={`dashboard-status ${normalize(status)}`}
-                          >
-                            {status}
-                          </span>
-                        )}
+                        <button type="button" className="view-details-button" onClick={() => setSelectedMeeting(meeting)}>
+                          View Details
+                        </button>
                       </td>
                     </tr>
                   );

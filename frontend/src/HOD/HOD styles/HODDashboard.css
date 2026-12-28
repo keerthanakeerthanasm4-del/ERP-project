@@ -2475,7 +2475,7 @@ HOD PROFILE EDIT / SAVE BUTTONS
 .hod-layout[data-hod-theme="marigold"] :is(.dashboard-status.fixed,.status-badge.approved,.profile-account-status,.active-account-badge) { background: #EAAA00 !important; color: #3A0F34 !important; border-color: #EAAA00 !important; }
 .hod-layout[data-hod-theme] :is(.dashboard-status.fixed,.dashboard-status.upcoming,.dashboard-status.pending,.dashboard-status.approved,.dashboard-status.rejected) { display: inline-flex; align-items: center; justify-content: center; min-width: 94px; min-height: 34px; padding: 5px 14px; border-radius: 999px !important; font-weight: 700; line-height: 1.2; text-decoration: none; box-shadow: none; }
 .hod-layout[data-hod-theme="marigold"] :is(.dashboard-status.fixed,.dashboard-status.approved) { background: #EAAA00 !important; color: #3A0F34 !important; border: 1px solid #EAAA00 !important; }
-.hod-layout[data-hod-theme="marigold"] .dashboard-status.upcoming { background: #3A0F34 !important; color: #DDE3E8 !important; border: 1px solid #3A0F34 !important; }
+.hod-layout[data-hod-theme="marigold"] .dashboard-status.upcoming { background: #E8EDF1 !important; color: #62465F !important; border: 1px solid #94738E !important; }
 .hod-layout[data-hod-theme] .dashboard-status.completed { display: inline-flex; align-items: center; justify-content: center; min-width: 104px; padding: 6px 14px; border-radius: 999px !important; font-weight: 700; }
 .hod-layout[data-hod-theme="lumen"] .dashboard-status.completed { background: #D2B7FF !important; color: #211B30 !important; border: 1px solid #D2B7FF !important; }
 .hod-layout[data-hod-theme="marigold"] .dashboard-status.completed { background: #EAAA00 !important; color: #3A0F34 !important; border: 1px solid #EAAA00 !important; }
@@ -2584,3 +2584,58 @@ HOD PROFILE EDIT / SAVE BUTTONS
 .hod-logout-actions .hod-logout-confirm { background: var(--hod-accent); color: var(--hod-button-text); }
 .hod-layout[data-hod-theme] .hod-logout-dialog .hod-logout-actions button { background: var(--hod-card) !important; color: var(--hod-text) !important; border: 1px solid var(--hod-line) !important; }
 .hod-layout[data-hod-theme] .hod-logout-dialog .hod-logout-actions .hod-logout-confirm { background: var(--hod-accent) !important; color: var(--hod-button-text) !important; }
+.hod-layout[data-hod-theme] .hod-detail-item { background: var(--hod-card) !important; border-color: var(--hod-line) !important; }
+.hod-layout[data-hod-theme] .hod-detail-item span { color: var(--hod-muted) !important; }
+.hod-layout[data-hod-theme] .hod-detail-item strong { color: var(--hod-text) !important; }
+.hod-layout[data-hod-theme] .hod-notification-item :is(.hod-request-details,.hod-request-accept,.hod-request-deny) { padding: 9px 16px; border: 1px solid var(--hod-line) !important; border-radius: 10px; font: inherit; font-weight: 600; cursor: pointer; background: var(--hod-card) !important; color: var(--hod-text) !important; }
+.hod-layout[data-hod-theme] .hod-notification-item .hod-request-accept { background: var(--hod-accent) !important; color: var(--hod-button-text) !important; }
+.hod-layout[data-hod-theme] .hod-notification-item .hod-request-deny { border-color: #b95167 !important; color: var(--hod-text) !important; background: color-mix(in srgb, #b95167 18%, var(--hod-card)) !important; }
+.hod-layout[data-hod-theme] .hod-notification-item button:hover { filter: brightness(1.12); }
+.hod-layout[data-hod-theme] :is(.dashboard-bottom table,.dashboard-meetings-table) :is(th,td):nth-last-child(-n+2) { text-align: center !important; vertical-align: middle; }
+.hod-layout[data-hod-theme] :is(.dashboard-bottom table,.dashboard-meetings-table) :is(th,td):nth-last-child(2) { width: 130px; }
+.hod-layout[data-hod-theme] :is(.dashboard-bottom table,.dashboard-meetings-table) :is(th,td):last-child { width: 170px; }
+.hod-layout[data-hod-theme] :is(.dashboard-bottom table,.dashboard-meetings-table) :is(th,td):nth-child(3) { text-align: center !important; vertical-align: middle; font-variant-numeric: tabular-nums; }
+.hod-layout[data-hod-theme] :is(.dashboard-bottom table,.dashboard-meetings-table) :is(th,td):nth-child(n+3) { padding-left: 58px; padding-right: 10px; }
+.hod-layout[data-hod-theme] :is(.hod-inline-details,.meeting-detail-modal) { max-height: calc(100dvh - 40px); overflow-y: auto; overscroll-behavior: contain; padding: 28px; }
+.hod-layout[data-hod-theme] .hod-details-grid { padding: 2px; }
+.hod-layout[data-hod-theme] .hod-detail-item { border: 1px solid var(--hod-line) !important; border-radius: 14px; }
+.hod-details-footer { display: flex; justify-content: flex-end; margin-top: 20px; }
+.hod-layout[data-hod-theme] .hod-details-footer button { padding: 10px 18px; border: 1px solid var(--hod-line); border-radius: 10px; background: var(--hod-accent) !important; color: var(--hod-button-text) !important; font-weight: 700; cursor: pointer; }
+
+.hod-notification-group { margin-top: 24px; }
+.hod-notification-group h2 { margin: 0 0 12px; color: var(--hod-text); }
+.hod-notification-group > p { color: var(--hod-muted); }
+
+.hod-notification-tabs { display: flex; gap: 10px; margin: 0 0 20px; flex-wrap: wrap; }
+.hod-notifications-page .hod-notification-tabs button { padding: 10px 16px; border-radius: 12px; }
+.hod-notifications-page .hod-notification-tabs button[aria-pressed="true"] { background: var(--hod-accent); color: var(--hod-button-text); border-color: var(--hod-accent); }
+.hod-tab-count { display: inline-grid; place-items: center; min-width: 24px; height: 24px; padding: 0 6px; border-radius: 20px; background: var(--hod-card); color: var(--hod-text); font-size: 13px; font-weight: 700; }
+
+/* Project phase indicators */
+.hod-layout[data-hod-theme="lumen"] {
+  --phase-complete: #D2B7FF;
+  --phase-current: #A783D5;
+  --phase-pending: #51475C;
+  --phase-outline: #766B82;
+}
+.hod-layout[data-hod-theme="marigold"] {
+  --phase-complete: #3A0F34;
+  --phase-current: #EAAA00;
+  --phase-pending: #C5B8C7;
+  --phase-outline: #94738E;
+}
+.hod-layout[data-hod-theme] .phase-block.completed {
+  background: var(--phase-complete) !important;
+  border: 1px solid var(--phase-complete);
+  box-shadow: none;
+}
+.hod-layout[data-hod-theme] .phase-block.current {
+  background: var(--phase-current) !important;
+  border: 1px solid var(--phase-current);
+  box-shadow: 0 0 5px color-mix(in srgb, var(--phase-current) 35%, transparent);
+}
+.hod-layout[data-hod-theme] .phase-block.pending {
+  background: var(--phase-pending) !important;
+  border: 1px solid var(--phase-outline) !important;
+  box-shadow: none;
+}
