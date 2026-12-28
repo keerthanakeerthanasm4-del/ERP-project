@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { CalendarDays, ChevronDown, Folder, Search, Users } from "lucide-react";
-import projectArtwork from "./project-hero-midnight.png";
+import projectArtwork from "../assets/png/project-hero-midnight.png";
 import "./ProjectWorkspace.css";
 
 function ProjectArt() {

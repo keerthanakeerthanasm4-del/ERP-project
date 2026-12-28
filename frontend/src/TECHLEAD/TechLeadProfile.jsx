@@ -3,7 +3,11 @@ import { Link, useSearchParams } from "react-router-dom";
 import { Camera, Crown, IdCard, Layers, Mail, Pencil, UserRound, X } from "lucide-react";
 import { currentToken, techLeadApi } from "./techLeadApi.js";
 import "./TechLeadProfile.css";
+import profileHeadingAvatar from "../assets/png/profile-heading-avatar.png";
 
+function ProfileHeadingBoy() {
+  return <img className="tl-p-heading-boy" src={profileHeadingAvatar} alt="" aria-hidden="true" />;
+}
 const demoProfile = {
   name: "Ananya Sharma", email: "ananya@example.com", usn: "15V22CS123",
   department: "Computer Science", role: "TECH_LEAD", phone: "", profileImage: null,
@@ -161,7 +165,10 @@ function ProfileContent({ preview }) {
     [IdCard, "USN", usn], [Layers, "Department", profile?.department], [Crown, "Role", role],
   ];
   return <section className="tl-profile">
-    <header className="tl-p-page-heading"><h1>My Profile</h1><span>Your account and role details</span></header>
+    <header className="tl-p-page-heading">
+      <h1>My <span className="tl-p-heading-mascot">Profile<ProfileHeadingBoy /></span></h1>
+      <span className="tl-p-heading-description">Your account and role details</span>
+    </header>
     {error && <div className="tl-p-notice" role="status"><span>Live details could not be refreshed. {error}</span>
       {!currentToken() ? <Link to="/login">Sign in</Link> : <button onClick={() => { setError(""); setAttempt((n) => n + 1); }}>Try again</button>}
     </div>}

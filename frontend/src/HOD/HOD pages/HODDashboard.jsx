@@ -1,7 +1,7 @@
 
 import { useCallback, useState, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import projectLogo from "../../assets/project-logo.png";
+import projectLogo from "../../assets/png/project-logo.png";
 import { API_URL } from "../../api.js";
 
 import HODProjects from "./HODProjects";

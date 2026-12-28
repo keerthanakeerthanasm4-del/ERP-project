@@ -1088,10 +1088,94 @@
     scroll-behavior: auto !important;
   }
 }
-.tl-art canvas {
+.tl-welcome-waves {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: .65;
+}
+
+.tl-art {
+  right: 0;
+  overflow: hidden;
+  pointer-events: none;
+  mask-image: linear-gradient(to right, transparent, #000 20%, #000 90%, transparent),
+    linear-gradient(to bottom, transparent, #000 12%, #000 86%, transparent);
+  mask-composite: intersect;
+}
+
+@media (min-width: 1101px) {
+  .tl-art { width: 51%; }
+}
+
+@media (max-width: 760px) {
+  .tl-art { right: -12%; }
+}
+
+@media (max-width: 480px) {
+  .tl-art { right: -27%; }
+}
+
+.tl-art-scene {
   display: block;
   width: 100%;
   height: 100%;
+  transform-origin: 50% 55%;
+  animation: tl-home-banner-drift 4s ease-in-out infinite;
+}
+
+.tl-art-hand-reveal {
+  animation: tl-art-hand-in .65s ease-out both;
+}
+
+.tl-art-center-reveal {
+  animation: tl-art-center-in .7s ease-out .5s both;
+}
+
+.tl-art-icon-reveal {
+  animation: tl-art-icon-in .45s ease-out var(--icon-delay) both;
+}
+
+.tl-art-connection {
+  fill: none;
+  stroke: #d2b7ff;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  animation: tl-art-connect 1.7s ease-in-out 1.25s both;
+}
+
+@keyframes tl-art-hand-in {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes tl-art-icon-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes tl-art-center-in {
+  from { opacity: 0; transform: translateY(24px) scale(.97); transform-origin: 50% 70%; }
+  to { opacity: 1; transform: translateY(0) scale(1); transform-origin: 50% 70%; }
+}
+
+@keyframes tl-art-connect {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tl-art-scene, .tl-art-hand-reveal, .tl-art-center-reveal, .tl-art-icon-reveal, .tl-art-connection {
+    animation: none !important;
+  }
+}
+
+@keyframes tl-home-banner-drift {
+  0%, 100% { transform: scale(1.035) translateY(0); }
+  50% { transform: scale(1.075) translateY(-1%); }
 }
 
 .tl-sidebar-art {

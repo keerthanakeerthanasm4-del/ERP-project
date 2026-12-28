@@ -1,8 +1,31 @@
 .tl-profile { color: var(--tl-text); padding: 8px 0 24px; }
 .tl-profile h1, .tl-profile h2, .tl-profile p { margin: 0; }
-.tl-p-page-heading { display: flex; align-items: center; gap: 18px; margin-bottom: 18px; }
-.tl-p-page-heading h1 { font-size: clamp(26px, 3vw, 38px); letter-spacing: -.04em; }
-.tl-p-page-heading > span { border-left: 1px solid var(--tl-border); padding-left: 18px; color: var(--tl-muted); font-size: 14px; }
+.tl-p-page-heading { display: flex; align-items: center; gap: 18px; margin-bottom: 18px; padding-top: 74px; }
+.tl-p-page-heading h1 { font-size: clamp(26px, 3vw, 38px); letter-spacing: -.04em; line-height: 1.12; }
+.tl-p-heading-mascot { position: relative; display: inline-block; isolation: isolate; }
+.tl-p-heading-boy {
+  position: absolute; z-index: 1; width: 120px; height: 90px; left: 50%; bottom: 42%;
+  margin-left: -60px;
+  overflow: visible; pointer-events: none;
+  transform-origin: 50% 90%;
+  filter: drop-shadow(0 3px 5px #a875ef66);
+  animation: tl-p-boy-pop-out .8s cubic-bezier(.2,.8,.25,1.15) both,
+    tl-p-boy-float 2.8s ease-in-out .8s infinite;
+}
+.tl-p-heading-mascot:hover .tl-p-heading-boy { filter: drop-shadow(0 3px 8px #b78affaa); }
+@keyframes tl-p-boy-float {
+  0%, 100% { transform: translateY(0) rotate(-2deg); }
+  50% { transform: translateY(-4px) rotate(2deg); }
+}
+@keyframes tl-p-boy-pop-out {
+  0% { opacity: 0; transform: perspective(350px) translateY(14px) scale(.55) rotateX(24deg); }
+  60% { opacity: 1; transform: perspective(350px) translateY(-5px) scale(1.13) rotateX(-5deg); }
+  100% { opacity: 1; transform: perspective(350px) translateY(0) scale(1) rotateX(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tl-p-heading-boy { animation: none; }
+}
+.tl-p-heading-description { border-left: 1px solid var(--tl-border); padding-left: 18px; color: var(--tl-muted); font-size: 14px; }
 .tl-p-hero {
   position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: center;
   gap: clamp(18px, 3vw, 42px); min-height: 210px; padding: 22px clamp(18px, 3vw, 38px);
@@ -94,7 +117,7 @@
   .tl-p-art { display: none; }
   .tl-p-hero { min-height: 150px; gap: 14px; padding: 14px; }
   .tl-p-page-heading { flex-wrap: wrap; gap: 6px; }
-  .tl-p-page-heading > span { border: 0; padding: 0; }
+  .tl-p-heading-description { border: 0; padding: 0; }
   .tl-p-info-heading { flex-wrap: wrap; }
   .tl-p-info-list > div { grid-template-columns: minmax(105px, 36%) 8px minmax(0, 1fr); gap: 4px; }
   .tl-p-info-list dt { gap: 5px; font-size: 13px; }

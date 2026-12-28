@@ -6,8 +6,8 @@ import {
   ChartNoAxesCombined, Gauge, ChartColumn, ArrowUpRight, CalendarClock, Moon, Sun, Palette,
 } from "lucide-react";
 import { API_URL } from "../../api.js";
-import astronaut from "../assets/astronaut_exact_crop.png";
-import heartbeat from "../assets/heartbeat_exact_crop.png";
+import astronaut from "../../assets/png/astronaut_exact_crop.png";
+import heartbeat from "../../assets/png/heartbeat_exact_crop.png";
 import "../styles/TeamLeadDashboard.css";
 
 const pages = [

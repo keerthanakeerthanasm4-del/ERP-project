@@ -28,7 +28,7 @@
   animation: pw-float 3s ease-in-out infinite;
 }
 .tl-dashboard[data-theme="silver"] .pw-art {
-  content: url("./project-hero-ice.png");
+  content: url("../assets/png/project-hero-ice.png");
 }
 @keyframes pw-float {
   0%, 100% { transform: translateY(0) rotate(-1deg); }
