@@ -3399,6 +3399,10 @@ export default function App() {
         path="/dashboard"
         element={<RoleDashboard />}
       />
+      <Route
+        path="/welcome"
+        element={<Dashboard />}
+      />
 
       {/* TEAM MEMBER DASHBOARD */}
       <Route

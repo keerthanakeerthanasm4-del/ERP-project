@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  Bell, ChevronDown, ClipboardList as NavClipboard, History, House, Menu, Moon, Sun, UserRound,
+  ArrowLeft, Bell, ChevronDown, ClipboardList as NavClipboard, History, House, Menu, Moon, Sun, UserRound,
   CalendarDays, Check, ChevronRight, ClipboardCheck, ClipboardList,
   ListChecks, Pencil, Plus, Search, Send, Sparkles,
   Trash2, X,
@@ -95,17 +95,21 @@ function TeamMemberSidebar({ active, collapsed, onToggle }) {
   const navigate = useNavigate();
   return <aside className="tm-sidebar" aria-label="Dashboard sidebar">
     <div className="tm-brand">
-      {!collapsed && <div className="tm-brand-name"><NexusTree/><span><b>nexus.</b> <small>ERP</small></span></div>}
+      {!collapsed && <div className="tm-brand-name"><NexusTree/><span><b>nexus</b></span></div>}
       <button className="tm-icon-button tm-collapse" onClick={onToggle} aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"} aria-expanded={!collapsed}><Menu size={23}/></button>
     </div>
     <nav className="tm-nav" aria-label="Dashboard navigation">{navigation.map(({ label, icon: Icon }) => {
-      const path = label === "Home" ? "/team-member/dashboard" : label === "Task" ? "/team-member/task" : label === "Checklist" ? "/team-member/checklist" : label === "Profile" ? "/team-member/profile" : label === "Submission History" ? "/team-member/submissions" : null;
+      const path = label === "Home" ? "/team-member/dashboard" : label === "Task" ? "/team-member/task" : label === "Checklist" ? "/team-member/checklist" : label === "Profile" ? "/team-member/profile" : label === "Submission History" ? "/team-member/submissionhistory" : null;
       return <button key={label} disabled={!path} className={label === active ? "tm-active" : ""}
         onClick={path ? () => navigate(path) : undefined} title={collapsed || !path ? label : undefined}
         aria-label={label} aria-current={label === active ? "page" : undefined}>
         <Icon size={24}/>{!collapsed && <span>{label}</span>}
       </button>;
-    })}</nav>
+    })}
+      <button className="tm-nav-back" onClick={() => navigate("/welcome")} aria-label="Back to welcome page" title="Back to welcome page">
+        <ArrowLeft size={24}/>{!collapsed && <span>Back</span>}
+      </button>
+    </nav>
   </aside>;
 }
 
