@@ -493,6 +493,11 @@ export default function Profile() {
   function handlePhoto(event) {
     const file = event.target.files?.[0];
     if (!file) return;
+    if (file.size > 3 * 1024 * 1024) {
+      setProfileError("Profile photo must be 3 MB or smaller.");
+      event.target.value = "";
+      return;
+    }
     const reader = new FileReader();
     reader.onload = () => {
       const updated = { ...(isEditing ? draft : profile), avatar: String(reader.result || ""), avatarSource: "profile-upload" };
@@ -500,14 +505,12 @@ export default function Profile() {
         setDraft(updated);
         return;
       }
-      setProfile(updated);
-      setDraft(updated);
-      localStorage.setItem("teamMemberProfile", JSON.stringify(updated));
+      void saveProfile(updated);
     };
     reader.readAsDataURL(file);
     event.target.value = "";
   }
-async function saveProfile() {
+async function saveProfile(values = draft) {
   const token = authToken();
 
   if (!token) {
@@ -523,10 +526,11 @@ async function saveProfile() {
         Authorization: `Bearer ${token}`,
       },
       body: JSON.stringify({
-        name: draft.name,
-        email: draft.email,
-        usn: draft.employeeId,
-        department: draft.department,
+        name: values.name,
+        email: values.email,
+        usn: values.employeeId,
+        department: values.department,
+        profileImage: values.avatar || null,
       }),
     });
 
@@ -537,7 +541,8 @@ async function saveProfile() {
     }
 
     const updated = {
-      ...draft,
+      ...values,
+      avatar: data.profile.profileImage || "",
       name: data.profile.name || "",
       email: data.profile.email || "",
       employeeId: data.profile.usn || "",
@@ -596,7 +601,7 @@ async function saveProfile() {
               {loading && <span className="profile-loading-mark" aria-label="Loading profile"/>}
               {isEditing ? (
                 <>
-                  <button className="profile-edit-button" type="button" onClick={saveProfile}><Save size={15}/> Save</button>
+                  <button className="profile-edit-button" type="button" onClick={() => void saveProfile()}><Save size={15}/> Save</button>
                   <button className="profile-cancel-button" type="button" onClick={cancelEdit}><X size={15}/> Cancel</button>
                 </>
               ) : (

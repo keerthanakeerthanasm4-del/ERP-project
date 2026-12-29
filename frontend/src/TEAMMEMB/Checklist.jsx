@@ -118,7 +118,7 @@ function TeamMemberSidebar({ active, collapsed, onToggle }) {
 
 function generateItems(task) {
   return ["Review requirements for " + task.name, "Complete the assigned work", "Verify the result", "Update the project documentation"]
-    .map((text, index) => ({ id: index + 1, text, completed: false }));
+    .map((text, index) => ({ id: index + 1, text, completed: false, source: "AI" }));
 }
 
 function dateLabel(value) {
@@ -258,6 +258,8 @@ export default function Checklist() {
   const [submissionFile, setSubmissionFile] = useState(null);
   const [submissionError, setSubmissionError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [savingChecklist, setSavingChecklist] = useState(false);
+  const [checklistError, setChecklistError] = useState("");
   const panelRef = useRef(null);
   const selected = tasks.find(task => task.id === selectedId);
   const items = checklists[selectedId] || [];
@@ -345,7 +347,7 @@ export default function Checklist() {
   }, [selectedId]);
 
   function openTask(task) {
-    setSelectedId(task.id);
+    setSelectedId(task.id); setChecklistError("");
     setMode(checklists[task.id] ? "view" : "choose");
     setDraft([]); setSubmitId(null); setNote(""); setMethod(null);
   }
@@ -369,10 +371,35 @@ export default function Checklist() {
   function updateText(id, text) {
     setDraft(previous => previous.map(item => item.id === id ? { ...item, text } : item));
   }
-  function save() {
-    if (!selectedId || !draft.length || draft.some(item => !item.text.trim())) return;
-    setChecklists(previous => ({ ...previous, [selectedId]: draft.map(item => ({ ...item, text: item.text.trim() })) }));
-    closePanel();
+  async function persistChecklist(taskId, entries) {
+    const token = localStorage.getItem("token") || sessionStorage.getItem("token");
+    if (!token) throw new Error("Sign in to save your checklist.");
+    const response = await fetch(`${API_URL}/api/team-member/tasks/${taskId}/checklist`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ items: entries.map(item => ({
+        title: item.text.trim(),
+        isCompleted: Boolean(item.completed),
+        source: item.source === "AI" ? "AI" : "MANUAL",
+      })) }),
+    });
+    const data = await response.json();
+    if (!response.ok || !data.success) throw new Error(data.message || "Unable to save checklist.");
+    return (data.items || []).map((item, index) => ({
+      ...entries[index], id: item.itemId, text: item.title,
+      completed: item.isCompleted, source: item.source,
+    }));
+  }
+  async function save() {
+    if (!selectedId || !draft.length || draft.some(item => !item.text.trim()) || savingChecklist) return;
+    setSavingChecklist(true); setChecklistError("");
+    try {
+      const saved = await persistChecklist(selectedId, draft);
+      setChecklists(previous => ({ ...previous, [selectedId]: saved }));
+      closePanel();
+    } catch (error) {
+      setChecklistError(error.message || "Unable to save checklist.");
+    } finally { setSavingChecklist(false); }
   }
   function openSubmission(item) {
     setSubmitId(item.id);
@@ -385,9 +412,13 @@ export default function Checklist() {
     const item = items.find(entry => entry.id === id);
     if (!item) return;
     if (!item.completed) { openSubmission(item); return; }
-    setChecklists(previous => ({ ...previous, [selectedId]: (previous[selectedId] || []).map(item =>
-      item.id === id ? { ...item, completed: !item.completed } : item
-    ) }));
+    if (savingChecklist) return;
+    const next = items.map(entry => entry.id === id ? { ...entry, completed: false } : entry);
+    setSavingChecklist(true); setChecklistError("");
+    void persistChecklist(selectedId, next).then(saved => {
+      setChecklists(previous => ({ ...previous, [selectedId]: saved }));
+    }).catch(error => setChecklistError(error.message || "Unable to save checklist."))
+      .finally(() => setSavingChecklist(false));
   }
   async function submitItem() {
     const item = items.find(entry => entry.id === submitId);
@@ -415,10 +446,16 @@ export default function Checklist() {
       setSubmitting(false);
       return;
     }
-    setChecklists(previous => ({ ...previous, [selectedId]: (previous[selectedId] || []).map(item =>
-      item.id === submitId ? { ...item, completed: true, note: note.trim(), submissionUrl: link,
-        submissionFileKey: fileKey, submissionFileName: fileName } : item
-    ) }));
+    try {
+      const next = items.map(entry => entry.id === submitId ? { ...entry, completed: true, note: note.trim(),
+        submissionUrl: link, submissionFileKey: fileKey, submissionFileName: fileName } : entry);
+      const saved = await persistChecklist(selectedId, next);
+      setChecklists(previous => ({ ...previous, [selectedId]: saved }));
+    } catch (error) {
+      setSubmissionError(error.message || "Unable to save checklist.");
+      setSubmitting(false);
+      return;
+    }
     setSubmitting(false); setSubmitId(null); setNote("");
   }
   const completed = items.filter(item => item.completed).length;
@@ -477,9 +514,10 @@ export default function Checklist() {
             <button className="ck-secondary" onClick={addItem}><Plus size={16}/> Add Item</button>
             <div className="ck-panel-actions">
               <button className="ck-secondary" onClick={() => mode === "edit" ? setMode("view") : setMode("choose")}>Cancel</button>
-              <button className="ck-primary" disabled={!draft.length || draft.some(item => !item.text.trim())} onClick={save}><Send size={16}/> {mode === "edit" ? "Update" : "Submit"}</button>
+              <button className="ck-primary" disabled={savingChecklist || !draft.length || draft.some(item => !item.text.trim())} onClick={save}><Send size={16}/> {mode === "edit" ? "Update" : "Submit"}</button>
             </div>
           </div>}
+          {checklistError && <p className="ck-submission-error" role="alert">{checklistError}</p>}
           {mode === "view" && <div className="ck-editor">
             <div className="ck-progress-label"><strong>Progress</strong><span>{percent}%</span></div>
             <div className="ck-progress-track" role="progressbar" aria-label="Checklist progress" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}><span style={{ width: percent + "%" }}/></div>

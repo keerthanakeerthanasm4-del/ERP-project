@@ -414,6 +414,11 @@ export default function Tasks({
   const [priority, setPriority] = useState("All");
 
   const [view, setView] = useState("list");
+  const [selectedTask, setSelectedTask] = useState(null);
+const [selectedFile, setSelectedFile] = useState(null);
+const [remarks, setRemarks] = useState("");
+const [submitError, setSubmitError] = useState("");
+const [saving, setSaving] = useState(false);
 
     useEffect(() => {
     const token =
@@ -477,6 +482,77 @@ export default function Tasks({
     return () => controller.abort();
   }, []);
 
+  async function submitTask(event) {
+    event.preventDefault();
+
+    if (!selectedTask || !selectedFile || saving) return;
+
+    if (selectedFile.size > 3 * 1024 * 1024) {
+      setSubmitError("File must be 3 MB or smaller.");
+      return;
+    }
+
+    const token =
+      localStorage.getItem("token") ||
+      sessionStorage.getItem("token");
+
+    if (!token) {
+      setSubmitError("Please sign in again.");
+      return;
+    }
+
+    setSaving(true);
+    setSubmitError("");
+
+    try {
+      const fileData = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(selectedFile);
+      });
+
+      const response = await fetch(
+        `${API_URL}/api/team-member/tasks/${selectedTask.id}/submissions`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            fileName: selectedFile.name,
+            fileType: selectedFile.type,
+            fileData,
+            description: remarks,
+          }),
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok || !data.success) {
+        throw new Error(data.message || "Submission failed.");
+      }
+
+      setTasks(current =>
+        current.map(task =>
+          task.id === selectedTask.id
+            ? { ...task, status: "Review" }
+            : task
+        )
+      );
+
+      setSelectedTask(null);
+      setSelectedFile(null);
+      setRemarks("");
+    } catch (error) {
+      setSubmitError(error.message || "Submission failed.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
   const counts = useMemo(() => ({
     "All Tasks": tasks.length,
     "To Do": tasks.filter(t => t.status === "To Do").length,
@@ -515,7 +591,8 @@ const completionRate = tasks.length
           <ClipboardList size={23} />
           <h1>All Tasks</h1>
           <span className="tm-total-badge">{tasks.length} tasks</span>
-        </div>
+       
+       </div>
 
         <div className="tm-tasks-controls">
           <label className="tm-task-search">
@@ -650,6 +727,48 @@ const completionRate = tasks.length
             No tasks found. Try changing your search or filters.
           </div>
         )}
+        {selectedTask && (
+  <div role="dialog" aria-label="Submit task" aria-modal="true">
+    <form onSubmit={submitTask}>
+      <h2>Submit {selectedTask.title}</h2>
+
+      <label>
+        File
+        <input
+          type="file"
+          required
+          onChange={e => setSelectedFile(e.target.files?.[0] || null)}
+        />
+      </label>
+
+      <label>
+        Remarks
+        <textarea
+          value={remarks}
+          onChange={e => setRemarks(e.target.value)}
+          maxLength={2000}
+        />
+      </label>
+
+      {submitError && <p role="alert">{submitError}</p>}
+
+      <button type="submit" disabled={saving}>
+        {saving ? "Submitting..." : "Submit"}
+      </button>
+
+      <button
+        type="button"
+        disabled={saving}
+        onClick={() => {
+          setSelectedTask(null);
+          setSubmitError("");
+        }}
+      >
+        Cancel
+      </button>
+    </form>
+  </div>
+)}
       </div>
 
       

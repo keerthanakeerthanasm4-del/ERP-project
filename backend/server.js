@@ -8,6 +8,7 @@ import crypto from "node:crypto";
 import { PrismaClient } from "./generated/prisma/index.js";
 import { PrismaPg } from "@prisma/adapter-pg";
 import pg from "pg";
+import { registerTeamMemberRoutes } from "./Routes/TeamMemberapi.js";
 
 const app = express();
 const PORT = Number(process.env.PORT || 5000);
@@ -1583,6 +1584,12 @@ app.put("/api/team-lead/projects/:projectId/phases/:phaseId", requireAuth, async
     console.error("Revise Team Lead phase:", error);
     res.status(500).json({ message: "Unable to resubmit phase." });
   }
+});
+registerTeamMemberRoutes({
+  app,
+  prisma,
+  requireAuth,
+  userFromAuth,
 });
 
 app.use((error, _req, res, _next) => {

@@ -7,6 +7,7 @@ import {
   UserRound, UsersRound,
 } from "lucide-react";
 import "./Home.css";
+import { API_URL } from "../api.js";
 
 // Self-contained Home artwork and colour mode.
 const artColor = hex => hex;
@@ -877,30 +878,82 @@ export function TeamMemberSidebar({ active, collapsed, onToggle }) {
 export default function TeamMemberDashboard() {
   const [collapsed, toggleSidebar] = useTeamMemberSidebar();
   const [theme, cycleTheme] = useTeamMemberTheme();
+  const [tasks, setTasks] = useState([]);
+  const [taskStats, setTaskStats] = useState({
+  totalTasks: 0,
+  incompleteTasks: 0,
+  completedTasks: 0,
+  overdueTasks: 0,
+});
+
+  useEffect(() => {
+    const token = localStorage.getItem("token") || sessionStorage.getItem("token");
+    if (!token) return;
+
+    const controller = new AbortController();
+
+    async function loadTasks() {
+      try {
+        const response = await fetch(`${API_URL}/api/team-member/tasks`, {
+          headers: { Authorization: `Bearer ${token}` },
+          signal: controller.signal,
+        });
+        const data = await response.json();
+      if (response.ok && data.success) {
+            setTasks(data.tasks || []);
+            setTaskStats(data.stats || {
+            totalTasks: 0,
+            incompleteTasks: 0,
+            completedTasks: 0,
+            overdueTasks: 0,
+  });
+} 
+}catch (error) {
+        if (!controller.signal.aborted) console.error("Unable to load tasks:", error);
+      }
+    }
+
+    void loadTasks();
+    return () => controller.abort();
+  }, []);
+
+  const project = tasks[0]?.project;
+  const phase = tasks[0]?.phase;
 
   const stats = [
-    ["Total Tasks", ClipboardList],
-    ["Pending Tasks", Clock3],
-    ["Completed Tasks", CircleCheck],
-    ["Overdue Tasks", CircleAlert],
-  ];
+  ["Total Tasks", ClipboardList, taskStats.totalTasks],
+  ["Pending Tasks", Clock3, taskStats.incompleteTasks],
+  ["Completed Tasks", CircleCheck, taskStats.completedTasks],
+  ["Overdue Tasks", CircleAlert, taskStats.overdueTasks],
+];
 
   return (
     <div className={"tm-dashboard tm-home-page" + (collapsed ? " tm-collapsed" : "")} data-theme={theme}>
       <TeamMemberSidebar active="Home" collapsed={collapsed} onToggle={toggleSidebar}/>
-
       <main className="tm-main">
         <TeamMemberHeader theme={theme} onToggleTheme={cycleTheme}/>
 
-        <TeamBanner theme={theme}/>
-        <section className="tm-stats" aria-label="Task summary">
-          {stats.map(([label, Icon], index) => (
-            <div className={"tm-stat tm-stat-" + index} key={label}>
-              <span className="tm-stat-icon"><Icon size={36}/></span>
-              <div><strong>—</strong><span>{label}</span></div>
-            </div>
-          ))}
-        </section>
+        <TeamBanner
+          projectName={tasks[0]?.project?.projectName}
+          theme={theme}
+        />
+       <section className="tm-stats" aria-label="Task summary">
+  {stats.map(([label, Icon, count], index) => (
+    <div
+      className={"tm-stat tm-stat-" + index}
+      key={label}
+    >
+      <span className="tm-stat-icon">
+        <Icon size={36}/>
+      </span>
+
+      <div>
+        <strong>{count}</strong>
+        <span>{label}</span>
+      </div>
+    </div>
+  ))}
+</section>
 
         <div className="tm-panels">
           <section className="tm-card">
@@ -908,11 +961,52 @@ export default function TeamMemberDashboard() {
               <h2><ClipboardList size={22}/> My Tasks</h2>
               <button className="tm-link" disabled>View All <ArrowRight size={18}/></button>
             </div>
-            <div className="tm-empty"><ClipboardList size={30}/><p>No tasks assigned yet.</p></div>
+            {tasks.length > 0 ? (
+  <div className="tm-task-list">
+    {tasks.map(task => (
+      <div
+        className="tm-task-item"
+        key={task.individualTaskId}
+      >
+        <h3>{task.title}</h3>
+        <p>Status — {task.status}</p>
+        <p>Priority — {task.priority}</p>
+        <p>
+          Deadline — {
+            task.deadline
+              ? new Date(task.deadline).toLocaleDateString()
+              : "Not set"
+          }
+        </p>
+      </div>
+    ))}
+  </div>
+) : (
+  <div className="tm-empty">
+    <ClipboardList size={30}/>
+    <p>No tasks assigned yet.</p>
+  </div>
+)}
           </section>
           <section className="tm-card tm-project-card">
-            <div className="tm-card-heading"><h2><FolderOpen size={22}/> Project Details</h2></div>
-            <div className="tm-empty"><FolderOpen size={30}/><p>Project details will appear here.</p></div>
+            <div className="tm-card-heading">
+              <h2><FolderOpen size={22}/> Project Details</h2>
+            </div>
+            {project ? (
+              <div className="tm-project-details">
+                <p><strong>Project Name</strong> � {project.projectName}</p>
+                <p><strong>Project ID</strong> � {project.projectId}</p>
+                <p><strong>Phase Name</strong> � {phase?.phaseName || "�"}</p>
+                <p><strong>Team Lead</strong> � {project.teamLeadName || "�"}</p>
+                <p><strong>Tech Lead</strong> � {project.techLeadName || "�"}</p>
+                <p><strong>Description</strong> � {project.description || "�"}</p>
+              </div>
+            ) : (
+              <div className="tm-empty">
+                <FolderOpen size={30}/>
+                <p>Project details will appear here.</p>
+              </div>
+            )}
           </section>
         </div>
       </main>

@@ -104,6 +104,21 @@ export default function SubmissionHistory() {
     finally { setLoading(false); }
   }
 
+  async function loadTaskHistory(taskId) {
+    const auth = token();
+    if (!auth) { setError("Sign in to view submissions."); return; }
+    try {
+      const response = await fetch(API_URL + "/api/team-member/tasks/" + taskId + "/submission-history", {
+        headers: { Authorization: "Bearer " + auth }
+      });
+      const data = await response.json();
+      if (!response.ok || !data.success) throw new Error(data.message || "Unable to load task history.");
+      setTasks(current => current.map(task => task.individualTaskId === taskId
+        ? { ...task, submissions: data.submissions } : task));
+      setError("");
+    } catch (err) { setError(err.message || "Unable to load task history."); }
+  }
+
   useEffect(() => { refresh(); }, []);
   useEffect(() => {
     if (selectedId === null) return;
@@ -155,6 +170,7 @@ export default function SubmissionHistory() {
           <td>{task.title}</td><td>{dateLabel(task.submissions[0]?.submittedAt)}</td>
           <td><button type="button" className="sh-view" onClick={event => {
             triggerRef.current = event.currentTarget; setSelectedId(task.individualTaskId); setError("");
+            void loadTaskHistory(task.individualTaskId);
           }}><Eye size={17}/>View</button></td>
         </tr>)}</tbody>
       </table>
@@ -167,7 +183,7 @@ export default function SubmissionHistory() {
         <p><strong>Project name</strong> · {selected.projectName}</p>
         <p><strong>Task name</strong> · {selected.title}</p>
         <div className="sh-dialog-actions">
-          <button className="sh-view" type="button" onClick={refresh}>Refresh remarks</button>
+          <button className="sh-view" type="button" onClick={() => void loadTaskHistory(selected.individualTaskId)}>Refresh remarks</button>
           <button className="sh-view" type="button" onClick={() => { setEditing(!editing); setError(""); }}>Resubmit</button>
         </div>
         {editing && <div className="sh-upload">
