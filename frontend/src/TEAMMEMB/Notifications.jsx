@@ -1,9 +1,21 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Bell, Check, CheckCheck } from "lucide-react";
+import { Bell, Check, CheckCheck, ClipboardList, FileText, ListChecks, MessageSquare } from "lucide-react";
+import { API_URL } from "../api.js";
 import "./Notifications.css";
 
 const filters = ["All", "Unread", "Tasks", "Submissions", "Feedback", "System"];
+
+const notificationPresentation = {
+  TASK: { type: "Task", title: "Task update", icon: ClipboardList },
+  CHECKLIST: { type: "Checklist", title: "Checklist update", icon: ListChecks },
+  SUBMISSION: { type: "Submissions", title: "Submission update", icon: FileText },
+  FEEDBACK: { type: "Feedback", title: "Feedback received", icon: MessageSquare },
+  PROJECT: { type: "System", title: "Project update", icon: Bell },
+  PHASE: { type: "System", title: "Phase update", icon: Bell },
+  APPROVAL: { type: "System", title: "Approval update", icon: Bell },
+  MEETING: { type: "System", title: "Meeting update", icon: Bell },
+};
 
 function NotificationArtwork() {
   return (
@@ -93,6 +105,65 @@ export default function Notifications() {
   const navigate = useNavigate();
   const [items, setItems] = useState([]);
   const [filter, setFilter] = useState("All");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    const token = localStorage.getItem("token") || sessionStorage.getItem("token");
+    if (!token) {
+      setError("Sign in to view notifications.");
+      setLoading(false);
+      return;
+    }
+
+    const controller = new AbortController();
+
+    async function loadNotifications() {
+      try {
+        const response = await fetch(`${API_URL}/api/team-member/notifications`, {
+          headers: { Authorization: `Bearer ${token}` },
+          signal: controller.signal,
+        });
+        const data = await response.json();
+        if (!response.ok || !data.success) {
+          throw new Error(data.message || "Unable to load notifications.");
+        }
+
+        setItems((data.notifications || []).map(notification => {
+          const presentation = notificationPresentation[notification.type] || {
+            type: "System",
+            title: "Notification",
+            icon: Bell,
+          };
+
+          return {
+            id: notification.notificationId,
+            type: presentation.type,
+            title: presentation.title,
+            icon: presentation.icon,
+            message: notification.message,
+            time: notification.createdAt
+              ? new Date(notification.createdAt).toLocaleString()
+              : "",
+            unread: !notification.readAt,
+            action: notification.readAt ? "" : "Mark read",
+            route: null,
+          };
+        }));
+        setError("");
+      } catch (loadError) {
+        if (!controller.signal.aborted) {
+          setError(loadError.message || "Unable to load notifications.");
+        }
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
+      }
+    }
+
+    loadNotifications();
+    return () => controller.abort();
+  }, []);
+
   const unreadCount = items.filter(item => item.unread).length;
   const visibleItems = useMemo(() => items.filter(item => {
     if (filter === "Unread") return item.unread;
@@ -101,11 +172,61 @@ export default function Notifications() {
     return item.type === filter;
   }), [filter, items]);
 
-  function markAllRead() {
-    setItems(current => current.map(item => ({ ...item, unread: false })));
+  async function markAllRead() {
+    const token = localStorage.getItem("token") || sessionStorage.getItem("token");
+    if (!token) {
+      setError("Sign in to update notifications.");
+      return;
+    }
+
+    try {
+      const response = await fetch(`${API_URL}/api/team-member/notifications/read-all`, {
+        method: "PATCH",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await response.json();
+      if (!response.ok || !data.success) {
+        throw new Error(data.message || "Unable to update notifications.");
+      }
+      setItems(current => current.map(item => ({ ...item, unread: false, action: "" })));
+      setError("");
+    } catch (updateError) {
+      setError(updateError.message || "Unable to update notifications.");
+    }
   }
-  function openItem(item) {
-    setItems(current => current.map(candidate => candidate.id === item.id ? { ...candidate, unread: false } : candidate));
+
+  async function openItem(item) {
+    const token = localStorage.getItem("token") || sessionStorage.getItem("token");
+    if (!token) {
+      setError("Sign in to update notifications.");
+      return;
+    }
+
+    if (item.unread) {
+      try {
+        const response = await fetch(
+          `${API_URL}/api/team-member/notifications/${item.id}/read`,
+          {
+            method: "PATCH",
+            headers: { Authorization: `Bearer ${token}` },
+          }
+        );
+        const data = await response.json();
+        if (!response.ok || !data.success) {
+          throw new Error(data.message || "Unable to update notification.");
+        }
+        setItems(current => current.map(candidate =>
+          candidate.id === item.id
+            ? { ...candidate, unread: false, action: "" }
+            : candidate
+        ));
+        setError("");
+      } catch (updateError) {
+        setError(updateError.message || "Unable to update notification.");
+        return;
+      }
+    }
+
     if (item.route) navigate(item.route);
   }
 
@@ -135,6 +256,7 @@ export default function Notifications() {
         </div>
       </div>
 
+      {error && <p role="alert">{error}</p>}
       <div className="notification-list" aria-live="polite">
         {visibleItems.map((item,index) => {
           const Icon = item.icon;
@@ -148,7 +270,7 @@ export default function Notifications() {
             </div>
           </article>;
         })}
-        {!visibleItems.length && <div className="notification-empty"><Check size={18}/>{items.length ? "No notifications in this filter." : "No notifications yet."}</div>}
+        {!visibleItems.length && <div className="notification-empty"><Check size={18}/>{loading ? "Loading notifications…" : items.length ? "No notifications in this filter." : "No notifications yet."}</div>}
       </div>
     </section>
   );

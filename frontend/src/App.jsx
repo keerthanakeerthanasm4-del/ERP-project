@@ -4,21 +4,21 @@ import HODDashboard from "./HOD/HOD pages/HODDashboard.jsx";
 import { useState, useEffect, useRef } from "react";
 import { Link, Navigate, Route, Routes, useNavigate } from "react-router-dom";
 import "./App.css";
+import portalNebula from "./assets/hero.png";
 import Dashboard from "./Dashboard";
 import { API_URL } from "./api.js";
 import ProjectLeadDashboard from "./PROJECTLEAD/jsx/ProjectLeadDashboard.jsx";
-import CreateProject from "./PROJECTLEAD/jsx/CreateProject.jsx";
 import ProjectDetails from "./PROJECTLEAD/jsx/ProjectDetails.jsx";
 import ProjectLeadProfile from "./PROJECTLEAD/jsx/ProjectLeadProfile.jsx";
 import ProjectLeadCover from "./PROJECTLEAD/jsx/ProjectLeadCover.jsx";
 import ProjectLeadLayout from "./PROJECTLEAD/jsx/ProjectLeadLayout.jsx";
 import { ProjectLeadProjects } from "./PROJECTLEAD/jsx/ProjectLeadSections.jsx";
+import ProjectLeadMeetings from "./PROJECTLEAD/jsx/ProjectLeadMeetings.jsx";
 import Home from "./pages/LandingPage";
 import TechLeadHome from "./TECHLEAD/Home.jsx";
 import TeamMemberDashboard, { TeamMemberTasks } from "./TEAMMEMB/Home.jsx";
 import TeammemberChecklist from "./TEAMMEMB/Checklist.jsx"; 
-import TeamMemberSubmissionHistory from "./TEAMMEMB/SubmissionHistory.jsx";
-import SubmissionHistory, { TeamMemberPageLayout } from "./TEAMMEMB/SubmissionHistory.jsx";
+import TeamMemberSubmissionHistory, { TeamMemberPageLayout } from "./TEAMMEMB/SubmissionHistory.jsx";
 import TeamMemberProfile from "./TEAMMEMB/profile.jsx";
 import Notifications from "./TEAMMEMB/Notifications.jsx";
 /* =========================================================
@@ -1050,8 +1050,11 @@ const LOGIN_GALAXY_STYLES = `
   }
 
   .erp-auth-scene:not(.erp-register-scene) {
-    background: #02050c;
-}
+    background:
+      linear-gradient(rgba(0, 0, 0, .18), rgba(0, 0, 0, .18)),
+      url("${portalNebula}") center / cover no-repeat,
+      #02050c;
+  }
   .erp-shooting-star {
     position: absolute;
     z-index: 1;
@@ -1646,7 +1649,7 @@ const REGISTER_STYLES = `
 
   /* Carry the login and landing page galaxy palette through registration. */
   .erp-register-scene {
-   background: #02050c;
+    background: #02050c url("${portalNebula}") center / cover no-repeat;
     color: #f3f1f8;
   }
 
@@ -3376,96 +3379,33 @@ if (storedUser?.role === "TEAM_MEMBER") return <Navigate to="/team-member/dashbo
 export default function App() {
   return (
     <Routes>
-      {/* LANDING PAGE */}
-      <Route
-        path="/"
-        element={<Home saveLogin={saveLogin} />}
-      />
+      <Route path="/" element={<Home saveLogin={saveLogin} />} />
+      <Route path="/login" element={<LoginPage />} />
+      <Route path="/register" element={<RegisterPage />} />
+      <Route path="/dashboard" element={<RoleDashboard />} />
+      <Route path="/welcome" element={<Dashboard />} />
 
-      {/* LOGIN */}
-      <Route
-        path="/login"
-        element={<LoginPage />}
-      />
-
-      {/* REGISTER */}
-      <Route
-        path="/register"
-        element={<RegisterPage />}
-      />
-
-      {/* GENERAL ROLE DASHBOARD */}
-      <Route
-        path="/dashboard"
-        element={<RoleDashboard />}
-      />
-      <Route
-        path="/welcome"
-        element={<Dashboard />}
-      />
-
-      {/* TEAM MEMBER DASHBOARD */}
-      <Route
-        path="/team-member"
-        element={<TeamMemberDashboard />}
-      />
-
-      {/* HOD DASHBOARD */}
-      <Route
-        path="/hod"
-        element={<HODDashboard />}
-      />
-
-      {/* PROJECT LEAD WELCOME */}
-      <Route
-        path="/project-lead/welcome"
-        element={<ProjectLeadCover />}
-      />
-
-      {/* PROJECT LEAD SECTION */}
-      <Route
-        path="/project-lead"
-        element={<ProjectLeadLayout />}
-      >
-        <Route
-          index
-          element={<Navigate to="dashboard" replace />}
-        />
-
-        <Route
-          path="dashboard"
-          element={<ProjectLeadDashboard />}
-        />
-
-        <Route
-          path="projects"
-          element={<ProjectLeadProjects />}
-        />
-
-        <Route
-          path="profile"
-          element={<ProjectLeadProfile />}
-        />
-
-        <Route
-          path="create-project"
-          element={<CreateProject />}
-        />
-
-        <Route
-          path="projects/:projectId"
-          element={<ProjectDetails />}
-        />
-      </Route>
       <Route path="/team-member" element={<Navigate to="/team-member/dashboard" replace />} />
-      <Route path="/hod" element={<HODDashboard />} />
       <Route path="/team-member/dashboard" element={<TeamMemberDashboard />} />
       <Route path="/team-member/task" element={<TeamMemberTasks />} />
       <Route path="/team-member/checklist" element={<TeammemberChecklist />} />
       <Route path="/team-member/submissionhistory" element={<TeamMemberSubmissionHistory />} />
       <Route path="/team-member/profile" element={<TeamMemberPageLayout active="Profile"><TeamMemberProfile /></TeamMemberPageLayout>} />
       <Route path="/team-member/notifications" element={<TeamMemberPageLayout active="Notifications"><Notifications /></TeamMemberPageLayout>} />
+
+      <Route path="/hod" element={<HODDashboard />} />
       <Route path="/tech-lead" element={<TechLeadHome />} />
+
+      <Route path="/project-lead/welcome" element={<ProjectLeadCover />} />
+      <Route path="/project-lead" element={<ProjectLeadLayout />}>
+        <Route index element={<Navigate to="dashboard" replace />} />
+        <Route path="dashboard" element={<ProjectLeadDashboard />} />
+        <Route path="projects" element={<ProjectLeadProjects />} />
+        <Route path="meetings" element={<ProjectLeadMeetings />} />
+        <Route path="profile" element={<ProjectLeadProfile />} />
+        <Route path="create-project" element={<Navigate to="/project-lead/projects" replace />} />
+        <Route path="projects/:projectId" element={<ProjectDetails />} />
+      </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );

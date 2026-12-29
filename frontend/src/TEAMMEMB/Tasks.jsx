@@ -1,3 +1,4 @@
+import { API_URL } from "../api.js";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ClipboardList,
@@ -413,6 +414,68 @@ export default function Tasks({
   const [priority, setPriority] = useState("All");
 
   const [view, setView] = useState("list");
+
+    useEffect(() => {
+    const token =
+      localStorage.getItem("token") ||
+      sessionStorage.getItem("token");
+
+    if (!token) return;
+
+    const controller = new AbortController();
+
+    async function loadTasks() {
+      try {
+        const response = await fetch(
+          `${API_URL}/api/team-member/tasks`,
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+            signal: controller.signal,
+          }
+        );
+
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+          throw new Error(data.message || "Unable to load tasks.");
+        }
+
+        const statusLabels = {
+          TODO: "To Do",
+          IN_PROGRESS: "In Progress",
+          SUBMITTED: "Review",
+          COMPLETED: "Completed",
+        };
+
+        setTasks((data.tasks || []).map(task => ({
+          id: task.individualTaskId,
+          title: task.title || "",
+          category:
+            task.phase?.phaseName ||
+            task.project?.projectName ||
+            "",
+          comments: task.comments ?? 0,
+          priority: task.priority
+            ? task.priority[0] + task.priority.slice(1).toLowerCase()
+            : "Medium",
+          status: statusLabels[task.status] || task.status,
+          deadline: task.deadline
+            ? new Date(task.deadline).toLocaleDateString()
+            : "—",
+        })));
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          console.error("Unable to load assigned tasks:", error);
+        }
+      }
+    }
+
+    loadTasks();
+
+    return () => controller.abort();
+  }, []);
 
   const counts = useMemo(() => ({
     "All Tasks": tasks.length,

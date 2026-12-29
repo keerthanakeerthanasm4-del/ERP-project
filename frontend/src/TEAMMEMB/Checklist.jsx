@@ -5,6 +5,7 @@ import {
   ListChecks, Pencil, Plus, Search, Send, Sparkles,
   Trash2, X,
 } from "lucide-react";
+import { API_URL } from "../api.js";
 import { useNavigate } from "react-router-dom";
 import "./Checklist.css";
 
@@ -114,10 +115,6 @@ function TeamMemberSidebar({ active, collapsed, onToggle }) {
 }
 
 
-// Replace this empty source with assigned tasks from the backend when available.
-const assignedTaskSource = {
-  list: () => [],
-};
 
 function generateItems(task) {
   return ["Review requirements for " + task.name, "Complete the assigned work", "Verify the result", "Update the project documentation"]
@@ -248,7 +245,7 @@ function TaskDetails({ task }) {
 export default function Checklist() {
   const [theme, cycleTheme] = useTeamMemberTheme();
   const [collapsed, toggleSidebar] = useTeamMemberSidebar();
-  const [tasks] = useState(() => assignedTaskSource.list());
+ const [tasks, setTasks] = useState([]);
   const [checklists, setChecklists] = useState(readSaved);
   const [query, setQuery] = useState("");
   const [selectedId, setSelectedId] = useState(null);
@@ -268,6 +265,75 @@ export default function Checklist() {
     (task.name + " " + task.project + " " + task.priority).toLowerCase().includes(query.trim().toLowerCase())
   ), [tasks, query]);
 
+    useEffect(() => {
+    const token =
+      localStorage.getItem("token") ||
+      sessionStorage.getItem("token");
+
+    if (!token) return;
+
+    const controller = new AbortController();
+
+    async function loadAssignedTasks() {
+      try {
+        const response = await fetch(
+          `${API_URL}/api/team-member/tasks`,
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+            signal: controller.signal,
+          }
+        );
+
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+          throw new Error(data.message || "Unable to load assigned tasks.");
+        }
+
+        const priorityLabels = {
+          LOW: "Low",
+          MEDIUM: "Medium",
+          HIGH: "High",
+          URGENT: "Urgent",
+        };
+
+        setTasks((data.tasks || []).map(task => ({
+          id: task.individualTaskId,
+          name: task.title || "",
+          project: task.project?.projectName || "",
+          priority: priorityLabels[task.priority] || "Medium",
+          deadline: task.deadline
+            ? String(task.deadline).slice(0, 10)
+            : "",
+        })));
+
+        setChecklists(
+          Object.fromEntries(
+            (data.tasks || []).map(task => [
+              task.individualTaskId,
+              (task.checklistItems || []).map(item => ({
+                id: item.itemId,
+                text: item.title,
+                completed: item.isCompleted,
+                source: item.source,
+              })),
+            ])
+          )
+        );
+      }
+       catch (error) {
+        if (!controller.signal.aborted) {
+          console.error("Unable to load checklist tasks:", error);
+        }
+      }
+    }
+
+    loadAssignedTasks();
+
+    return () => controller.abort();
+  }, []);
   useEffect(() => {
     try { sessionStorage.setItem("tm-checklists", JSON.stringify(checklists)); } catch { /* Storage may be unavailable. */ }
   }, [checklists]);

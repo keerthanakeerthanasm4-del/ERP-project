@@ -469,7 +469,7 @@ export default function Profile() {
           employeeId: data.profile.usn || "",
           email: data.profile.email || "",
           department: data.profile.department || "",
-          ...saved,
+          avatar: data.profile.profileImage || saved.avatar || "",
           designation: "Team Member",
         };
         setProfile(next);
@@ -507,15 +507,55 @@ export default function Profile() {
     reader.readAsDataURL(file);
     event.target.value = "";
   }
+async function saveProfile() {
+  const token = authToken();
 
-  function saveProfile() {
-    const updated = { ...draft, designation: "Team Member", profileSource: "user-edit" };
+  if (!token) {
+    setProfileError("Sign in to save your profile.");
+    return;
+  }
+
+  try {
+    const response = await fetch(`${API_URL}/api/team-member/profile`, {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({
+        name: draft.name,
+        email: draft.email,
+        usn: draft.employeeId,
+        department: draft.department,
+      }),
+    });
+
+    const data = await response.json();
+
+    if (!response.ok || !data.success || !data.profile) {
+      throw new Error(data.message || "Unable to save your profile.");
+    }
+
+    const updated = {
+      ...draft,
+      name: data.profile.name || "",
+      email: data.profile.email || "",
+      employeeId: data.profile.usn || "",
+      department: data.profile.department || "",
+      designation: "Team Member",
+      profileSource: "user-edit",
+    };
+
     setProfile(updated);
     setDraft(updated);
     localStorage.setItem("teamMemberProfile", JSON.stringify(updated));
+    setProfileError("");
     setIsEditing(false);
+  } catch (error) {
+    setProfileError(error.message || "Unable to save your profile.");
   }
-
+}
+  
   function cancelEdit() {
     setDraft(profile);
     setIsEditing(false);
