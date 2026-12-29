@@ -1,5 +1,5 @@
 
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import "../HOD styles/HODMeetings.css";
 import { API_URL } from "../../api.js";
@@ -151,6 +151,8 @@ const TimePicker = ({ label, value, onChange }) => {
   const [parts, setParts] = useState(() => parseTimeParts(value));
 
   useEffect(() => {
+    // Keep the segmented picker in sync when its controlled value changes.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setParts(parseTimeParts(value));
   }, [value]);
 
@@ -228,6 +230,7 @@ const getProjectLeadApproval = (meeting) =>
   "";
 
 const hasProjectLeadApproved = (meeting) => {
+  if (meeting.requestedByPLId != null) return true;
   const leadStatus = normalize(getProjectLeadApproval(meeting)).replace(/[\s-]+/g, "_");
 
   if (leadStatus) {
@@ -369,6 +372,7 @@ const HODMeetings = ({
   const formRef = useRef(null);
   const upcomingSectionRef = useRef(null);
   const todaySectionRef = useRef(null);
+  const pendingSectionRef = useRef(null);
 
   const [meetings, setMeetings] = useState([]);
   const [projects, setProjects] = useState([]);
@@ -401,6 +405,8 @@ const HODMeetings = ({
           behavior: "smooth",
           block: "start"
         });
+      } else if (initialSection === "pending" && pendingSectionRef.current) {
+        pendingSectionRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
       } else if (
         initialSection === "upcoming" &&
         upcomingSectionRef.current
@@ -506,6 +512,8 @@ const HODMeetings = ({
   // =====================================
 
   useEffect(() => {
+    // Start async refreshes; state updates occur after network responses.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchMeetings();
     fetchProjects();
 
@@ -728,6 +736,11 @@ const HODMeetings = ({
     const start = getTimeMinutes(formData.startTime);
     const end = getTimeMinutes(formData.endTime);
 
+    if (start < 8 * 60 || end > 17 * 60) {
+      window.alert("Meetings must be scheduled between 8:00 AM and 5:00 PM.");
+      return;
+    }
+
     if (start === null || end === null || end <= start) {
       window.alert(
         "Please enter valid times in AM/PM format (example: 09:30 AM), and ensure the end time is later than the start time."
@@ -914,6 +927,9 @@ const HODMeetings = ({
               <strong>{getApprovalStatus(selectedMeeting)}</strong>
             </div>
           </div>
+          <div className="hod-details-footer">
+            <button type="button" onClick={() => setSelectedMeeting(null)}>Close Details</button>
+          </div>
         </div>
       </div>
     );
@@ -933,9 +949,30 @@ const HODMeetings = ({
           <h1>Meetings</h1>
           <p>Manage your department meetings</p>
         </div>
+        <img
+          className="hod-meeting-astronaut"
+          src="/nexus/asset/hod-meeting-astronaut.png"
+          alt="Astronauts collaborating around a holographic meeting table"
+        />
       </div>
 
       {/* TODAY'S MEETINGS */}
+
+      <section className="dashboard-card upcoming-card" ref={pendingSectionRef}>
+        <div className="section-heading card-heading"><CalendarDays /><h3>Meeting requests to review</h3></div>
+        {loading ? <p>Loading requests…</p> : !meetings.some(isAwaitingHodDecision) ? <p>No meeting requests awaiting review.</p> : (
+          <div className="hod-notifications-list">
+            {meetings.filter(isAwaitingHodDecision).map(meeting => (
+              <article className="hod-notification-item" key={getMeetingId(meeting)}>
+                <div><strong>{getMeetingTitle(meeting)}</strong><p>{formatMeetingDate(meeting)} · {formatTime(getStartTime(meeting))}</p></div>
+                <button type="button" className="hod-request-details" onClick={() => setSelectedMeeting(meeting)}>Details</button>
+                <button type="button" className="hod-request-accept" disabled={updatingMeetingId === getMeetingId(meeting)} onClick={() => updateMeetingStatus(getMeetingId(meeting), "Approved")}>Accept</button>
+                <button type="button" className="hod-request-deny" disabled={updatingMeetingId === getMeetingId(meeting)} onClick={() => updateMeetingStatus(getMeetingId(meeting), "Rejected")}>Deny</button>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
 
       <div
         className="dashboard-card upcoming-card"
@@ -1041,7 +1078,7 @@ const HODMeetings = ({
         </div>
 
         <div className="table-wrapper">
-          <table className="dashboard-meetings-table">
+          <table className="dashboard-meetings-table upcoming-meetings-table">
             <thead>
               <tr>
                 <th>Sl. No.</th>
@@ -1069,8 +1106,6 @@ const HODMeetings = ({
                 upcomingMeetings.map((meeting, index) => {
                   const status = getHodStatusLabel(meeting);
                   const meetingId = getMeetingId(meeting);
-                  const isPending = isAwaitingHodDecision(meeting);
-                  const isUpdating = updatingMeetingId === meetingId;
 
                   return (
                     <tr key={meetingId || index}>
@@ -1084,6 +1119,8 @@ const HODMeetings = ({
                         {formatMeetingDate(meeting)}
                         {" • "}
                         {formatTime(getStartTime(meeting))}
+                        {" - "}
+                        {formatTime(getEndTime(meeting))}
                       </td>
 
                       <td>
@@ -1095,37 +1132,9 @@ const HODMeetings = ({
                       </td>
 
                       <td>
-                        {isPending ? (
-                          <div className="meeting-action-buttons">
-                            <button
-                              type="button"
-                              className="approve-button"
-                              disabled={!isPending || isUpdating}
-                              onClick={() =>
-                                updateMeetingStatus(meetingId, "Approved")
-                              }
-                            >
-                              {isUpdating ? "Updating..." : "Approve"}
-                            </button>
-
-                            <button
-                              type="button"
-                              className="reject-button"
-                              disabled={!isPending || isUpdating}
-                              onClick={() =>
-                                updateMeetingStatus(meetingId, "Rejected")
-                              }
-                            >
-                              {isUpdating ? "Updating..." : "Reject"}
-                            </button>
-                          </div>
-                        ) : (
-                          <span
-                            className={`dashboard-status ${normalize(status)}`}
-                          >
-                            {status}
-                          </span>
-                        )}
+                        <button type="button" className="view-details-button" onClick={() => setSelectedMeeting(meeting)}>
+                          View Details
+                        </button>
                       </td>
                     </tr>
                   );

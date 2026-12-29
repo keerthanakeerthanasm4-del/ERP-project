@@ -338,7 +338,7 @@ app.post("/api/project-lead/meetings", requireProjectLead, async (req, res) => {
     if (startAt <= new Date()) return res.status(400).json({ message: "You cannot request a meeting in the past." });
     const project = projectId ? await prisma.project.findFirst({ where: { projectId, projectLeadAccountId: lead.accountId } }) : null;
     if (projectId && !project) return res.status(400).json({ message: "Selected project was not found in your projects." });
-    const overlap = await prisma.meeting.findFirst({ where: { departmentId: lead.departmentId, startAt: { lt: endAt }, endAt: { gt: startAt }, status: { not: "CANCELLED" } } });
+    const overlap = await prisma.meeting.findFirst({ where: { departmentId: lead.departmentId, startAt: { lt: endAt }, endAt: { gt: startAt }, status: { notIn: ["CANCELLED", "REJECTED"] } } });
     if (overlap) return res.status(409).json({ message: "A meeting is already scheduled during this time." });
     const meeting = await prisma.meeting.create({ data: { title: title.trim(), startAt, endAt, venue: venue.trim(), departmentId: lead.departmentId, projectId: project?.projectId || null, requestedByPLId: lead.accountId } });
     const hod = await prisma.hOD.findUnique({ where: { departmentId: lead.departmentId }, select: { userId: true } });
@@ -371,6 +371,15 @@ app.get("/api/project-lead/my-projects", requireProjectLead, async (req, res) =>
   } catch (error) { console.error("Load project lead projects:", error); res.status(500).json({ message: "Unable to load projects." }); }
 });
 
+async function notifyHodOfProject(departmentId, projectId, message) {
+  try {
+    const hod = await prisma.hOD.findUnique({ where: { departmentId }, select: { userId: true } });
+    if (hod) await prisma.notification.create({ data: { type: "PROJECT", recipientId: hod.userId, projectId, message } });
+  } catch (error) {
+    console.error("HOD project notification:", error);
+  }
+}
+
 app.post("/api/project-lead/projects", requireProjectLead, async (req, res) => {
   try {
     const lead = await projectLeadFromAuth(req.auth);
@@ -380,6 +389,7 @@ app.post("/api/project-lead/projects", requireProjectLead, async (req, res) => {
     const parsedDeadline = deadline ? new Date(`${deadline}T00:00:00.000Z`) : null;
     if (deadline && Number.isNaN(parsedDeadline.getTime())) return res.status(400).json({ message: "Enter a valid deadline." });
     const project = await prisma.project.create({ data: { projectId: projectId.trim(), projectName: name.trim(), description: description?.trim() || null, deadline: parsedDeadline, departmentId: lead.departmentId, projectLeadAccountId: lead.accountId } });
+    await notifyHodOfProject(lead.departmentId, project.projectId, `Project created: ${project.projectName}.`);
     res.status(201).json({ message: "Project created successfully.", project: publicProject(project) });
   } catch (error) {
     console.error("Create project:", error);
@@ -409,6 +419,7 @@ app.patch("/api/project-lead/projects/:projectId", requireProjectLead, async (re
         status,
       },
     });
+    await notifyHodOfProject(updated.departmentId, updated.projectId, `Project updated: ${updated.projectName}.`);
     res.json({ message: "Project details updated.", project: publicProject(updated) });
   } catch (error) {
     console.error("Update project details:", error);
@@ -587,6 +598,48 @@ app.put("/api/hod/project-lead/reset-password", requireHod, async (req, res) => 
   } catch (error) { console.error("Reset Project Lead password:", error); res.status(500).json({ message: "Failed to reset Project Lead password." }); }
 });
 
+app.get("/api/hod/notifications", requireHod, async (req, res) => {
+  try {
+    const notifications = await prisma.notification.findMany({
+      where: { recipientId: req.hod.userId, type: { in: ["MEETING", "PROJECT"] } },
+      orderBy: { createdAt: "desc" },
+      take: 100,
+      include: { project: { select: { projectName: true } } },
+    });
+    const unreadCount = await prisma.notification.count({ where: { recipientId: req.hod.userId, readAt: null, type: { in: ["MEETING", "PROJECT"] } } });
+    const [meetingUnread, projectUnread] = await Promise.all(["MEETING", "PROJECT"].map(type =>
+      prisma.notification.count({ where: { recipientId: req.hod.userId, readAt: null, type } })
+    ));
+    res.json({ notifications, unreadCount, unreadByType: { MEETING: meetingUnread, PROJECT: projectUnread } });
+  } catch (error) {
+    console.error("Load HOD notifications:", error);
+    res.status(500).json({ message: "Unable to load notifications." });
+  }
+});
+
+app.patch("/api/hod/notifications/read-all", requireHod, async (req, res) => {
+  try {
+    await prisma.notification.updateMany({ where: { recipientId: req.hod.userId, readAt: null }, data: { readAt: new Date() } });
+    res.json({ message: "All notifications marked as read." });
+  } catch (error) {
+    console.error("Read HOD notifications:", error);
+    res.status(500).json({ message: "Unable to update notifications." });
+  }
+});
+
+app.patch("/api/hod/notifications/:notificationId/read", requireHod, async (req, res) => {
+  try {
+    const notificationId = Number(req.params.notificationId);
+    if (!Number.isInteger(notificationId) || notificationId < 1) return res.status(400).json({ message: "Invalid notification." });
+    const result = await prisma.notification.updateMany({ where: { notificationId, recipientId: req.hod.userId, readAt: null }, data: { readAt: new Date() } });
+    if (!result.count) return res.status(404).json({ message: "Unread notification not found." });
+    res.json({ message: "Notification marked as read." });
+  } catch (error) {
+    console.error("Read HOD notification:", error);
+    res.status(500).json({ message: "Unable to update notification." });
+  }
+});
+
 app.get("/api/hod/meetings", requireHod, async (req, res) => {
   try {
     const meetings = await prisma.meeting.findMany({ where: { departmentId: req.hod.departmentId }, include: { project: true, requestedByUser: true, requestedByPL: true }, orderBy: { startAt: "asc" } });
@@ -599,10 +652,11 @@ app.post("/api/hod/meetings", requireHod, async (req, res) => {
     const { title, project, project_id, date, startTime, endTime, venue } = req.body;
     if (![title, date, startTime, endTime, venue].every((value) => typeof value === "string" && value.trim())) return res.status(400).json({ message: "Complete all meeting fields." });
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(startTime) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(endTime) || endTime <= startTime) return res.status(400).json({ message: "Enter a valid date and time range." });
+    if (startTime < "08:00" || endTime > "17:00") return res.status(400).json({ message: "Meetings must be scheduled between 8:00 AM and 5:00 PM." });
     const startAt = new Date(`${date}T${startTime}:00+05:30`);
     const endAt = new Date(`${date}T${endTime}:00+05:30`);
     if (startAt <= new Date()) return res.status(400).json({ message: "You cannot schedule a meeting in the past." });
-    const overlap = await prisma.meeting.findFirst({ where: { departmentId: req.hod.departmentId, startAt: { lt: endAt }, endAt: { gt: startAt }, status: { not: "CANCELLED" } } });
+    const overlap = await prisma.meeting.findFirst({ where: { departmentId: req.hod.departmentId, startAt: { lt: endAt }, endAt: { gt: startAt }, status: { notIn: ["CANCELLED", "REJECTED"] } } });
     if (overlap) return res.status(409).json({ message: "A meeting is already scheduled during this time." });
     let projectId = null;
     if (project_id) {
