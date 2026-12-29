@@ -34,7 +34,7 @@ export default function ProjectDetails() {
     localStorage.getItem("token") ||
     sessionStorage.getItem("token");
 
-  async function loadProject() {
+  const loadProject = useCallback(async () => {
     try {
       const response = await fetch(
         `${API_URL}/api/project-lead/projects/${encodeURIComponent(projectId)}`,
@@ -63,7 +63,7 @@ export default function ProjectDetails() {
     } finally {
       setLoading(false);
     }
-  }
+  }, [navigate, projectId]);
 
   const syncPhases = useCallback((nextPhases) => {
     setProject((current) => current ? { ...current, phases: nextPhases } : current);
@@ -75,8 +75,10 @@ export default function ProjectDetails() {
       return;
     }
 
+    // This starts an async request; project state updates after the response.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     loadProject();
-  }, [projectId]);
+  }, [loadProject, navigate]);
 
   async function addUser(event) {
     event.preventDefault();

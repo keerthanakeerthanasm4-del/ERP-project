@@ -439,6 +439,43 @@
   color: #a0a9bb;
 }
 
+/* Time picker controls */
+.hod-time-picker {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+  max-width: 480px;
+}
+
+.hod-time-picker select {
+  width: 100%;
+  min-width: 0;
+  height: 46px;
+  padding: 0 34px 0 12px;
+  border: 1px solid #dfe4f0;
+  border-radius: 9px;
+  background-color: #fbfcff;
+  color: #263657;
+  font-family: inherit;
+  font-size: 15px;
+  cursor: pointer;
+  box-sizing: border-box;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+
+.hod-time-picker select:hover {
+  border-color: #b9c7e2;
+  background-color: #fff;
+}
+
+.hod-time-picker select:focus {
+  outline: none;
+  border-color: #6558e8;
+  background-color: #fff;
+  box-shadow: 0 0 0 3px rgba(81, 69, 217, 0.1);
+}
+
 /* =====================================
    FORM BUTTONS
 ===================================== */
@@ -817,7 +854,9 @@
   text-align: left !important;
   margin: 0 !important;
   width: 100% !important;
+  position: relative;
 }
+.hod-meeting-astronaut { position: absolute; top: -22px; right: 108px; width: 180px; height: 120px; object-fit: contain; object-position: center; pointer-events: none; }
 
 /* Form fields use the available width */
 .hod-meeting-form-card .hod-form-grid {
@@ -836,6 +875,8 @@
   .hod-meetings-page {
     padding: 18px 12px 28px !important;
   }
+
+  .hod-meeting-astronaut { top: -20px; right: 104px; width: 100px; height: 68px; }
 
   .hod-meetings-card,
   .hod-meeting-form-card {

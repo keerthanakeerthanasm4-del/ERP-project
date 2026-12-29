@@ -1,31 +1,25 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import "./Dashboard.css";
 import { API_URL } from "./api.js";
 
 export default function Dashboard() {
-  const [user, setUser] = useState(null);
+  const [user] = useState(() => {
+    try {
+      const storedUser = localStorage.getItem("user");
+      return storedUser ? JSON.parse(storedUser) : null;
+    } catch (error) {
+      console.error("Unable to read stored user:", error);
+      return null;
+    }
+  });
   const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   const navigate = useNavigate();
 
-  useEffect(() => {
-    const storedUser = localStorage.getItem("user");
-
-    if (storedUser) {
-      try {
-        setUser(JSON.parse(storedUser));
-      } catch (error) {
-        console.error("Unable to read stored user:", error);
-      }
-    }
-
-    fetchAssignedProjects();
-  }, []);
-
-  async function fetchAssignedProjects() {
+  const fetchAssignedProjects = useCallback(async () => {
     try {
       const token =
         localStorage.getItem("token") ||
@@ -60,7 +54,13 @@ export default function Dashboard() {
     } finally {
       setLoading(false);
     }
-  }
+  }, [navigate]);
+
+  useEffect(() => {
+    // This starts an async request; state updates occur after the response.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    fetchAssignedProjects();
+  }, [fetchAssignedProjects]);
 
   function handleLogout() {
     localStorage.removeItem("token");
