@@ -199,3 +199,43 @@ export function createNexusAuth({
     },
   };
 }
+
+export function saveLogin(data, rememberMe, navigate) {
+  localStorage.removeItem("token");
+  sessionStorage.removeItem("token");
+  if (rememberMe) {
+    localStorage.setItem("token", data.token);
+  } else {
+    sessionStorage.setItem("token", data.token);
+  }
+
+  localStorage.setItem("user", JSON.stringify(data.user));
+
+  if (data.user?.role === "PROJECT_LEAD") {
+    const accountId =
+      data.user.id ?? data.user.user_id ?? data.user.email ?? data.user.usn;
+    const seenKey = accountId
+      ? "projectLeadCoverSeen:" + String(accountId).trim().toLowerCase()
+      : null;
+    const hasSeenCover = seenKey && localStorage.getItem(seenKey) === "true";
+
+    if (seenKey && !hasSeenCover) {
+      localStorage.setItem(seenKey, "true");
+      navigate("/project-lead/welcome", {
+        replace: true,
+        state: { firstLoginCover: true },
+      });
+      return;
+    }
+  }
+
+  if (data.user?.role === "PROJECT_LEAD") {
+  navigate("/project-lead/dashboard");
+} else if (data.user?.role === "TECH_LEAD") {
+  navigate("/tech-lead");
+} else if (data.user?.role === "TEAM_MEMBER") {
+  navigate("/team-member/dashboard");
+}else {
+  navigate("/dashboard");
+}
+}

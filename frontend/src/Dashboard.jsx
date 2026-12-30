@@ -1,5 +1,6 @@
+import HODDashboard from "./HOD/HOD pages/HODDashboard.jsx";
 import { useCallback, useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Navigate, useNavigate } from "react-router-dom";
 import "./Dashboard.css";
 import { API_URL } from "./api.js";
 
@@ -349,4 +350,27 @@ export default function Dashboard() {
       </footer>
     </main>
   );
+}
+
+export function RoleDashboard() {
+  let storedUser;
+
+  try {
+    storedUser = JSON.parse(
+      localStorage.getItem("user") ||
+      sessionStorage.getItem("user") ||
+      "null"
+    );
+  } catch {
+    return <Navigate to="/login" replace />;
+  }
+
+  if (storedUser?.role === "HOD") return <HODDashboard />;
+  if (storedUser?.role === "TECH_LEAD") {
+  return <Navigate to="/tech-lead" replace />;
+}
+if (storedUser?.role === "TEAM_MEMBER") return <Navigate to="/team-member/dashboard" replace />;
+  if (storedUser?.role === "PROJECT_LEAD") return <Navigate to="/project-lead/dashboard" replace />;
+  if (!storedUser) return <Navigate to="/login" replace />;
+  return <Dashboard />;
 }

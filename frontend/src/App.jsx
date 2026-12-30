@@ -2,8 +2,9 @@
 
 import HODDashboard from "./HOD/HOD pages/HODDashboard.jsx";
 import { Navigate, Route, Routes } from "react-router-dom";
+import { saveLogin } from "./pages/nexusAuth.js";
 import "./App.css";
-import Dashboard from "./Dashboard";
+import Dashboard, { RoleDashboard } from "./Dashboard";
 import ProjectLeadDashboard from "./PROJECTLEAD/jsx/ProjectLeadDashboard.jsx";
 import ProjectDetails from "./PROJECTLEAD/jsx/ProjectDetails.jsx";
 import ProjectLeadProfile from "./PROJECTLEAD/jsx/ProjectLeadProfile.jsx";
@@ -18,80 +19,6 @@ import TeammemberChecklist from "./TEAMMEMB/Checklist.jsx";
 import TeamMemberSubmissionHistory, { TeamMemberPageLayout } from "./TEAMMEMB/SubmissionHistory.jsx";
 import TeamMemberProfile from "./TEAMMEMB/profile.jsx";
 import Notifications from "./TEAMMEMB/Notifications.jsx";
-/* =========================================================
-   EXISTING LOGIN STORAGE — UNCHANGED
-========================================================= */
-
-function saveLogin(data, rememberMe, navigate) {
-  localStorage.removeItem("token");
-  sessionStorage.removeItem("token");
-  if (rememberMe) {
-    localStorage.setItem("token", data.token);
-  } else {
-    sessionStorage.setItem("token", data.token);
-  }
-
-  localStorage.setItem("user", JSON.stringify(data.user));
-
-  if (data.user?.role === "PROJECT_LEAD") {
-    const accountId =
-      data.user.id ?? data.user.user_id ?? data.user.email ?? data.user.usn;
-    const seenKey = accountId
-      ? "projectLeadCoverSeen:" + String(accountId).trim().toLowerCase()
-      : null;
-    const hasSeenCover = seenKey && localStorage.getItem(seenKey) === "true";
-
-    if (seenKey && !hasSeenCover) {
-      localStorage.setItem(seenKey, "true");
-      navigate("/project-lead/welcome", {
-        replace: true,
-        state: { firstLoginCover: true },
-      });
-      return;
-    }
-  }
-
-  if (data.user?.role === "PROJECT_LEAD") {
-  navigate("/project-lead/dashboard");
-} else if (data.user?.role === "TECH_LEAD") {
-  navigate("/tech-lead");
-} else if (data.user?.role === "TEAM_MEMBER") {
-  navigate("/team-member/dashboard");
-}else {
-  navigate("/dashboard");
-}
-}
-
-/* =========================================================
-   MAIN ERP APP
-========================================================= */
-function RoleDashboard() {
-  let storedUser;
-
-  try {
-    storedUser = JSON.parse(
-      localStorage.getItem("user") ||
-      sessionStorage.getItem("user") ||
-      "null"
-    );
-  } catch {
-    return <Navigate to="/login" replace />;
-  }
-
-  if (storedUser?.role === "HOD") return <HODDashboard />;
-  if (storedUser?.role === "TECH_LEAD") {
-  return <Navigate to="/tech-lead" replace />;
-}
-if (storedUser?.role === "TEAM_MEMBER") return <Navigate to="/team-member/dashboard" replace />;
-  if (storedUser?.role === "PROJECT_LEAD") return <Navigate to="/project-lead/dashboard" replace />;
-  if (!storedUser) return <Navigate to="/login" replace />;
-  return <Dashboard />;
-}
-/* -------------------------------------------------------
-   APP ROUTES
-------------------------------------------------------- */
-
-
 export default function App() {
   return (
     <Routes>
@@ -111,6 +38,9 @@ export default function App() {
 
       <Route path="/hod" element={<HODDashboard />} />
       <Route path="/tech-lead" element={<TechLeadHome />} />
+      <Route path="/tech-lead/profile" element={<TechLeadHome profileMode />} />
+      <Route path="/tech-lead/projects" element={<TechLeadHome projectsMode />} />
+      <Route path="/tech-lead/assign-tasks" element={<TechLeadHome taskMode />} />
 
       <Route path="/project-lead/welcome" element={<ProjectLeadCover />} />
       <Route path="/project-lead" element={<ProjectLeadLayout />}>
