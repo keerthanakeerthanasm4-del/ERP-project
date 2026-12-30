@@ -13,7 +13,7 @@
   background: #0a0a0a;
   color: var(--pl-ink);
   font-family: inherit;
-}
+} 
 
 .pl-sidebar {
   position: fixed;
@@ -91,7 +91,7 @@
   border: 0;
   border-radius: 11px;
   background: transparent;
-  color: #bdc8dd;
+  color: #bdc8dd; 
   text-decoration: none;
   text-align: left;
   font: inherit;

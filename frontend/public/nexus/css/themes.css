@@ -315,3 +315,14 @@ input::selection,textarea::selection {background:#767676;color:white;}
   .theme-choice.theme-toggle{width:36px;height:32px;min-height:32px}
   .chapter-dots.theme-dots .theme-choice.theme-toggle{width:28px;height:28px;min-height:28px}
 }
+/* =====================================
+   THEME 1 + THEME 2 — WHITE TEXT
+   THEME 3 — UNCHANGED
+===================================== */
+
+:root[data-theme="lumen"] body *,
+:root[data-theme="marigold"] body * {
+    color: #ffffff !important;
+}
+
+/* Keep Theme 3 completely untouched */
