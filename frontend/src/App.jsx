@@ -1,4 +1,5 @@
 import CreateProject from "./PROJECTLEAD/jsx/CreateProject.jsx";
+import TeamLeadDashboard from "./TEAMLEAD/TeamLeadDashboard.jsx";
 import HODDashboard from "./HOD/HOD pages/HODDashboard.jsx";
 import { useState, useEffect, useRef } from "react";
 import { Link, Navigate, Route, Routes, useNavigate } from "react-router-dom";
@@ -3347,6 +3348,7 @@ function RoleDashboard() {
 
   if (storedUser?.role === "HOD") return <HODDashboard />;
   if (storedUser?.role === "PROJECT_LEAD") return <Navigate to="/project-lead/dashboard" replace />;
+  if (storedUser?.role === "TEAM_LEAD") return <Navigate to="/team-lead" replace />;
   if (!storedUser) return <Navigate to="/login" replace />;
   return <Dashboard />;
 }
@@ -3358,10 +3360,11 @@ export default function App() {
   return (
     <Routes>
       {/* HOME PAGE */}
-      <Route element={<Home saveLogin={saveLogin} />}>
+      <Route path="/team-lead" element={<TeamLeadDashboard />} />
+<Route element={<Home saveLogin={saveLogin} />}>
         <Route index element={null} />
         <Route path="login" element={null} />
-        <Route path="register" element={null} />
+        <Route path="register" element={null} />     
       </Route>
       <Route path="/dashboard" element={<RoleDashboard />} />
       <Route path="/project-lead/welcome" element={<ProjectLeadCover />} />
