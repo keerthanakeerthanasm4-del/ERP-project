@@ -23,6 +23,8 @@ if (!JWT_SECRET) {
 const allowedFrontendOrigins = new Set([
   "http://localhost:5173",
   "http://127.0.0.1:5173",
+  "http://localhost:5175",
+  "http://127.0.0.1:5175",
   ...Object.values(os.networkInterfaces()).flatMap((interfaces) =>
     (interfaces || [])
       .filter((address) => (address.family === "IPv4" || address.family === 4) && !address.internal)
@@ -1453,9 +1455,188 @@ app.patch("/api/hod/profile/image", requireHod, async (req, res) => {
     res.status(500).json({ message: "Failed to update profile image" });
   }
 });
+// TECH LEAD PROFILE - GET
+
+
+// TECH LEAD PROFILE - GET
+
+app.get("/api/tech-lead/profile", requireAuth, async (req, res) => {
+  try {
+    const user = await userFromAuth(req.auth);
+
+    if (!user) {
+      return res.status(401).json({
+        message: "User account not found.",
+      });
+    }
+
+    const techLeadAssignment = await prisma.projectMember.findFirst({
+      where: {
+        userId: user.userId,
+        endedAt: null,
+        techLead: { isNot: null },
+      },
+    });
+
+    if (!techLeadAssignment) {
+      return res.status(403).json({
+        message: "Tech Lead access only.",
+      });
+    }
+
+    return res.json({
+      profile: {
+        name: user.name,
+        email: user.email,
+        usn: user.usn || "",
+        department: user.department?.name || "",
+        role: "TECH_LEAD",
+        profileImage: user.profileImage || null,
+      },
+    });
+  } catch (error) {
+    console.error("Load Tech Lead profile:", error);
+
+    return res.status(500).json({
+      message: "Unable to load Tech Lead profile.",
+    });
+  }
+});
+
+
+// TECH LEAD PROFILE - PUT
+
+app.put("/api/tech-lead/profile", requireAuth, async (req, res) => {
+  try {
+    const user = await userFromAuth(req.auth);
+
+    if (!user) {
+      return res.status(401).json({
+        message: "User account not found.",
+      });
+    }
+
+    const techLeadAssignment = await prisma.projectMember.findFirst({
+      where: {
+        userId: user.userId,
+        endedAt: null,
+        techLead: { isNot: null },
+      },
+    });
+
+    if (!techLeadAssignment) {
+      return res.status(403).json({
+        message: "Tech Lead access only.",
+      });
+    }
+
+    const { name, email, profileImage } = req.body;
+
+    // Validate name
+    if (
+      typeof name !== "string" ||
+      !name.trim()
+    ) {
+      return res.status(400).json({
+        message: "Name is required.",
+      });
+    }
+
+    // Validate email
+    if (
+      typeof email !== "string" ||
+      !email.trim()
+    ) {
+      return res.status(400).json({
+        message: "Email is required.",
+      });
+    }
+
+    const normalizedEmail = email.trim().toLowerCase();
+
+    const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    if (!emailPattern.test(normalizedEmail)) {
+      return res.status(400).json({
+        message: "Enter a valid email address.",
+      });
+    }
+
+    // Validate profile image
+    if (
+      profileImage !== undefined &&
+      profileImage !== null
+    ) {
+      if (
+        typeof profileImage !== "string" ||
+        !/^data:image\/(png|jpeg|webp);base64,/i.test(profileImage)
+      ) {
+        return res.status(400).json({
+          message: "Invalid profile image.",
+        });
+      }
+
+      if (profileImage.length > 3900000) {
+        return res.status(413).json({
+          message: "Profile image is too large.",
+        });
+      }
+    }
+
+    // Update only editable fields.
+    const updatedUser = await prisma.user.update({
+      where: {
+        userId: user.userId,
+      },
+      data: {
+        name: name.trim(),
+        email: normalizedEmail,
+        ...(profileImage !== undefined
+          ? { profileImage }
+          : {}),
+      },
+      include: {
+        department: true,
+      },
+    });
+
+    return res.json({
+      message: "Profile updated successfully.",
+      profile: {
+        name: updatedUser.name,
+        email: updatedUser.email,
+        usn: updatedUser.usn || "",
+        department: updatedUser.department?.name || "",
+        role: "TECH_LEAD",
+        profileImage: updatedUser.profileImage || null,
+      },
+    });
+  } catch (error) {
+    console.error("Update Tech Lead profile:", error);
+
+    if (error.code === "P2002") {
+      return res.status(409).json({
+        message: "That email address is already in use.",
+      });
+    }
+
+    return res.status(500).json({
+      message: "Unable to update Tech Lead profile.",
+    });
+  }
+});
+
+        
+
+
+   
 
 // TECH LEAD DASHBOARD
 
+
+              
+
+    
 app.get("/api/tech-lead/dashboard", requireAuth, async (req, res) => {
   try {
     const user = await userFromAuth(req.auth);
@@ -1464,9 +1645,13 @@ app.get("/api/tech-lead/dashboard", requireAuth, async (req, res) => {
       return res.status(401).json({ message: "User account not found." });
     }
 
+    const userId = user.userId;
+    const now = new Date();
+
+    // Get projects assigned to this Tech Lead.
     const assignments = await prisma.projectMember.findMany({
       where: {
-        userId: user.userId,
+        userId,
         endedAt: null,
         techLead: { isNot: null },
       },
@@ -1490,21 +1675,1063 @@ app.get("/api/tech-lead/dashboard", requireAuth, async (req, res) => {
       },
     });
 
-    const projects = assignments.map(({ project }) => ({
-      ...publicProject(project),
-      phases: project.phases,
-      members: project.memberships.map((member) => ({
-        ...publicUser(member.user),
-        role: roleForMembership(member),
-        membershipId: member.membershipId,
-      })),
+    // Remove duplicate projects.
+    const projectMap = new Map();
+
+    assignments.forEach(({ project }) => {
+      projectMap.set(project.projectId, project);
+    });
+
+    const assignedProjects = [...projectMap.values()];
+    const projectIds = assignedProjects.map((project) => project.projectId);
+
+    // Prepare project information and unique team counts.
+    const teamMemberIds = new Set();
+    const teamLeadIds = new Set();
+
+    const projects = assignedProjects.map((project) => {
+      const members = project.memberships.map((member) => {
+        const role = roleForMembership(member);
+
+        if (role === "TEAM_MEMBER") {
+          teamMemberIds.add(member.userId);
+        }
+
+        if (role === "TEAM_LEAD") {
+          teamLeadIds.add(member.userId);
+        }
+
+        return {
+          ...publicUser(member.user, role),
+          role,
+          membershipId: member.membershipId,
+        };
+      });
+
+      return {
+        ...publicProject(project),
+        phases: project.phases,
+        members,
+        teamLeads: members
+          .filter((member) => member.role === "TEAM_LEAD")
+          .map((member) => ({
+            user_id: member.user_id,
+            name: member.name,
+          })),
+      };
+    });
+
+    // Fetch upcoming individual tasks assigned by this Tech Lead.
+    const upcomingDeadlines = projectIds.length
+      ? await prisma.individualTask.findMany({
+          where: {
+            assignedById: userId,
+            deadline: { gte: now },
+            task: {
+              phase: {
+                projectId: { in: projectIds },
+              },
+            },
+          },
+          include: {
+            assignedTo: true,
+            task: {
+              include: {
+                phase: {
+                  include: {
+                    project: true,
+                  },
+                },
+              },
+            },
+          },
+          orderBy: { deadline: "asc" },
+          
+        })
+      : [];
+
+    const deadlineItems = upcomingDeadlines.map((item) => ({
+      id: item.individualTaskId,
+      taskName: item.title,
+      projectId: item.task.phase.project.projectId,
+      projectName: item.task.phase.project.projectName,
+      teamLeadName: item.assignedTo.name,
+      deadline: item.deadline,
+      status: item.status,
     }));
 
-    res.json({ projects });
+    // Fetch recent actual submissions from assigned projects.
+    
+    // Fetch all actual submissions from assigned projects.
+    const submissions = projectIds.length
+      ? await prisma.submission.findMany({
+          where: {
+            individualTask: {
+              task: {
+                phase: {
+                  projectId: { in: projectIds },
+                },
+              },
+            },
+          },
+          include: {
+            submittedBy: true,
+            individualTask: {
+              include: {
+                task: {
+                  include: {
+                    phase: {
+                      include: {
+                        project: true,
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+          orderBy: { submittedAt: "desc" },
+        })
+      : [];
+
+    // Fetch all actual notifications for this Tech Lead and assigned projects.
+    const notifications = await prisma.notification.findMany({
+      where: {
+        OR: [
+          { recipientId: userId },
+          ...(projectIds.length
+            ? [{ projectId: { in: projectIds } }]
+            : []),
+        ],
+      },
+      orderBy: { createdAt: "desc" },
+    });
+
+    const submissionActivities = submissions.map((submission) => ({
+      id: `submission-${submission.submissionId}`,
+      type: "SUBMISSION",
+      message: `${submission.submittedBy.name} submitted work: ${submission.individualTask.title}`,
+      projectName:
+        submission.individualTask.task.phase.project.projectName,
+      createdAt: submission.submittedAt,
+    }));
+
+    const notificationActivities = notifications.map((notification) => ({
+      id: `notification-${notification.notificationId}`,
+      type: notification.type,
+      message: notification.message,
+      createdAt: notification.createdAt,
+    }));
+
+    // Combine and sort all available activities by newest first.
+    const recentActivities = [
+      ...submissionActivities,
+      ...notificationActivities,
+    ].sort(
+      (a, b) =>
+        new Date(b.createdAt).getTime() -
+        new Date(a.createdAt).getTime()
+    );
+
+
+    // Fetch actual notifications for this Tech Lead and assigned projects.
+    
+
+    res.json({
+      stats: {
+        totalProjects: assignedProjects.length,
+        totalTeamMembers: teamMemberIds.size,
+        totalTeamLeads: teamLeadIds.size,
+      },
+      projects,
+      projectPreview: projects.slice(0, 3),
+      upcomingDeadlines: deadlineItems,
+      recentActivities,
+      notifications,
+    });
   } catch (error) {
     console.error("Load Tech Lead dashboard:", error);
+
     res.status(500).json({
       message: "Unable to load Tech Lead dashboard.",
+    });
+  }
+});
+
+// TECH LEAD - FETCH TEAM LEAD SUBMISSIONS
+
+app.get("/api/tech-lead/submissions", requireAuth, async (req, res) => {
+  try {
+    const user = await userFromAuth(req.auth);
+
+    if (!user) {
+      return res.status(401).json({
+        message: "User account not found.",
+      });
+    }
+
+    // Get projects assigned to this Tech Lead
+    const assignments = await prisma.projectMember.findMany({
+      where: {
+        userId: user.userId,
+        endedAt: null,
+        techLead: { isNot: null },
+      },
+      select: {
+        projectId: true,
+      },
+    });
+
+    const projectIds = assignments.map(
+      (item) => item.projectId
+    );
+
+    if (projectIds.length === 0) {
+      return res.json({ submissions: [] });
+    }
+
+    // Fetch submissions and all related database records
+    const submissions = await prisma.submission.findMany({
+      where: {
+        individualTask: {
+          task: {
+            phase: {
+              projectId: {
+                in: projectIds,
+              },
+            },
+          },
+        },
+      },
+      include: {
+        submittedBy: {
+          select: {
+            userId: true,
+            name: true,
+            email: true,
+          },
+        },
+        files: true,
+        reviews: true,
+        individualTask: {
+          include: {
+            task: {
+              include: {
+                phase: {
+                  include: {
+                    project: true,
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+      orderBy: {
+        submittedAt: "desc",
+      },
+    });
+
+    res.json({ submissions });
+
+  } catch (error) {
+    console.error("Fetch Tech Lead submissions:", error);
+
+    res.status(500).json({
+      message: "Unable to fetch submissions.",
+    });
+  }
+});
+
+ // TECH LEAD TASK STUDIO - GET
+
+app.get("/api/tech-lead/task-studio", requireAuth, async (req, res) => {
+  try {
+    const user = await userFromAuth(req.auth);
+
+    if (!user) {
+      return res.status(401).json({ message: "User account not found." });
+    }
+
+    const assignments = await prisma.projectMember.findMany({
+      where: {
+        userId: user.userId,
+        endedAt: null,
+        techLead: { isNot: null },
+      },
+      include: {
+        project: {
+          include: {
+            phases: {
+              orderBy: { phaseOrder: "asc" },
+              select: {
+                phaseId: true,
+                phaseName: true,
+              },
+            },
+            memberships: {
+              where: { endedAt: null },
+              include: {
+                user: true,
+                teamLead: true,
+              },
+            },
+          },
+        },
+      },
+    });
+
+    const projectMap = new Map();
+
+    assignments.forEach(({ project }) => {
+      projectMap.set(project.projectId, project);
+    });
+
+    const assignedProjects = [...projectMap.values()];
+    const projectIds = assignedProjects.map(
+      (project) => project.projectId
+    );
+
+    const projects = assignedProjects.map((project) => ({
+      id: project.projectId,
+      name: project.projectName,
+      phases: project.phases.map((phase) => ({
+        id: phase.phaseId,
+        name: phase.phaseName,
+      })),
+      teamLeads: project.memberships
+        .filter((member) => member.teamLead)
+        .map((member) => ({
+          userId: member.userId,
+          name: member.user.name,
+        })),
+    }));
+
+    const individualTasks = projectIds.length
+      ? await prisma.individualTask.findMany({
+          where: {
+            assignedById: user.userId,
+            task: {
+              phase: {
+                projectId: { in: projectIds },
+              },
+            },
+          },
+          include: {
+            assignedTo: true,
+            task: {
+              include: {
+                phase: {
+                  include: {
+                    project: true,
+                  },
+                },
+              },
+            },
+          },
+          orderBy: { individualTaskId: "desc" },
+        })
+      : [];
+
+    const tasks = individualTasks.map((item) => ({
+      id: item.individualTaskId,
+      projectId: item.task.phase.project.projectId,
+      phaseId: item.task.phaseId,
+      teamLeadId: item.assignedToId,
+      title: item.title,
+      description: item.description || "",
+      priority: item.priority,
+      deadline: item.deadline,
+      status: item.status,
+      projectName: item.task.phase.project.projectName,
+      teamLeadName: item.assignedTo.name,
+    }));
+
+    res.json({ projects, tasks });
+  } catch (error) {
+    console.error("Load Tech Lead Task Studio:", error);
+    res.status(500).json({
+      message: "Unable to load Task Studio data.",
+    });
+  }
+});
+
+ // TECH LEAD TASK STUDIO - CREATE TASK
+
+app.post("/api/tech-lead/task-studio", requireAuth, async (req, res) => {
+  try {
+    const user = await userFromAuth(req.auth);
+
+    if (!user) {
+      return res.status(401).json({ message: "User account not found." });
+    }
+
+    const {
+      projectId,
+      phaseId,
+      teamLeadId,
+      title,
+      description,
+      priority,
+      deadline,
+    } = req.body;
+
+    if (
+      !projectId ||
+      !phaseId ||
+      !teamLeadId ||
+      typeof title !== "string" ||
+      !title.trim() ||
+      !deadline ||
+      !["LOW", "MEDIUM", "HIGH", "URGENT"].includes(priority)
+    ) {
+      return res.status(400).json({
+        message: "Complete all required task fields.",
+      });
+    }
+
+    const parsedPhaseId = Number(phaseId);
+    const parsedTeamLeadId = Number(teamLeadId);
+    const parsedDeadline = new Date(`${deadline}T00:00:00.000Z`);
+
+    if (
+      !Number.isInteger(parsedPhaseId) ||
+      !Number.isInteger(parsedTeamLeadId) ||
+      Number.isNaN(parsedDeadline.getTime())
+    ) {
+      return res.status(400).json({
+        message: "Invalid phase, Team Lead, or deadline.",
+      });
+    }
+
+    const techLeadMembership = await prisma.projectMember.findFirst({
+      where: {
+        userId: user.userId,
+        projectId,
+        endedAt: null,
+        techLead: { isNot: null },
+      },
+    });
+
+    if (!techLeadMembership) {
+      return res.status(403).json({
+        message: "You are not assigned as Tech Lead to this project.",
+      });
+    }
+
+    const phase = await prisma.projectPhase.findFirst({
+      where: {
+        phaseId: parsedPhaseId,
+        projectId,
+      },
+    });
+
+    if (!phase) {
+      return res.status(404).json({
+        message: "Selected project phase was not found.",
+      });
+    }
+
+    const teamLeadMembership = await prisma.projectMember.findFirst({
+      where: {
+        userId: parsedTeamLeadId,
+        projectId,
+        endedAt: null,
+        teamLead: { isNot: null },
+      },
+    });
+
+    if (!teamLeadMembership) {
+      return res.status(404).json({
+        message: "Selected Team Lead is not assigned to this project.",
+      });
+    }
+
+    const task = await prisma.$transaction(async (tx) => {
+      const lastTask = await tx.task.aggregate({
+        where: { phaseId: parsedPhaseId },
+        _max: { taskOrder: true },
+      });
+
+      const createdTask = await tx.task.create({
+        data: {
+          title: title.trim(),
+          description: description?.trim() || null,
+          taskOrder: (lastTask._max.taskOrder ?? 0) + 1,
+          deadline: parsedDeadline,
+          priority,
+          phaseId: parsedPhaseId,
+          createdById: user.userId,
+        },
+      });
+
+      const individualTask = await tx.individualTask.create({
+        data: {
+          title: title.trim(),
+          description: description?.trim() || null,
+          deadline: parsedDeadline,
+          priority,
+          taskId: createdTask.taskId,
+          assignedToId: parsedTeamLeadId,
+          assignedById: user.userId,
+        },
+        include: {
+          assignedTo: true,
+          task: {
+            include: {
+              phase: {
+                include: { project: true },
+              },
+            },
+          },
+        },
+      });
+
+      return individualTask;
+    });
+
+    res.status(201).json({
+      message: "Task assigned successfully.",
+      task: {
+        id: task.individualTaskId,
+        projectId: task.task.phase.project.projectId,
+        phaseId: task.task.phaseId,
+        teamLeadId: task.assignedToId,
+        title: task.title,
+        description: task.description || "",
+        priority: task.priority,
+        deadline: task.deadline,
+        status: task.status,
+        projectName: task.task.phase.project.projectName,
+        teamLeadName: task.assignedTo.name,
+      },
+    });
+  } catch (error) {
+    console.error("Create Tech Lead task:", error);
+    res.status(500).json({
+      message: "Unable to assign task.",
+    });
+  }
+});
+ // TECH LEAD TASK STUDIO - UPDATE TASK
+
+
+ // TECH LEAD TASK STUDIO - UPDATE TASK
+
+app.put("/api/tech-lead/task-studio/:id", requireAuth, async (req, res) => {
+  try {
+    const user = await userFromAuth(req.auth);
+    const taskId = Number(req.params.id);
+
+    if (!user) {
+      return res.status(401).json({
+        message: "User account not found.",
+      });
+    }
+
+    if (!Number.isInteger(taskId) || taskId < 1) {
+      return res.status(400).json({
+        message: "Invalid task ID.",
+      });
+    }
+
+    const {
+      projectId,
+      phaseId,
+      teamLeadId,
+      title,
+      description,
+      priority,
+      deadline,
+    } = req.body;
+
+    if (
+      !projectId ||
+      !phaseId ||
+      !teamLeadId ||
+      typeof title !== "string" ||
+      !title.trim() ||
+      !deadline ||
+      !["LOW", "MEDIUM", "HIGH", "URGENT"].includes(priority)
+    ) {
+      return res.status(400).json({
+        message: "Complete all required task fields.",
+      });
+    }
+
+    const parsedPhaseId = Number(phaseId);
+    const parsedTeamLeadId = Number(teamLeadId);
+    const parsedDeadline = new Date(`${deadline}T00:00:00.000Z`);
+
+    if (
+      !Number.isInteger(parsedPhaseId) ||
+      !Number.isInteger(parsedTeamLeadId) ||
+      Number.isNaN(parsedDeadline.getTime())
+    ) {
+      return res.status(400).json({
+        message: "Invalid phase, Team Lead, or deadline.",
+      });
+    }
+
+    // Verify ownership and active Tech Lead project membership.
+    const existingTask = await prisma.individualTask.findFirst({
+      where: {
+        individualTaskId: taskId,
+        assignedById: user.userId,
+        task: {
+          phase: {
+            project: {
+              memberships: {
+                some: {
+                  userId: user.userId,
+                  endedAt: null,
+                  techLead: { isNot: null },
+                },
+              },
+            },
+          },
+        },
+      },
+    });
+
+    if (!existingTask) {
+      return res.status(404).json({
+        message:
+          "Task not found or you do not have permission to edit it.",
+      });
+    }
+
+    // Only pending tasks can be edited.
+    if (existingTask.status !== "TODO") {
+      return res.status(409).json({
+        message: "Only pending tasks can be edited.",
+      });
+    }
+
+    // Verify Tech Lead assignment to the selected project.
+    const techLeadMembership = await prisma.projectMember.findFirst({
+      where: {
+        userId: user.userId,
+        projectId,
+        endedAt: null,
+        techLead: { isNot: null },
+      },
+    });
+
+    if (!techLeadMembership) {
+      return res.status(403).json({
+        message: "You are not assigned as Tech Lead to this project.",
+      });
+    }
+
+    // Verify selected phase belongs to selected project.
+    const phase = await prisma.projectPhase.findFirst({
+      where: {
+        phaseId: parsedPhaseId,
+        projectId,
+      },
+    });
+
+    if (!phase) {
+      return res.status(404).json({
+        message: "Selected project phase was not found.",
+      });
+    }
+
+    // Verify selected Team Lead belongs to selected project.
+    const teamLeadMembership = await prisma.projectMember.findFirst({
+      where: {
+        userId: parsedTeamLeadId,
+        projectId,
+        endedAt: null,
+        teamLead: { isNot: null },
+      },
+    });
+
+    if (!teamLeadMembership) {
+      return res.status(404).json({
+        message: "Selected Team Lead is not assigned to this project.",
+      });
+    }
+
+    // Update only if the task is still pending.
+    const updatedTask = await prisma.$transaction(async (tx) => {
+      const updateResult = await tx.individualTask.updateMany({
+        where: {
+          individualTaskId: taskId,
+          assignedById: user.userId,
+          status: "TODO",
+        },
+        data: {
+          title: title.trim(),
+          description: description?.trim() || null,
+          deadline: parsedDeadline,
+          priority,
+          assignedToId: parsedTeamLeadId,
+        },
+      });
+
+      if (updateResult.count !== 1) {
+        return null;
+      }
+
+      await tx.task.update({
+        where: {
+          taskId: existingTask.taskId,
+        },
+        data: {
+          title: title.trim(),
+          description: description?.trim() || null,
+          deadline: parsedDeadline,
+          priority,
+          phaseId: parsedPhaseId,
+        },
+      });
+
+      return tx.individualTask.findUnique({
+        where: {
+          individualTaskId: taskId,
+        },
+        include: {
+          assignedTo: true,
+          task: {
+            include: {
+              phase: {
+                include: {
+                  project: true,
+                },
+              },
+            },
+          },
+        },
+      });
+    });
+
+    if (!updatedTask) {
+      return res.status(409).json({
+        message: "This task is no longer pending and cannot be edited.",
+      });
+    }
+
+    res.json({
+      message: "Task updated successfully.",
+      task: {
+        id: updatedTask.individualTaskId,
+        projectId: updatedTask.task.phase.project.projectId,
+        phaseId: updatedTask.task.phaseId,
+        teamLeadId: updatedTask.assignedToId,
+        title: updatedTask.title,
+        description: updatedTask.description || "",
+        priority: updatedTask.priority,
+        deadline: updatedTask.deadline,
+        status: updatedTask.status,
+        projectName: updatedTask.task.phase.project.projectName,
+        teamLeadName: updatedTask.assignedTo.name,
+      },
+    });
+
+  } catch (error) {
+    console.error("Update Tech Lead task:", error);
+
+    res.status(500).json({
+      message: "Unable to update task.",
+    });
+  }
+});
+
+   
+ // TECH LEAD TASK STUDIO - DELETE TASK
+
+
+     
+   
+ // TECH LEAD TASK STUDIO - DELETE TASK
+
+app.delete("/api/tech-lead/task-studio/:id", requireAuth, async (req, res) => {
+  try {
+    const user = await userFromAuth(req.auth);
+    const taskId = Number(req.params.id);
+
+    if (!user) {
+      return res.status(401).json({
+        message: "User account not found.",
+      });
+    }
+
+    if (!Number.isInteger(taskId) || taskId < 1) {
+      return res.status(400).json({
+        message: "Invalid task ID.",
+      });
+    }
+
+    // Verify ownership and active Tech Lead project membership.
+    const existingTask = await prisma.individualTask.findFirst({
+      where: {
+        individualTaskId: taskId,
+        assignedById: user.userId,
+        task: {
+          phase: {
+            project: {
+              memberships: {
+                some: {
+                  userId: user.userId,
+                  endedAt: null,
+                  techLead: { isNot: null },
+                },
+              },
+            },
+          },
+        },
+      },
+      include: {
+        _count: {
+          select: {
+            submissions: true,
+            checklistItems: true,
+          },
+        },
+      },
+    });
+
+    if (!existingTask) {
+      return res.status(404).json({
+        message:
+          "Task not found or you do not have permission to delete it.",
+      });
+    }
+
+    // Only pending tasks can be deleted.
+    if (existingTask.status !== "TODO") {
+      return res.status(409).json({
+        message: "Only pending tasks can be deleted.",
+      });
+    }
+
+    // Protect tasks that already have submissions.
+    if (existingTask._count.submissions > 0) {
+      return res.status(409).json({
+        message:
+          "This task cannot be deleted because it already has submissions.",
+      });
+    }
+
+    // Protect tasks that already have checklist items.
+    if (existingTask._count.checklistItems > 0) {
+      return res.status(409).json({
+        message:
+          "This task cannot be deleted because it already has checklist items.",
+      });
+    }
+
+    const deleted = await prisma.$transaction(async (tx) => {
+      // Recheck dependent records inside the transaction.
+      const currentTask = await tx.individualTask.findUnique({
+        where: {
+          individualTaskId: taskId,
+        },
+        include: {
+          _count: {
+            select: {
+              submissions: true,
+              checklistItems: true,
+            },
+          },
+        },
+      });
+
+      if (
+        !currentTask ||
+        currentTask.assignedById !== user.userId ||
+        currentTask.status !== "TODO" ||
+        currentTask._count.submissions > 0 ||
+        currentTask._count.checklistItems > 0
+      ) {
+        return false;
+      }
+
+      // Delete only while the task remains pending.
+      const deleteResult = await tx.individualTask.deleteMany({
+        where: {
+          individualTaskId: taskId,
+          assignedById: user.userId,
+          status: "TODO",
+        },
+      });
+
+      if (deleteResult.count !== 1) {
+        return false;
+      }
+
+      // Delete the parent task only when no assignments remain.
+      const remainingAssignments = await tx.individualTask.count({
+        where: {
+          taskId: currentTask.taskId,
+        },
+      });
+
+      if (remainingAssignments === 0) {
+        await tx.task.delete({
+          where: {
+            taskId: currentTask.taskId,
+          },
+        });
+      }
+
+      return true;
+    });
+
+    if (!deleted) {
+      return res.status(409).json({
+        message:
+          "This task can no longer be deleted. It may have been updated or used.",
+      });
+    }
+
+    res.json({
+      message: "Task deleted successfully.",
+    });
+
+  } catch (error) {
+    console.error("Delete Tech Lead task:", error);
+
+    res.status(500).json({
+      message: "Unable to delete task.",
+    });
+  }
+});
+
+
+// TEAM LEAD - ASSIGNED TASKS
+
+app.get("/api/team-lead/assigned-tasks", requireAuth, async (req, res) => {
+  try {
+    const user = await userFromAuth(req.auth);
+
+    if (!user) {
+      return res.status(401).json({ message: "User account not found." });
+    }
+
+    const tasks = await prisma.individualTask.findMany({
+      where: {
+        assignedToId: user.userId,
+        task: {
+          phase: {
+            project: {
+              memberships: {
+                some: {
+                  userId: user.userId,
+                  endedAt: null,
+                  teamLead: { isNot: null },
+                },
+              },
+            },
+          },
+        },
+      },
+      include: {
+        task: {
+          include: {
+            phase: {
+              include: {
+                project: true,
+              },
+            },
+          },
+        },
+        checklistItems: {
+          orderBy: { itemOrder: "asc" },
+        },
+      },
+      orderBy: { deadline: "asc" },
+    });
+
+    res.json({
+      tasks: tasks.map((item) => ({
+        id: item.individualTaskId,
+        title: item.title,
+        description: item.description || "",
+        priority: item.priority,
+        deadline: item.deadline,
+        status: item.status,
+        projectId: item.task.phase.project.projectId,
+        projectName: item.task.phase.project.projectName,
+        phaseId: item.task.phase.phaseId,
+        phaseName: item.task.phase.phaseName,
+        checklistItems: item.checklistItems,
+      })),
+    });
+  } catch (error) {
+    console.error("Load Team Lead assigned tasks:", error);
+    res.status(500).json({
+      message: "Unable to load assigned tasks.",
+    });
+  }
+});
+
+// TEAM LEAD - SUBMIT TASK
+
+app.post("/api/team-lead/tasks/:id/submit", requireAuth, async (req, res) => {
+  try {
+    const user = await userFromAuth(req.auth);
+    const taskId = Number(req.params.id);
+    const { description } = req.body;
+
+    if (!user) {
+      return res.status(401).json({ message: "User account not found." });
+    }
+
+    if (!Number.isInteger(taskId) || taskId < 1) {
+      return res.status(400).json({ message: "Invalid task ID." });
+    }
+
+    if (typeof description !== "string" || !description.trim()) {
+      return res.status(400).json({
+        message: "Please provide a submission description.",
+      });
+    }
+
+    const assignedTask = await prisma.individualTask.findFirst({
+      where: {
+        individualTaskId: taskId,
+        assignedToId: user.userId,
+        task: {
+          phase: {
+            project: {
+              memberships: {
+                some: {
+                  userId: user.userId,
+                  endedAt: null,
+                  teamLead: { isNot: null },
+                },
+              },
+            },
+          },
+        },
+      },
+    });
+
+    if (!assignedTask) {
+      return res.status(404).json({
+        message: "Assigned task not found.",
+      });
+    }
+
+    const submission = await prisma.submission.create({
+      data: {
+        description: description.trim(),
+        individualTaskId: taskId,
+        submittedById: user.userId,
+      },
+    });
+
+    res.status(201).json({
+      message: "Task submitted successfully.",
+      submission,
+    });
+  } catch (error) {
+    console.error("Submit Team Lead task:", error);
+    res.status(500).json({
+      message: "Unable to submit task.",
     });
   }
 });

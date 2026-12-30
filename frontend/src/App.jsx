@@ -14,6 +14,9 @@ import ProjectLeadLayout from "./PROJECTLEAD/jsx/ProjectLeadLayout.jsx";
 import { ProjectLeadProjects } from "./PROJECTLEAD/jsx/ProjectLeadSections.jsx";
 import LandingPage from "./pages/LandingPage";
 import TechLeadHome from "./TECHLEAD/Home.jsx";
+import TechLeadProfile from "./TECHLEAD/TechLeadProfile.jsx";
+import ProjectWorkspace from "./TECHLEAD/ProjectWorkspace.jsx";
+import TaskStudio from "./TECHLEAD/TaskStudio.jsx";
 
 /* =========================================================
    API CONFIGURATION — UNCHANGED
@@ -3373,7 +3376,11 @@ export default function App() {
         <Route path="register" element={null} />
       </Route>
       <Route path="/dashboard" element={<RoleDashboard />} />
+      <Route path="/welcome" element={<Dashboard />} />
       <Route path="/tech-lead" element={<TechLeadHome />} />
+<Route path="/tech-lead/profile" element={<TechLeadHome profileMode />} />
+<Route path="/tech-lead/projects" element={<TechLeadHome projectsMode />} />
+<Route path="/tech-lead/assign-tasks" element={<TechLeadHome taskMode />} />
       <Route path="/project-lead/welcome" element={<ProjectLeadCover />} />
       <Route path="/project-lead" element={<ProjectLeadLayout />}>
         <Route index element={<Navigate to="dashboard" replace />} />
