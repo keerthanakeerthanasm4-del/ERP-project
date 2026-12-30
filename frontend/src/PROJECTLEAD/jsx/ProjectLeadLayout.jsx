@@ -1,12 +1,9 @@
 import { NavLink, Navigate, Outlet, useNavigate, useLocation } from "react-router-dom";
 import { useState } from "react";
-import { CalendarDays, Moon, Sun } from "lucide-react";
-import Particles from "./Particles.jsx";
-import WorkspaceMotion from "./WorkspaceMotion.jsx";
+import { Bell, CalendarDays, LogOut, Moon, Sun } from "lucide-react";
 import "../css/ProjectLeadLayout.css";
 import "../css/ProjectLeadMotion.css";
 import "../css/ProjectLeadThemes.css";
-import "../css/FullCanvasMotion.css";
 export default function ProjectLeadLayout() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -48,37 +45,14 @@ export default function ProjectLeadLayout() {
     localStorage.removeItem("user");
     navigate("/login", { replace: true });
   }
+  function openDashboardNotifications() {
+    if (location.pathname !== "/project-lead/dashboard") {
+      navigate("/project-lead/dashboard#upcoming-meetings");
+      return;
+    }
+    document.getElementById("upcoming-meetings")?.scrollIntoView({ behavior: "auto", block: "start" });
+  }
   return <main className="pl-app-shell" data-pl-theme={theme}>
-    <WorkspaceMotion />
-    <div className="pl-global-particles" aria-hidden="true">
-      <Particles
-        particleColors={theme === "silver" ? ["#3A0F34", "#EAAA00", "#755000"] : ["#ffffff", "#d9b8ff", "#8b5cf6"]}
-        particleCount={200}
-        particleSpread={10}
-        speed={0.1}
-        particleBaseSize={36}
-        glow={0.5}
-        twinkle={0.3}
-        moveParticlesOnHover
-        hoverEffect="parallax"
-        sizeRandomness={1}
-        shape="circle"
-        depthOfField={0}
-        connections={false}
-        particleHoverFactor={1}
-        hoverRadius={140}
-        drift="none"
-        driftSpeed={1}
-        alphaParticles={false}
-        disableRotation={false}
-        cameraDistance={20}
-        variation={0}
-        opacity={0.78}
-        clickBurst
-        intro
-        lightMode={false}
-      />
-    </div>
     <aside className="pl-sidebar">
       <div className="pl-brand-lockup"><div className="pl-brand-mark">S</div><div><strong>SVCE</strong><span>Project Portal</span></div></div>
       <div className="pl-sidebar-rule" /><p className="pl-side-label">WORKSPACE</p>
@@ -94,9 +68,10 @@ export default function ProjectLeadLayout() {
           isActive
         }) => `pl-side-link${isActive ? " is-active" : ""}`}><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg><span>Profile</span></NavLink>
       </nav>
+      <div className="pl-sidebar-bottom"><button className="pl-sidebar-logout" type="button" onClick={logout}><LogOut size={17} />Log out</button></div>
     </aside>
     <section className="pl-main-area">
-      <header className="pl-topbar"><div className="pl-breadcrumb"><span>Workspace</span><b>/</b><strong>{location.pathname.split("/").filter(Boolean).slice(-1)[0]?.replaceAll("-", " ") || "Dashboard"}</strong></div><div className="pl-topbar-actions"><button className="pl-theme-toggle" type="button" onClick={changeTheme} aria-label={`Switch to ${theme === "midnight" ? "Ice Silver" : "Midnight"} theme`} title={`Switch to ${theme === "midnight" ? "Ice Silver" : "Midnight"} theme`}>{theme === "midnight" ? <Sun size={16} /> : <Moon size={16} />}<span>{theme === "midnight" ? "Ice Silver" : "Midnight"}</span></button><button className="pl-topbar-logout" type="button" onClick={logout}>Log out</button></div></header>
+      <header className="pl-topbar"><div className="pl-breadcrumb"><span>Workspace</span><b>/</b><strong>{location.pathname.split("/").filter(Boolean).slice(-1)[0]?.replaceAll("-", " ") || "Dashboard"}</strong></div><div className="pl-topbar-actions"><button className="pl-notifications-toggle" type="button" onClick={openDashboardNotifications} aria-label="View upcoming meetings" title="Upcoming meetings"><Bell size={17} /></button><button className="pl-theme-toggle" type="button" onClick={changeTheme} aria-label={`Switch to ${theme === "midnight" ? "Ice Silver" : "Midnight"} theme`} title={`Switch to ${theme === "midnight" ? "Ice Silver" : "Midnight"} theme`}>{theme === "midnight" ? <Sun size={16} /> : <Moon size={16} />}<span>{theme === "midnight" ? "Ice Silver" : "Midnight"}</span></button></div></header>
       <Outlet />
     </section>
   </main>;

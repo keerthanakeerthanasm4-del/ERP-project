@@ -66,23 +66,3 @@
   font-size: calc(.52em + 2px);
 }
 
-.pl-signal-letter {
-  text-shadow: 0 0 .1em #fff8, 0 0 .32em #8b5cf6, 0 0 .65em #8b5cf699;
-  animation: pl-signal-ignite .62s linear backwards;
-}
-
-@keyframes pl-signal-ignite {
-  0%, 18%, 42%, 66% {
-    color: transparent;
-    -webkit-text-stroke: 1px #ffffff47;
-    text-shadow: none;
-  }
-  12%, 35%, 59%, 84% {
-    color: white;
-    text-shadow: 0 0 .12em white, 0 0 .42em #8b5cf6;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .pl-signal-letter { animation: none; }
-}

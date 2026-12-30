@@ -8,7 +8,6 @@ import {
   FolderKanban,
   BellRing,
 } from "lucide-react";
-import ProjectLeadHorizon from "./ProjectLeadHorizon.jsx";
 import "../css/ProjectLeadDashboard.css";
 import { API_URL } from "../../api.js";
 
@@ -77,8 +76,8 @@ function ProjectCard({ project, onOpen }) {
 export default function ProjectLeadDashboard() {
   const [user, setUser] = useState(null);
   const [projects, setProjects] = useState([]);
-  const [notifications, setNotifications] = useState([]);
-  const [notificationsLoading, setNotificationsLoading] = useState(true);
+  const [meetings, setMeetings] = useState([]);
+  const [meetingsLoading, setMeetingsLoading] = useState(true);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const navigate = useNavigate();
@@ -117,14 +116,14 @@ export default function ProjectLeadDashboard() {
   useEffect(() => {
     const token = localStorage.getItem("token") || sessionStorage.getItem("token");
     if (!token) return;
-    fetch(`${API_URL}/api/project-lead/notifications`, { headers: { Authorization: `Bearer ${token}` } })
+    fetch(`${API_URL}/api/project-lead/meetings`, { headers: { Authorization: `Bearer ${token}` } })
       .then(async response => {
         const data = await response.json();
-        if (!response.ok) throw new Error(data.message || "Unable to load notifications.");
-        setNotifications(Array.isArray(data.notifications) ? data.notifications : []);
+        if (!response.ok) throw new Error(data.message || "Unable to load upcoming meetings.");
+        setMeetings(Array.isArray(data.meetings) ? data.meetings : []);
       })
-      .catch(error => console.error("Load PL notifications:", error))
-      .finally(() => setNotificationsLoading(false));
+      .catch(error => console.error("Load PL meetings:", error))
+      .finally(() => setMeetingsLoading(false));
   }, []);
 
   const stats = useMemo(() => ({
@@ -141,25 +140,19 @@ export default function ProjectLeadDashboard() {
   const greeting = greetingHour < 12 ? "Good morning" : greetingHour < 18 ? "Good afternoon" : "Good evening";
   const firstName = user?.name?.trim().split(/\s+/)[0];
   const handleOpenProject = (project) => navigate(`/project-lead/projects/${encodeURIComponent(project.project_id)}`);
-  const unreadNotifications = notifications.filter(notification => !notification.readAt).length;
-  async function openNotification(notification) {
-    if (!notification.readAt) {
-      const token = localStorage.getItem("token") || sessionStorage.getItem("token");
-      try {
-        const response = await fetch(`${API_URL}/api/project-lead/notifications/${notification.notificationId}/read`, { method: "PATCH", headers: { Authorization: `Bearer ${token}` } });
-        if (response.ok) setNotifications(current => current.map(item => item.notificationId === notification.notificationId ? { ...item, readAt: new Date().toISOString() } : item));
-      } catch (error) { console.error("Mark notification read:", error); }
-    }
-    if (notification.type === "MEETING") navigate("/project-lead/meetings");
-    else if (notification.projectId) navigate(`/project-lead/projects/${encodeURIComponent(notification.projectId)}`);
-    else navigate("/project-lead/projects");
+  const upcomingMeetings = useMemo(() => meetings
+    .filter(meeting => new Date(meeting.startAt).getTime() > Date.now() && String(meeting.status).toUpperCase() !== "CANCELLED")
+    .sort((a, b) => new Date(a.startAt).getTime() - new Date(b.startAt).getTime())
+    .slice(0, 3), [meetings]);
+  function meetingWhen(meeting) {
+    const startAt = new Date(meeting.startAt);
+    return Number.isNaN(startAt.getTime()) ? "Time not available" : startAt.toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true });
   }
   return (
     <div className="pl-dashboard-content pl-home-dashboard">
-      <section className="pl-home-notification-bar" aria-label="Notifications">
-        <div className="pl-home-notification-horizon"><ProjectLeadHorizon /></div>
-        <div className="pl-home-notification-heading"><span className="pl-home-notification-icon"><BellRing size={19} /></span><div><span className="pl-home-eyebrow">WORKSPACE UPDATES</span><h1>{unreadNotifications ? `${unreadNotifications} unread notification${unreadNotifications === 1 ? "" : "s"}` : "Notifications"}</h1><p>{greeting}{firstName ? `, ${firstName}` : ", Project Lead"}. Your latest project and meeting updates.</p></div></div>
-        <div className="pl-home-notification-items">{notificationsLoading ? <span className="pl-home-notification-empty">Loading updates…</span> : notifications.length ? notifications.slice(0, 2).map(notification => <button type="button" key={notification.notificationId} className={`pl-home-notification-item${notification.readAt ? " is-read" : " is-unread"}`} onClick={() => openNotification(notification)}><span className="pl-home-notification-dot" /><span>{notification.message}</span><ArrowUpRight size={14} /></button>) : <span className="pl-home-notification-empty">You’re all caught up. New phase and meeting updates will appear here.</span>}</div>
+      <section className="pl-home-notification-bar" id="upcoming-meetings" aria-label="Upcoming meetings">
+        <div className="pl-home-notification-heading"><span className="pl-home-notification-icon"><BellRing size={19} /></span><div><span className="pl-home-eyebrow">YOUR SCHEDULE</span><h1>Upcoming meetings</h1><p>{greeting}{firstName ? `, ${firstName}` : ", Project Lead"}. Your next department meetings.</p></div></div>
+        <div className="pl-home-notification-items">{meetingsLoading ? <span className="pl-home-notification-empty">Loading meetings…</span> : upcomingMeetings.length ? upcomingMeetings.map(meeting => <button type="button" key={meeting.meeting_id} className="pl-home-notification-item" onClick={() => navigate("/project-lead/meetings")}><span className="pl-home-notification-dot" /><span><strong>{meeting.title}</strong><small>{meetingWhen(meeting)} · {meeting.status}</small></span><ArrowUpRight size={14} /></button>) : <span className="pl-home-notification-empty">No upcoming meetings scheduled.</span>}</div>
       </section>
 
       {loading ? <div className="pl-home-state">Loading your project overview…</div> : error ? (

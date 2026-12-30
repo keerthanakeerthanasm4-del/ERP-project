@@ -21,12 +21,14 @@
 .pl-app-shell .pl-topbar{background:var(--pl-surface)!important;color:var(--pl-text)!important;border-color:var(--pl-border)!important}
 .pl-app-shell .pl-brand-lockup,.pl-app-shell .pl-brand-lockup strong,.pl-app-shell .pl-account-copy strong,.pl-app-shell .pl-breadcrumb strong,.pl-app-shell .pl-side-link,.pl-app-shell .pl-sidebar-note strong,.pl-app-shell h1,.pl-app-shell h2,.pl-app-shell h3,.pl-app-shell h4,.pl-app-shell .pl-feature-heading h1,.pl-app-shell .pl-profile-heading h2,.pl-app-shell .pd-project-card h1,.pl-app-shell .phases-header h1{color:var(--pl-text)!important}
 .pl-app-shell .pl-brand-lockup span,.pl-app-shell .pl-account-copy small,.pl-app-shell .pl-breadcrumb span,.pl-app-shell .pl-side-label,.pl-app-shell .pl-sidebar-note small,.pl-app-shell .pl-kicker,.pl-app-shell .pl-page-intro p,.pl-app-shell .pl-panel-heading p,.pl-app-shell .pl-feature-heading p,.pl-app-shell .pl-section-detail,.pl-app-shell .pl-profile-banner p,.pl-app-shell .pl-profile-heading p,.pl-app-shell .pl-profile-field label,.pl-app-shell .pd-eyebrow,.pl-app-shell .pd-meta,.pl-app-shell .pd-meta b,.pl-app-shell .phases-subtitle,.pl-app-shell .phases-project-name,.pl-app-shell .phase-description,.pl-app-shell .phase-dates,.pl-app-shell .cp-eyebrow,.pl-app-shell .cp-intro{color:var(--pl-muted)!important}
-.pl-app-shell .pl-brand-mark,.pl-app-shell .pl-account-avatar,.pl-app-shell .pl-profile-logo,.pl-app-shell .pl-profile-avatar{background:var(--pl-accent-soft)!important;color:var(--pl-accent-ink)!important}
+.pl-app-shell .pl-brand-mark{background:var(--pl-accent)!important;color:var(--pl-accent-ink)!important}
+.pl-app-shell .pl-account-avatar,.pl-app-shell .pl-profile-logo,.pl-app-shell .pl-profile-avatar{background:var(--pl-accent-soft)!important;color:var(--pl-accent-ink)!important}
 .pl-app-shell .pl-side-link:hover,.pl-app-shell .pl-side-link.is-active,.pl-app-shell .pl-profile-nav-link:hover,.pl-app-shell .pl-profile-nav-active{background:var(--pl-raised)!important;color:var(--pl-accent)!important}
 .pl-app-shell .pl-sidebar-rule,.pl-app-shell .pl-profile-divider{border-color:var(--pl-border)!important;background:var(--pl-border)!important}
 .pl-app-shell .pl-sidebar-logout,.pl-app-shell .pl-section-view,.pl-app-shell .pd-back,.pl-app-shell .pd-progress-button,.pl-app-shell .pd-cancel,.pl-app-shell .pl-profile-cancel,.pl-app-shell .pl-profile-logout,.pl-app-shell .cp-cancel,.pl-app-shell .phase-form-actions button{background:var(--pl-raised)!important;color:var(--pl-text)!important;border:1px solid var(--pl-border)!important}
 /* All cards and panels across Dashboard, Projects, Create Project, Details, Phases and Profile */
 .pl-app-shell .pl-summary-banner,.pl-app-shell .pl-stat-card,.pl-app-shell .pl-action-card,.pl-app-shell .pl-content-panel,.pl-app-shell .pl-project-card,.pl-app-shell .pl-section-project,.pl-app-shell .pl-section-state,.pl-app-shell .pl-project-create-panel,.pl-app-shell .pl-profile-card,.pl-app-shell .pl-profile-section,.pl-app-shell .pl-profile-banner,.pl-app-shell .cp-card,.pl-app-shell .pd-project-card,.pl-app-shell .pd-members-card,.pl-app-shell .pd-previous-members-card,.pl-app-shell .pd-progress-panel,.pl-app-shell .pd-add-user-panel,.pl-app-shell .phase-progress-card,.pl-app-shell .phase-form-card,.pl-app-shell .phase-card,.pl-app-shell .no-phases{background:var(--pl-surface)!important;color:var(--pl-text)!important;border:1px solid var(--pl-border)!important;box-shadow:var(--pl-shadow)!important}
+.pl-app-shell .pl-profile-section{border:0!important;box-shadow:none!important}
 .pl-app-shell .pl-summary-banner:after{background:var(--pl-accent)!important;opacity:.12}
 .pl-app-shell .pl-stat-card strong,.pl-app-shell .pl-action-card strong,.pl-app-shell .pl-project-card h3,.pl-app-shell .pl-section-project h2,.pl-app-shell .phase-title-row h3,.pl-app-shell .phase-progress-card h3,.pl-app-shell .phase-form-card h2,.pl-app-shell .phases-section-heading h2,.pl-app-shell .pd-members-card h2,.pl-app-shell .pd-members-card h3,.pl-app-shell .pl-profile-section h3,.pl-app-shell .cp-card h1{color:var(--pl-text)!important}
 .pl-app-shell .pl-stat-card small,.pl-app-shell .pl-action-card small,.pl-app-shell .pl-project-details-row,.pl-app-shell .pl-project-id,.pl-app-shell .pl-section-id,.pl-app-shell .pd-member span,.pl-app-shell .pd-previous-member small,.pl-app-shell .no-phases p,.pl-app-shell .progress-info p{color:var(--pl-muted)!important}
@@ -53,6 +55,20 @@
 .pl-app-shell[data-pl-theme="silver"] .pl-global-particles{opacity:.035}
 @media(max-width:760px){.pl-app-shell .pl-theme-toggle span{display:none}.pl-app-shell .pl-theme-toggle{width:36px;padding:0}}
 @media(prefers-reduced-motion:reduce){.pl-app-shell,.pl-app-shell *{transition-duration:.01ms!important;animation-duration:.01ms!important}}
+
+/* Keep Project Lead pages still: no floating artwork, animated entrances, or hover movement. */
+.pl-app-shell[data-pl-theme] *,
+.pl-app-shell[data-pl-theme] *::before,
+.pl-app-shell[data-pl-theme] *::after {
+  animation: none !important;
+  transition: none !important;
+}
+.pl-app-shell[data-pl-theme] *:hover { transform: none !important; }
+.pl-app-shell[data-pl-theme] .pl-main-area::before,
+.pl-app-shell[data-pl-theme] .workspace-motion,
+.pl-app-shell[data-pl-theme] .pl-global-particles { display: none !important; }
+.pl-app-shell[data-pl-theme] .pl-main-area { overflow: visible !important; }
+.pl-app-shell[data-pl-theme] .pl-sidebar-logout { display:flex;align-items:center;justify-content:center;gap:8px; }
 
 /* Profile identity: theme-aware contrast */
 .pl-app-shell:not([data-pl-theme="silver"]) .pl-profile-card-top .pl-profile-avatar {

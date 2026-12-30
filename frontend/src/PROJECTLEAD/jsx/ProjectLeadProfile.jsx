@@ -176,8 +176,6 @@ export default function ProjectLeadProfile() {
 
               <h2>{profile.name || "Project Lead"}</h2>
 
-              <p>{profile.designation}</p>
-
               <span className="pl-profile-role">
                 Project Lead
               </span>
