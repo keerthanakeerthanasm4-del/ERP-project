@@ -350,7 +350,6 @@ app.post("/api/auth/login", async (req, res) => {
       else if (memberships.some((membership) => membership.teamMember)) role = "TEAM_MEMBER";
     }
     res.json({ message: "Login successful", token: signUser(user, role), user: publicUser(user, role) });
-
   } catch (error) {
     console.error("Login error:", error);
     res.status(500).json({ message: "Login failed" });
@@ -428,19 +427,21 @@ app.post("/api/auth/google", async (req, res) => {
       });
     }
 
-    const techLeadAssignment = await prisma.projectMember.findFirst({
-      where: {
-        userId: user.userId,
-        endedAt: null,
-        techLead: { isNot: null },
-      },
-    });
-
+    const activeMemberships = user.hodAppointment
+      ? []
+      : await prisma.projectMember.findMany({
+          where: { userId: user.userId, endedAt: null },
+          include: { teamLead: true, techLead: true, teamMember: true },
+        });
     const role = user.hodAppointment
       ? "HOD"
-      : techLeadAssignment
+      : activeMemberships.some((membership) => membership.techLead)
         ? "TECH_LEAD"
-        : "STUDENT";
+        : activeMemberships.some((membership) => membership.teamLead)
+          ? "TEAM_LEAD"
+          : activeMemberships.some((membership) => membership.teamMember)
+            ? "TEAM_MEMBER"
+            : "STUDENT";
 
     res.json({
       message: "Google login successful",
@@ -2853,6 +2854,7 @@ app.get("/api/team-lead/my-projects", requireAuth, async (req, res) => {
   try {
     const user = await teamLeadUserFromAuth(req.auth);
     if (!user) return res.status(401).json({ message: "User account not found." });
+    // Load all active Team Lead projects with the records used by the Team Lead workspace.
     const projects = await prisma.project.findMany({
       where: { memberships: { some: { userId: user.userId, endedAt: null, teamLead: { isNot: null } } } },
       orderBy: { createdAt: "desc" },
@@ -2895,7 +2897,6 @@ app.get("/api/team-lead/my-projects", requireAuth, async (req, res) => {
     console.error("Load Team Lead projects:", error);
     res.status(500).json({ message: "Unable to load Team Lead projects." });
   }
-
 });
 
 app.post("/api/team-lead/projects/:projectId/phases", requireAuth, async (req, res) => {
