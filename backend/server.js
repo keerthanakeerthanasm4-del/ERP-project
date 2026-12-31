@@ -45,6 +45,42 @@ app.use(express.json({ limit: "5mb" }));
 const pool = new Pool({ connectionString: process.env.DATABASE_URL });
 const prisma = new PrismaClient({ adapter: new PrismaPg(pool) });
 
+const draftStringField = { type: "string" };
+async function generateTeamLeadDraft({ kind, projectName, category = "", context = "", phaseName = "" }) {
+  const key = process.env.OPENAI_API_KEY;
+  if (!key) throw Object.assign(new Error("Set OPENAI_API_KEY in backend/.env and restart the backend."), { status: 503 });
+  if (!["phases", "checklist"].includes(kind) || typeof projectName !== "string" || !projectName.trim() || projectName.length > 200 ||
+      [category, context, phaseName].some(value => typeof value !== "string" || value.length > 4000) || (kind === "checklist" && !phaseName.trim())) {
+    throw Object.assign(new Error("Provide a project name and, for checklists, a phase name."), { status: 400 });
+  }
+  const schema = kind === "phases" ? {
+    type: "object", properties: { items: { type: "array", items: { type: "object", properties: {
+      name: draftStringField, description: draftStringField,
+    }, required: ["name", "description"], additionalProperties: false } } },
+    required: ["items"], additionalProperties: false,
+  } : { type: "object", properties: { items: { type: "array", items: draftStringField } }, required: ["items"], additionalProperties: false };
+  try {
+    const response = await fetch("https://api.openai.com/v1/responses", {
+      method: "POST", signal: AbortSignal.timeout(60000),
+      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ model: process.env.OPENAI_MODEL || "gpt-4.1-mini", store: false,
+        instructions: kind === "phases" ? "Draft 4 to 7 ordered, practical project phases. Give each a concise name and description. Use the supplied project details and revision instructions. Do not invent dates or people." : "Draft 3 to 7 concise, actionable checklist titles for the specified project phase. Follow the supplied context. Do not invent dates or people.",
+        input: JSON.stringify({ projectName, category, phaseName, context }),
+        text: { format: { type: "json_schema", name: "team_lead_draft", strict: true, schema } },
+      }),
+    });
+    if (!response.ok) throw new Error("OpenAI request failed");
+    const result = await response.json();
+    const output = result.output?.flatMap(item => item.content ?? []).find(item => item.type === "output_text")?.text;
+    const items = JSON.parse(output).items;
+    if (!Array.isArray(items) || !items.length || items.length > 10 || !items.every(item => kind === "phases" ?
+      typeof item.name === "string" && item.name.trim() && typeof item.description === "string" : typeof item === "string" && item.trim())) throw new Error("Invalid draft");
+    return items;
+  } catch {
+    throw Object.assign(new Error("OpenAI could not generate suggestions. Check the backend configuration and try again."), { status: 502 });
+  }
+}
+
 function signUser(user, role = "STUDENT") {
   return jwt.sign({ userId: user.userId, role }, JWT_SECRET, { expiresIn: "1d" });
 }
@@ -66,6 +102,18 @@ async function userFromAuth(auth) {
     where: { userId: id },
     include: { hodAppointment: true, department: true },
   });
+}
+
+async function teamLeadUserFromAuth(auth) {
+  return userFromAuth(auth);
+}
+
+async function legacyProjectRole(userId, projectId, role) {
+  const membership = await prisma.projectMember.findFirst({
+    where: { userId, projectId, endedAt: null },
+    include: { teamLead: true, techLead: true, teamMember: true },
+  });
+  return roleForMembership(membership) === role;
 }
 
 async function projectLeadFromAuth(auth) {
@@ -148,6 +196,7 @@ function publicProject(project) {
 }
 
 function roleForMembership(member) {
+  if (!member) return "UNASSIGNED";
   if (member.techLead) return "TECH_LEAD";
   if (member.teamLead) return "TEAM_LEAD";
   if (member.teamMember) return "TEAM_MEMBER";
@@ -278,7 +327,6 @@ app.post("/api/auth/login", async (req, res) => {
     if (typeof email !== "string" || typeof password !== "string") {
       return res.status(400).json({ message: "Enter email and password" });
     }
-
     const normalizedEmail = email.trim().toLowerCase();
 
     const [lead, user] = await Promise.all([
@@ -311,20 +359,21 @@ app.post("/api/auth/login", async (req, res) => {
       return res.status(401).json({ message: "Invalid email or password" });
     }
 
-    // Check whether this user has an active Tech Lead assignment.
-    const techLeadAssignment = await prisma.projectMember.findFirst({
-      where: {
-        userId: user.userId,
-        endedAt: null,
-        techLead: { isNot: null },
-      },
-    });
-
+    const activeMemberships = user.hodAppointment
+      ? []
+      : await prisma.projectMember.findMany({
+          where: { userId: user.userId, endedAt: null },
+          include: { teamLead: true, techLead: true, teamMember: true },
+        });
     const role = user.hodAppointment
       ? "HOD"
-      : techLeadAssignment
+      : activeMemberships.some((membership) => membership.techLead)
         ? "TECH_LEAD"
-        : "STUDENT";
+        : activeMemberships.some((membership) => membership.teamLead)
+          ? "TEAM_LEAD"
+          : activeMemberships.some((membership) => membership.teamMember)
+            ? "TEAM_MEMBER"
+            : "STUDENT";
 
     res.json({
       message: "Login successful",
@@ -408,19 +457,21 @@ app.post("/api/auth/google", async (req, res) => {
       });
     }
 
-    const techLeadAssignment = await prisma.projectMember.findFirst({
-      where: {
-        userId: user.userId,
-        endedAt: null,
-        techLead: { isNot: null },
-      },
-    });
-
+    const activeMemberships = user.hodAppointment
+      ? []
+      : await prisma.projectMember.findMany({
+          where: { userId: user.userId, endedAt: null },
+          include: { teamLead: true, techLead: true, teamMember: true },
+        });
     const role = user.hodAppointment
       ? "HOD"
-      : techLeadAssignment
+      : activeMemberships.some((membership) => membership.techLead)
         ? "TECH_LEAD"
-        : "STUDENT";
+        : activeMemberships.some((membership) => membership.teamLead)
+          ? "TEAM_LEAD"
+          : activeMemberships.some((membership) => membership.teamMember)
+            ? "TEAM_MEMBER"
+            : "STUDENT";
 
     res.json({
       message: "Google login successful",
@@ -811,13 +862,17 @@ app.post("/api/project-lead/projects/:projectId/phases/:phaseId/review", require
     if (!["APPROVED", "CHANGES_REQUESTED"].includes(decision)) return res.status(400).json({ message: "Choose approve or request changes." });
     const feedback = typeof req.body.feedback === "string" ? req.body.feedback.trim() || null : null;
     const existingReview = await prisma.phaseReview.findFirst({ where: { phaseId, phaseVersion: phase.version, reviewerRole: "PL", reviewerPLId: accountId } });
-    if (existingReview) return res.status(409).json({ message: "You have already reviewed this phase version." });
+    if (existingReview && existingReview.decision !== "PENDING") return res.status(409).json({ message: "You have already reviewed this phase version." });
     const updatedPhase = await prisma.$transaction(async (tx) => {
-      await tx.phaseReview.create({ data: { phaseId, phaseVersion: phase.version, reviewerRole: "PL", decision, feedback, reviewedAt: new Date(), reviewerPLId: accountId } });
+      if (existingReview) {
+        await tx.phaseReview.update({ where: { reviewId: existingReview.reviewId }, data: { decision, feedback, reviewedAt: new Date() } });
+      } else {
+        await tx.phaseReview.create({ data: { phaseId, phaseVersion: phase.version, reviewerRole: "PL", decision, feedback, reviewedAt: new Date(), reviewerPLId: accountId } });
+      }
       return tx.projectPhase.update({ where: { phaseId }, data: { status: decision, updatedByPLId: accountId } });
     });
-    await prisma.notification.create({ data: { type: "PHASE", message: `Your phase ${updatedPhase.phaseOrder}: ${updatedPhase.phaseName} was ${decision === "APPROVED" ? "approved" : "returned with requested changes"}.${feedback ? ` Feedback: ${feedback}` : ""}`, recipientId: updatedPhase.createdById, projectId: updatedPhase.projectId } });
-    res.json({ message: decision === "APPROVED" ? "Phase approved." : "Changes requested.", phase: updatedPhase });
+    await prisma.notification.create({ data: { type: "PHASE", message: `Your phase ${updatedPhase.phaseOrder}: ${updatedPhase.phaseName} ${decision === "APPROVED" ? "was approved by the Project Lead" : "was returned with requested changes"}.${feedback ? ` Feedback: ${feedback}` : ""}`, recipientId: updatedPhase.createdById, projectId: updatedPhase.projectId } });
+    res.json({ message: decision === "APPROVED" ? "Project Lead approval saved." : "Changes requested.", phase: updatedPhase });
   } catch (error) {
     console.error("Review project phase:", error);
     res.status(500).json({ message: "Unable to save phase review." });
@@ -2816,52 +2871,240 @@ app.post("/api/team-lead/tasks/:id/submit", requireAuth, async (req, res) => {
 
 // TEAM LEAD PROJECTS
 
+app.post("/api/team-lead/ai-drafts", requireAuth, async (req, res) => {
+  try {
+    const items = await generateTeamLeadDraft(req.body || {});
+    res.json({ items });
+  } catch (error) {
+    res.status(error.status || 500).json({ message: error.message || "Unable to generate drafts." });
+  }
+});
+
 app.get("/api/team-lead/my-projects", requireAuth, async (req, res) => {
   try {
-    const user = await userFromAuth(req.auth);
+    const user = await teamLeadUserFromAuth(req.auth);
     if (!user) return res.status(401).json({ message: "User account not found." });
-    const memberships = await prisma.projectMember.findMany({ where: { userId: user.userId, endedAt: null, teamLead: { isNot: null } }, include: { project: { include: { phases: { orderBy: { phaseOrder: "asc" } } } } } });
-    res.json({ projects: memberships.map(({ project }) => publicProject(project)) });
-  } catch (error) { console.error("Load Team Lead projects:", error); res.status(500).json({ message: "Unable to load Team Lead projects." }); }
+    // Load all active Team Lead projects with the records used by the Team Lead workspace.
+    const projects = await prisma.project.findMany({
+      where: { memberships: { some: { userId: user.userId, endedAt: null, teamLead: { isNot: null } } } },
+      orderBy: { createdAt: "desc" },
+      include: {
+        projectLeadAccount: { select: { accountId: true, name: true, email: true } },
+        memberships: { where: { endedAt: null }, include: { user: true, teamLead: true, techLead: true, teamMember: true } },
+        phases: {
+          orderBy: { phaseOrder: "asc" },
+          include: {
+            reviews: { orderBy: { reviewedAt: "desc" } },
+            tasks: {
+              orderBy: { taskOrder: "asc" },
+              include: {
+                individualTasks: {
+                  orderBy: { individualTaskId: "asc" },
+                  include: {
+                    assignedTo: true,
+                    assignedBy: true,
+                    checklistItems: { orderBy: { itemOrder: "asc" } },
+                    submissions: {
+                      orderBy: { submittedAt: "desc" },
+                      include: { submittedBy: true, files: true, reviews: { orderBy: { reviewedAt: "desc" }, include: { reviewerUser: true, reviewerPL: true } } },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    });
+    const notifications = await prisma.notification.findMany({ where: { recipientId: user.userId }, orderBy: { createdAt: "desc" }, take: 30 });
+    res.json({
+      isTeamLead: projects.length > 0,
+      me: { userId: user.userId, user_id: user.userId, name: user.name, usn: user.usn, email: user.email, profileImage: user.profileImage },
+      notifications,
+      projects: projects.map((project) => ({ ...publicProject(project), projectLead: project.projectLeadAccount, memberships: project.memberships, phases: project.phases })),
+    });
+  } catch (error) {
+    console.error("Load Team Lead projects:", error);
+    res.status(500).json({ message: "Unable to load Team Lead projects." });
+  }
 });
 
 app.post("/api/team-lead/projects/:projectId/phases", requireAuth, async (req, res) => {
   try {
-    const user = await userFromAuth(req.auth);
+    const user = await teamLeadUserFromAuth(req.auth);
     if (!user) return res.status(401).json({ message: "User account not found." });
-    const membership = await prisma.projectMember.findFirst({ where: { userId: user.userId, projectId: req.params.projectId, endedAt: null, teamLead: { isNot: null } }, select: { projectId: true } });
-    if (!membership) return res.status(403).json({ message: "Team Lead access is required for this project." });
+    const projectId = req.params.projectId;
+    if (!await legacyProjectRole(user.userId, projectId, "TEAM_LEAD")) return res.status(403).json({ message: "Team Lead access is required for this project." });
     const phaseName = typeof req.body.phaseName === "string" ? req.body.phaseName.trim() : "";
     const deadline = req.body.deadline ? new Date(`${req.body.deadline}T00:00:00.000Z`) : null;
     if (!phaseName || phaseName.length > 120 || !deadline || Number.isNaN(deadline.getTime())) return res.status(400).json({ message: "Enter a phase name and valid deadline." });
-    const order = await prisma.projectPhase.aggregate({ where: { projectId: membership.projectId }, _max: { phaseOrder: true } });
-    const phase = await prisma.projectPhase.create({ data: { phaseName, deadline, projectId: membership.projectId, createdById: user.userId, phaseOrder: (order._max.phaseOrder || 0) + 1, status: "PENDING_REVIEW", source: "MANUAL" } });
-    const project = await prisma.project.findUnique({ where: { projectId: membership.projectId }, select: { projectLeadAccountId: true, projectName: true } });
-    await prisma.notification.create({ data: { type: "PHASE", message: `${user.name} submitted phase ${phase.phaseOrder}: ${phase.phaseName} for review in ${project.projectName}.`, recipientPLId: project.projectLeadAccountId, projectId: membership.projectId } });
-    res.status(201).json({ message: "Phase sent to the Project Lead for review.", phase });
+    const project = await prisma.project.findUnique({ where: { projectId }, include: { memberships: { where: { endedAt: null }, include: { techLead: true } } } });
+    if (!project) return res.status(404).json({ message: "Project not found." });
+    const technicalLeadIds = [...new Set(project.memberships.filter((membership) => membership.techLead).map((membership) => membership.userId))];
+    const phase = await prisma.$transaction(async (tx) => {
+      const order = await tx.projectPhase.aggregate({ where: { projectId }, _max: { phaseOrder: true } });
+      const created = await tx.projectPhase.create({ data: {
+        phaseName, phaseOrder: (order._max.phaseOrder || 0) + 1, deadline, status: "PENDING_REVIEW",
+        source: "MANUAL", projectId, createdById: user.userId,
+      } });
+      await tx.phaseReview.create({ data: { phaseId: created.phaseId, phaseVersion: created.version, reviewerRole: "PL", reviewerPLId: project.projectLeadAccountId } });
+      for (const reviewerUserId of technicalLeadIds) {
+        await tx.phaseReview.create({ data: { phaseId: created.phaseId, phaseVersion: created.version, reviewerRole: "TECH_LEAD", reviewerUserId } });
+      }
+      return created;
+    });
+    await prisma.notification.create({ data: { type: "PHASE", message: `${user.name} submitted phase ${phase.phaseOrder}: ${phase.phaseName} for review.`, recipientPLId: project.projectLeadAccountId, projectId } });
+    await Promise.all(technicalLeadIds.map((recipientId) => prisma.notification.create({ data: { type: "PHASE", message: `Phase ${phase.phaseOrder}: ${phase.phaseName} is ready for your technical review.`, recipientId, projectId } })));
+    res.status(201).json({ message: "Phase sent to the Project Lead and Technical Lead for review.", phase });
   } catch (error) {
     console.error("Create Team Lead phase:", error);
     res.status(500).json({ message: "Unable to create phase." });
   }
 });
 
+app.post("/api/team-lead/projects/:projectId/phases/:phaseId/checklist-items", requireAuth, async (req, res) => {
+  try {
+    const user = await teamLeadUserFromAuth(req.auth);
+    if (!user) return res.status(401).json({ message: "User account not found." });
+    const projectId = req.params.projectId;
+    const phaseId = Number(req.params.phaseId);
+    const memberId = Number(req.body.memberId);
+    const items = Array.isArray(req.body.items) ? req.body.items.map((value) => typeof value === "string" ? value.trim() : "") : [];
+    if (!Number.isSafeInteger(phaseId) || phaseId < 1 || !Number.isSafeInteger(memberId) || memberId < 1 || !items.length || items.length > 20 || items.some((value) => !value || value.length > 160)) return res.status(400).json({ message: "Select a member and enter 1–20 checklist titles of up to 160 characters." });
+    if (!await legacyProjectRole(user.userId, projectId, "TEAM_LEAD")) return res.status(403).json({ message: "Team Lead assignment required for this project." });
+    if (!await legacyProjectRole(memberId, projectId, "TEAM_MEMBER")) return res.status(404).json({ message: "Assigned Team Member not found in this project." });
+    const phase = await prisma.projectPhase.findFirst({ where: { phaseId, projectId } });
+    if (!phase) return res.status(404).json({ message: "Project phase not found." });
+    const created = await prisma.$transaction(async (tx) => {
+      const order = await tx.task.aggregate({ where: { phaseId }, _max: { taskOrder: true } });
+      const assignments = [];
+      for (const [index, title] of items.entries()) {
+        const task = await tx.task.create({ data: { title, taskOrder: (order._max.taskOrder || 0) + index + 1, deadline: phase.deadline, phaseId, createdById: user.userId } });
+        const individualTask = await tx.individualTask.create({ data: { title, deadline: phase.deadline, taskId: task.taskId, assignedToId: memberId, assignedById: user.userId } });
+        const item = await tx.taskChecklistItem.create({ data: { title, itemOrder: 1, individualTaskId: individualTask.individualTaskId, createdById: user.userId } });
+        assignments.push({ taskId: task.taskId, individualTaskId: individualTask.individualTaskId, checklistItemId: item.itemId });
+      }
+      return assignments;
+    });
+    res.status(201).json({ assignments: created });
+  } catch (error) {
+    console.error("Create Team Lead checklist work:", error);
+    res.status(500).json({ message: "Unable to save checklist work." });
+  }
+});
+
+app.post("/api/team-lead/projects/:projectId/tasks", requireAuth, async (req, res) => {
+  try {
+    const user = await teamLeadUserFromAuth(req.auth);
+    if (!user) return res.status(401).json({ message: "User account not found." });
+    const projectId = req.params.projectId;
+    const phaseId = Number(req.body.phaseId);
+    const memberIds = [...new Set(Array.isArray(req.body.memberIds) ? req.body.memberIds.map(Number) : [])];
+    const title = typeof req.body.title === "string" ? req.body.title.trim() : "";
+    const description = typeof req.body.description === "string" ? req.body.description.trim() : "";
+    const deadline = req.body.deadline ? new Date(`${req.body.deadline}T00:00:00.000Z`) : null;
+    const priority = typeof req.body.priority === "string" ? req.body.priority.toUpperCase() : "MEDIUM";
+    if (!Number.isSafeInteger(phaseId) || phaseId < 1 || !title || title.length > 160 || description.length > 2000 || !deadline || Number.isNaN(deadline.getTime()) || !["LOW", "MEDIUM", "HIGH", "URGENT"].includes(priority) || !memberIds.length || memberIds.length > 30 || memberIds.some((id) => !Number.isSafeInteger(id) || id < 1)) return res.status(400).json({ message: "Enter a phase, task title, deadline, priority, and at least one assigned team member." });
+    if (!await legacyProjectRole(user.userId, projectId, "TEAM_LEAD")) return res.status(403).json({ message: "Team Lead access is required for this project." });
+    const phase = await prisma.projectPhase.findFirst({ where: { phaseId, projectId } });
+    if (!phase) return res.status(404).json({ message: "Project phase not found." });
+    const memberRows = await prisma.projectMember.findMany({ where: { projectId, userId: { in: memberIds }, endedAt: null }, include: { teamMember: true } });
+    const assignedIds = new Set(memberRows.filter((member) => member.teamMember).map((member) => member.userId));
+    if (assignedIds.size !== memberIds.length) return res.status(400).json({ message: "Every selected person must be a Team Member on this project." });
+    const assignments = await prisma.$transaction(async (tx) => {
+      const order = await tx.task.aggregate({ where: { phaseId }, _max: { taskOrder: true } });
+      const task = await tx.task.create({ data: { title, description: description || null, taskOrder: (order._max.taskOrder || 0) + 1, deadline, priority, phaseId, createdById: user.userId } });
+      const individualTasks = [];
+      for (const memberId of memberIds) {
+        const individualTask = await tx.individualTask.create({ data: { title, description: description || null, deadline, priority, taskId: task.taskId, assignedToId: memberId, assignedById: user.userId } });
+        const item = await tx.taskChecklistItem.create({ data: { title, itemOrder: 1, individualTaskId: individualTask.individualTaskId, createdById: user.userId } });
+        individualTasks.push({ individualTaskId: individualTask.individualTaskId, checklistItemId: item.itemId, assignedToId: memberId });
+      }
+      return { taskId: task.taskId, individualTasks };
+    });
+    res.status(201).json({ message: "Task assigned to the selected Team Members.", ...assignments });
+  } catch (error) {
+    console.error("Assign Team Lead task:", error);
+    res.status(500).json({ message: "Unable to assign task." });
+  }
+});
+
+app.post("/api/team-member/individual-tasks/:individualTaskId/submissions", requireAuth, async (req, res) => {
+  try {
+    const user = await teamLeadUserFromAuth(req.auth);
+    if (!user) return res.status(401).json({ message: "User account not found." });
+    const individualTaskId = Number(req.params.individualTaskId);
+    const description = typeof req.body.description === "string" ? req.body.description.trim() : "";
+    const files = Array.isArray(req.body.files) ? req.body.files : [];
+    if (!Number.isSafeInteger(individualTaskId) || individualTaskId < 1 || description.length > 5000 || (!description && !files.length) || files.length > 20 || files.some((file) => !file || typeof file.fileName !== "string" || !file.fileName.trim() || typeof file.fileUrl !== "string" || !file.fileUrl.trim() || typeof file.fileType !== "string" || !Number.isSafeInteger(file.fileSize) || file.fileSize < 0)) return res.status(400).json({ message: "Provide work notes or valid proof file references." });
+    const work = await prisma.individualTask.findFirst({ where: { individualTaskId, assignedToId: user.userId }, include: { task: { include: { phase: true } } } });
+    if (!work || !await legacyProjectRole(user.userId, work.task.phase.projectId, "TEAM_MEMBER")) return res.status(404).json({ message: "Assigned work not found." });
+    const submission = await prisma.$transaction(async (tx) => {
+      const saved = await tx.submission.create({ data: {
+        description: description || null, status: "SUBMITTED", individualTaskId, submittedById: user.userId,
+        files: { create: files.map((file) => ({ fileName: file.fileName.trim(), fileUrl: file.fileUrl, fileType: file.fileType, fileSize: file.fileSize })) },
+      }, include: { files: true, submittedBy: true } });
+      await tx.individualTask.update({ where: { individualTaskId }, data: { status: "SUBMITTED" } });
+      await tx.taskChecklistItem.updateMany({ where: { individualTaskId }, data: { isCompleted: true, completedAt: new Date(), updatedById: user.userId } });
+      return saved;
+    });
+    res.status(201).json({ submission });
+  } catch (error) {
+    console.error("Submit individual work:", error);
+    res.status(500).json({ message: "Unable to submit work." });
+  }
+});
+
+app.patch("/api/team-lead/projects/:projectId/submissions/:submissionId/review", requireAuth, async (req, res) => {
+  try {
+    const user = await teamLeadUserFromAuth(req.auth);
+    if (!user) return res.status(401).json({ message: "User account not found." });
+    const projectId = req.params.projectId;
+    const submissionId = Number(req.params.submissionId);
+    const decision = typeof req.body.decision === "string" ? req.body.decision.toUpperCase() : "";
+    const feedback = typeof req.body.feedback === "string" ? req.body.feedback.trim() : "";
+    if (!Number.isSafeInteger(submissionId) || submissionId < 1 || !["APPROVED", "CHANGES_REQUESTED"].includes(decision) || feedback.length > 5000) return res.status(400).json({ message: "Choose approval or correction and enter feedback under 5,000 characters." });
+    if (!await legacyProjectRole(user.userId, projectId, "TEAM_LEAD")) return res.status(403).json({ message: "Team Lead access is required for this project." });
+    const submission = await prisma.submission.findFirst({ where: { submissionId, individualTask: { task: { phase: { projectId } } } }, include: { individualTask: { include: { assignedTo: true } } } });
+    if (!submission) return res.status(404).json({ message: "Submission not found in this project." });
+    const reviewedAt = new Date();
+    await prisma.$transaction(async (tx) => {
+      await tx.submissionReview.create({ data: { submissionId, reviewerRole: "TEAM_LEAD", reviewerUserId: user.userId, decision, feedback: feedback || null, reviewedAt } });
+      await tx.submission.update({ where: { submissionId }, data: { status: decision } });
+      await tx.individualTask.update({ where: { individualTaskId: submission.individualTaskId }, data: { status: decision === "APPROVED" ? "COMPLETED" : "IN_PROGRESS", checklistReviewStatus: decision, checklistReviewFeedback: feedback || null, checklistReviewedAt: reviewedAt, checklistReviewedById: user.userId } });
+      await tx.taskChecklistItem.updateMany({ where: { individualTaskId: submission.individualTaskId }, data: { isCompleted: decision === "APPROVED", completedAt: decision === "APPROVED" ? reviewedAt : null, updatedById: user.userId } });
+      await tx.notification.create({ data: { type: "FEEDBACK", message: decision === "APPROVED" ? `Your submission was approved by ${user.name}.` : `Changes were requested by ${user.name}.${feedback ? ` Feedback: ${feedback}` : ""}`, recipientId: submission.individualTask.assignedToId, projectId } });
+    });
+    res.json({ message: decision === "APPROVED" ? "Submission approved." : "Correction requested.", submissionId, status: decision, reviewedAt });
+  } catch (error) {
+    console.error("Review Team Lead submission:", error);
+    res.status(500).json({ message: "Unable to review submission." });
+  }
+});
+
 app.put("/api/team-lead/projects/:projectId/phases/:phaseId", requireAuth, async (req, res) => {
   try {
-    const user = await userFromAuth(req.auth);
+    const user = await teamLeadUserFromAuth(req.auth);
     if (!user) return res.status(401).json({ message: "User account not found." });
-    const membership = await prisma.projectMember.findFirst({ where: { userId: user.userId, projectId: req.params.projectId, endedAt: null, teamLead: { isNot: null } }, select: { projectId: true } });
-    if (!membership) return res.status(403).json({ message: "Team Lead access is required for this project." });
+    const projectId = req.params.projectId;
+    if (!await legacyProjectRole(user.userId, projectId, "TEAM_LEAD")) return res.status(403).json({ message: "Team Lead access is required for this project." });
     const phaseId = Number(req.params.phaseId);
-    if (!Number.isInteger(phaseId) || phaseId < 1) return res.status(400).json({ message: "Invalid phase." });
-    const phase = await prisma.projectPhase.findFirst({ where: { phaseId, projectId: membership.projectId, createdById: user.userId, status: "CHANGES_REQUESTED" } });
-    if (!phase) return res.status(404).json({ message: "A phase assigned back for changes was not found." });
     const phaseName = typeof req.body.phaseName === "string" ? req.body.phaseName.trim() : "";
     const deadline = req.body.deadline ? new Date(`${req.body.deadline}T00:00:00.000Z`) : null;
-    if (!phaseName || phaseName.length > 120 || !deadline || Number.isNaN(deadline.getTime())) return res.status(400).json({ message: "Enter a phase name and valid deadline." });
-    const updated = await prisma.projectPhase.update({ where: { phaseId }, data: { phaseName, deadline, status: "PENDING_REVIEW", version: phase.version + 1, updatedById: user.userId } });
-    const project = await prisma.project.findUnique({ where: { projectId: membership.projectId }, select: { projectLeadAccountId: true, projectName: true } });
-    await prisma.notification.create({ data: { type: "PHASE", message: `${user.name} resubmitted phase ${updated.phaseOrder}: ${updated.phaseName} for review in ${project.projectName}.`, recipientPLId: project.projectLeadAccountId, projectId: membership.projectId } });
-    res.json({ message: "Updated phase sent to the Project Lead for review.", phase: updated });
+    if (!Number.isSafeInteger(phaseId) || phaseId < 1 || !phaseName || phaseName.length > 120 || !deadline || Number.isNaN(deadline.getTime())) return res.status(400).json({ message: "Enter a phase name and valid deadline." });
+    const phase = await prisma.projectPhase.findFirst({ where: { phaseId, projectId }, include: { project: { include: { memberships: { where: { endedAt: null }, include: { techLead: true } } } } } });
+    if (!phase) return res.status(404).json({ message: "Project phase not found." });
+    if (phase.status !== "CHANGES_REQUESTED") return res.status(409).json({ message: "Only a phase returned for changes can be resubmitted." });
+    const technicalLeadIds = [...new Set(phase.project.memberships.filter((membership) => membership.techLead).map((membership) => membership.userId))];
+    const updated = await prisma.$transaction(async (tx) => {
+      const revised = await tx.projectPhase.update({ where: { phaseId }, data: { phaseName, deadline, status: "PENDING_REVIEW", version: { increment: 1 }, updatedById: user.userId } });
+      await tx.phaseReview.create({ data: { phaseId, phaseVersion: revised.version, reviewerRole: "PL", reviewerPLId: phase.project.projectLeadAccountId } });
+      for (const reviewerUserId of technicalLeadIds) await tx.phaseReview.create({ data: { phaseId, phaseVersion: revised.version, reviewerRole: "TECH_LEAD", reviewerUserId } });
+      return revised;
+    });
+    await prisma.notification.create({ data: { type: "PHASE", message: `${user.name} resubmitted phase ${updated.phaseOrder}: ${updated.phaseName} for review.`, recipientPLId: phase.project.projectLeadAccountId, projectId } });
+    await Promise.all(technicalLeadIds.map((recipientId) => prisma.notification.create({ data: { type: "PHASE", message: `Revised phase ${updated.phaseOrder}: ${updated.phaseName} is ready for your technical review.`, recipientId, projectId } })));
+    res.json({ message: "Revised phase sent for review.", phase: updated });
   } catch (error) {
     console.error("Revise Team Lead phase:", error);
     res.status(500).json({ message: "Unable to resubmit phase." });

@@ -13,6 +13,8 @@ import ProjectLeadLayout from "./PROJECTLEAD/jsx/ProjectLeadLayout.jsx";
 import { ProjectLeadProjects } from "./PROJECTLEAD/jsx/ProjectLeadSections.jsx";
 import ProjectLeadMeetings from "./PROJECTLEAD/jsx/ProjectLeadMeetings.jsx";
 import Home from "./pages/LandingPage";
+import CreateProject from "./PROJECTLEAD/jsx/CreateProject.jsx";
+import TeamLeadDashboard from "./TEAMLEAD/TeamLeadDashboard.jsx";
 import TechLeadHome from "./TECHLEAD/Home.jsx";
 import TeamMemberDashboard, { TeamMemberTasks } from "./TEAMMEMB/Home.jsx";
 import TeammemberChecklist from "./TEAMMEMB/Checklist.jsx"; 
@@ -35,6 +37,7 @@ export default function App() {
       <Route path="/team-member/submissionhistory" element={<TeamMemberSubmissionHistory />} />
       <Route path="/team-member/profile" element={<TeamMemberPageLayout active="Profile"><TeamMemberProfile /></TeamMemberPageLayout>} />
       <Route path="/team-member/notifications" element={<TeamMemberPageLayout active="Notifications"><Notifications /></TeamMemberPageLayout>} />
+      <Route path="/team-lead" element={<TeamLeadDashboard />} />
 
       <Route path="/hod" element={<HODDashboard />} />
       <Route path="/tech-lead" element={<TechLeadHome />} />
@@ -49,7 +52,7 @@ export default function App() {
         <Route path="projects" element={<ProjectLeadProjects />} />
         <Route path="meetings" element={<ProjectLeadMeetings />} />
         <Route path="profile" element={<ProjectLeadProfile />} />
-        <Route path="create-project" element={<Navigate to="/project-lead/projects" replace />} />
+        <Route path="create-project" element={<CreateProject />} />
         <Route path="projects/:projectId" element={<ProjectDetails />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

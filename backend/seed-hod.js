@@ -7,10 +7,10 @@ import { PrismaPg } from "@prisma/adapter-pg";
 const email = process.env.HOD_EMAIL?.trim().toLowerCase();
 const password = process.env.HOD_PASSWORD;
 const name = process.env.HOD_NAME?.trim();
-const departmentName = process.env.HOD_DEPARTMENT?.trim() || "CSE";
+const departmentName = process.env.HOD_DEPARTMENT?.trim();
 
-if (!email || !password || !name) {
-  console.error("Set HOD_EMAIL, HOD_PASSWORD, and HOD_NAME in backend/.env.");
+if (!email || !password || !name || !departmentName) {
+  console.error("Set HOD_EMAIL, HOD_PASSWORD, HOD_NAME, and HOD_DEPARTMENT in backend/.env.");
   process.exit(1);
 }
 if (password.length < 8) {
@@ -22,14 +22,24 @@ const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL });
 const prisma = new PrismaClient({ adapter: new PrismaPg(pool) });
 
 try {
+  const existingUser = await prisma.user.findUnique({
+    where: { email },
+    include: { department: true, hodAppointment: true },
+  });
+  if (existingUser && !existingUser.hodAppointment) {
+    throw new Error("That email already belongs to a non-HOD account. No user records were changed.");
+  }
+
   let department = await prisma.department.findFirst({
     where: { name: { equals: departmentName, mode: "insensitive" } },
   });
   if (!department) {
+    if (existingUser) {
+      throw new Error("The existing HOD account belongs to a different department. No records were changed.");
+    }
     department = await prisma.department.create({ data: { name: departmentName } });
   }
 
-  const existingUser = await prisma.user.findUnique({ where: { email } });
   if (existingUser && existingUser.departmentId !== department.departmentId) {
     throw new Error("That email belongs to a user in another department. Choose the correct HOD account or department.");
   }
@@ -40,9 +50,7 @@ try {
   if (existingHodForDepartment && existingHodForDepartment.userId !== existingUser?.userId) {
     throw new Error("This department already has a different HOD linked. No records were changed.");
   }
-  const existingHodForUser = existingUser
-    ? await prisma.hOD.findUnique({ where: { userId: existingUser.userId } })
-    : null;
+  const existingHodForUser = existingUser?.hodAppointment ?? null;
   if (existingHodForUser && existingHodForUser.departmentId !== department.departmentId) {
     throw new Error("This user is already linked as HOD to another department. No HOD link was changed.");
   }
