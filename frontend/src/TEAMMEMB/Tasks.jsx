@@ -1,5 +1,5 @@
 import { API_URL } from "../api.js";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   ClipboardList,
   CalendarDays,
@@ -42,373 +42,317 @@ import {
 } from "lucide-react";
 import "./Tasks.css";
 
-const palettes = {
-  dark: {
-    base: "#100E18", surface: "#211B30", raised: "#30283E",
-    paper: "#F3EDF9", soft: "#D3C9DB", edge: "#D2B7FF",
-    ink: "#51475C", accent: "#FF947D", shade: "#B4AABF",
-  },
-  silver: {
-    base: "#DDE3E8", surface: "#D4DAE0", raised: "#E8EBEF",
-    paper: "#E8EBEF", soft: "#DED0DF", edge: "#62465F",
-    ink: "#3A0F34", accent: "#EAAA00", shade: "#62465F",
-  },
-};
-
-function tint(hex, alpha) {
-  const n = parseInt(hex.slice(1), 16);
-  return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${alpha})`;
-}
-
-function gradient(ctx, x1, y1, x2, y2, colors) {
-  const g = ctx.createLinearGradient(x1, y1, x2, y2);
-  colors.forEach((color, i) => g.addColorStop(i / (colors.length - 1), color));
-  return g;
-}
-
-function rounded(ctx, x, y, w, h, r, fill) {
-  ctx.fillStyle = fill;
-  ctx.beginPath();
-  ctx.roundRect(x, y, w, h, r);
-  ctx.fill();
-}
-
-function ellipse(ctx, x, y, rx, ry, color) {
-  ctx.fillStyle = color;
-  ctx.beginPath();
-  ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
-  ctx.fill();
-}
-
-function line(ctx, points, color, width) {
-  ctx.strokeStyle = color;
-  ctx.lineWidth = width;
-  ctx.lineCap = "round";
-  ctx.lineJoin = "round";
-  ctx.beginPath();
-  points.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
-  ctx.stroke();
-}
-
-function floating(ctx, x, y, t, phase, angle, size, paint) {
-  ctx.save();
-  ctx.translate(x, y + Math.sin(t * 1.15 + phase) * 6);
-  ctx.rotate(angle + Math.sin(t * .75 + phase) * .045);
-  ctx.scale(size, size);
-  paint();
-  ctx.restore();
-}
-
-function clipboard(ctx, p) {
-  ctx.shadowColor = tint(p.ink, .35);
-  ctx.shadowBlur = 9;
-  rounded(ctx, -46, -67, 94, 139, 12, p.ink);
-  ctx.shadowBlur = 0;
-  rounded(ctx, -49, -72, 94, 138, 12, gradient(ctx, -49, -72, 45, 66, [p.edge, p.ink]));
-  rounded(ctx, -43, -65, 82, 123, 8, gradient(ctx, -40, -65, 40, 59, [p.paper, p.soft]));
-  rounded(ctx, -18, -76, 37, 14, 5, gradient(ctx, -18, -76, 19, -62, [p.edge, p.ink]));
-  ellipse(ctx, 0, -77, 7, 7, p.edge);
-  ellipse(ctx, 0, -78, 2.5, 2.5, p.ink);
-  for (let i = 0; i < 3; i++) {
-    const y = -44 + i * 32;
-    rounded(ctx, -32, y, 17, 17, 4, p.accent);
-    line(ctx, [[-29,y+8],[-25,y+12],[-18,y+4]], p.paper, 2.5);
-    rounded(ctx, -7, y+3, 36, 4, 2, p.ink);
-    rounded(ctx, -7, y+11, 25, 3, 2, p.edge);
-  }
-}
-
-function clock(ctx, p, t) {
-  ctx.shadowColor = tint(p.ink, .35);
-  ctx.shadowBlur = 8;
-  ellipse(ctx, 2, 4, 29, 29, p.ink);
-  ctx.shadowBlur = 0;
-  ellipse(ctx, 0, 0, 29, 29, gradient(ctx, -25, -25, 25, 25, [p.edge, p.ink]));
-  ellipse(ctx, 0, 0, 24, 24, gradient(ctx, -20, -20, 20, 20, [p.paper, p.soft]));
-  for (let i = 0; i < 12; i++) {
-    const a = i * Math.PI / 6;
-    line(ctx, [[Math.sin(a)*18,-Math.cos(a)*18],[Math.sin(a)*21,-Math.cos(a)*21]], p.edge, 1.5);
-  }
-  const a = t * .35;
-  line(ctx, [[0,0],[Math.sin(a)*15,-Math.cos(a)*15]], p.accent, 2.8);
-  line(ctx, [[0,0],[7,4]], p.ink, 2.5);
-  ellipse(ctx, 0, 0, 2.5, 2.5, p.accent);
-}
-
-function calendar(ctx, p) {
-  ctx.shadowColor = tint(p.ink, .3);
-  ctx.shadowBlur = 8;
-  ctx.fillStyle = p.ink;
-  ctx.beginPath();
-  ctx.moveTo(22,-32); ctx.lineTo(38,31); ctx.lineTo(10,31); ctx.closePath(); ctx.fill();
-  ctx.shadowBlur = 0;
-  rounded(ctx, -34, -35, 64, 70, 6, p.ink);
-  rounded(ctx, -36, -39, 64, 70, 6, p.edge);
-  rounded(ctx, -32, -29, 56, 56, 4, gradient(ctx, -32, -29, 24, 27, [p.paper, p.soft]));
-  rounded(ctx, -36, -39, 64, 14, 5, p.ink);
-  for (const x of [-22, 15]) rounded(ctx, x, -45, 4, 12, 2, p.accent);
-  for (let row = 0; row < 3; row++) for (let col = 0; col < 4; col++) {
-    rounded(ctx, -26 + col*13, -19 + row*14, 9, 9, 2, row === 1 && col === 2 ? p.accent : p.edge);
-  }
-}
-
-function plane(ctx, p) {
-  ctx.fillStyle = gradient(ctx, -27, -12, 27, 19, [p.edge, p.shade, p.ink]);
-  ctx.beginPath();
-  ctx.moveTo(-27,-5); ctx.lineTo(27,-19); ctx.lineTo(6,19); ctx.lineTo(-2,2); ctx.closePath(); ctx.fill();
-  ctx.fillStyle = p.ink;
-  ctx.beginPath();
-  ctx.moveTo(-2,2); ctx.lineTo(27,-19); ctx.lineTo(6,19); ctx.closePath(); ctx.fill();
-  line(ctx, [[-2,2],[27,-19]], p.edge, 1.4);
-}
-
-function flightPoint(u, width) {
-  const a = 1-u;
-  return [
-    a*a*a*width*.14 + 3*a*a*u*width*.11 + 3*a*u*u*width*.35 + u*u*u*width*.42,
-    a*a*a*78 + 3*a*a*u*140 + 3*a*u*u*172 + u*u*u*77,
-  ];
-}
-
-function drawTaskCenterArtwork(ctx, width, time, theme) {
-  const p = palettes[theme] || palettes.dark;
-  const t = time;
-  const size = Math.min(.82, Math.max(.62, width / 760));
-  ctx.save();
-  ctx.translate(0, -50);
-
-  // Quiet ambient light adds depth behind the existing animated objects.
-  [
-    [width*.14, 78, 47, p.edge],
-    [width*.55, 108, 86, p.accent],
-    [width*.71, 103, 42, p.edge],
-    [width*.85, 139, 48, p.accent],
-  ].forEach(([x,y,r,color],i) => {
-    const pulse = .045 + .025 * (1 + Math.sin(t*.9 + i*1.7));
-    const halo = ctx.createRadialGradient(x,y,0,x,y,r);
-    halo.addColorStop(0,tint(color,pulse));
-    halo.addColorStop(1,tint(color,0));
-    ctx.fillStyle = halo;
-    ctx.fillRect(x-r,y-r,r*2,r*2);
-  });
-
-  // A few low contrast ribbons connect the objects and gently drift behind them.
-  const flow = Math.sin(t*.42)*5;
-  ctx.save();
-  ctx.lineCap = "round";
-  [
-    { color: p.edge, alpha: .12, width: 13, offset: 0 },
-    { color: p.accent, alpha: .2, width: 2.2, offset: 4 },
-    { color: p.edge, alpha: .28, width: 1.2, offset: -3 },
-  ].forEach(({color,alpha,width:strokeWidth,offset}) => {
-    ctx.beginPath();
-    ctx.moveTo(-15,156+offset);
-    ctx.bezierCurveTo(width*.18,191+flow+offset,width*.28,123-flow+offset,width*.48,153+offset);
-    ctx.bezierCurveTo(width*.68,182-flow+offset,width*.81,124+flow+offset,width+16,151+offset);
-    ctx.strokeStyle = tint(color,alpha);
-    ctx.lineWidth = strokeWidth;
-    ctx.stroke();
-  });
-  ctx.restore();
-
-  // Small cross-shaped stars slowly brighten and fade in the open spaces.
-  [[.22,39],[.36,47],[.48,33],[.63,58],[.78,42],[.94,88],[.08,174]].forEach(([x,y],i) => {
-    const twinkle = .35 + .5 * (0.5 + .5 * Math.sin(t*1.25 + i*1.8));
-    const px = width*x;
-    const py = y + Math.sin(t*.45 + i)*2;
-    ctx.save();
-    ctx.globalAlpha = twinkle;
-    ctx.strokeStyle = i % 3 === 0 ? p.accent : p.edge;
-    ctx.lineWidth = 1.2;
-    const radius = i % 2 === 0 ? 4 : 3;
-    line(ctx, [[px-radius,py],[px+radius,py]], ctx.strokeStyle, 1.2);
-    line(ctx, [[px,py-radius],[px,py+radius]], ctx.strokeStyle, 1.2);
-    ctx.restore();
-  });
-
-  // Dashed flight path and a moving bead on the same curve.
-  ctx.save();
-  ctx.strokeStyle = p.accent; ctx.lineWidth = 1.7;
-  ctx.setLineDash([5,5]); ctx.lineDashOffset = 0;
-  ctx.beginPath(); ctx.moveTo(width*.14,78);
-  ctx.bezierCurveTo(width*.11,140,width*.35,172,width*.42,77); ctx.stroke();
-  ctx.restore();
-  const flightCycle = t % 7;
-  const flightProgress = Math.min(flightCycle / 5, 1);
-  const bead = flightPoint(flightProgress, width);
-  ellipse(ctx, bead[0], bead[1], 3.5, 3.5, p.accent);
-
-  // A quiet orbital guide and its moving glint add motion around the main task card.
-  const orbitX = width*.55;
-  const orbitY = 108;
-  const orbitRx = 54*size;
-  const orbitRy = 70*size;
-  ctx.save();
-  ctx.translate(orbitX, orbitY);
-  ctx.rotate(-.12);
-  ctx.setLineDash([2, 6]);
-  ctx.strokeStyle = tint(p.edge, .32);
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.ellipse(0, 0, orbitRx, orbitRy, 0, 0, Math.PI*2);
-  ctx.stroke();
-  ctx.setLineDash([]);
-  const orbitAngle = t*.72;
-  const orbitDotX = Math.cos(orbitAngle)*orbitRx;
-  const orbitDotY = Math.sin(orbitAngle)*orbitRy;
-  ellipse(ctx, orbitDotX, orbitDotY, 3.2, 3.2, p.accent);
-  ellipse(ctx, orbitDotX, orbitDotY, 7.5, 7.5, tint(p.accent, .14));
-  ctx.restore();
-
-  // Bevelled blocks drift and turn at different speeds.
-  [[.07,112],[.18,82],[.40,158],[.67,165],[.86,56],[.92,151]].forEach(([x,y],i) => {
-    const side = (i % 2 ? 20 : 25) * size;
-    ctx.save();
-    ctx.translate(width*x, y + Math.sin(t*.75+i*1.2)*11);
-    ctx.rotate(Math.sin(t*.55+i)*.42);
-    ctx.globalAlpha = .68 + .2*Math.sin(t*1.15+i);
-    rounded(ctx, 3, 4, side, side, 4, p.ink);
-    rounded(ctx, 0, 0, side, side, 4, gradient(ctx, 0, 0, side, side, [p.paper,p.edge,p.soft]));
-    line(ctx, [[4,3],[side-4,3]], tint(p.paper,.85), 1.4);
-    ellipse(ctx, side*.72, side*.72, 2.3, 2.3, p.accent);
-    ctx.restore();
-  });
-  ctx.globalAlpha = 1;
-  [[.11,57],[.36,64],[.64,38],[.92,91],[.48,181]].forEach(([x,y],i) => {
-    ctx.globalAlpha = .3 + .35*(.5+.5*Math.sin(t*1.8+i));
-    ellipse(ctx, width*x, y, 1.8, 1.8, p.accent);
-  });
-  ctx.globalAlpha = 1;
-
-  // Stacked elliptical plinth beneath the clipboard.
-  const cx = width*.55;
-  ellipse(ctx, cx, 204, 91*size, 12*size, tint(p.ink,.2));
-  ellipse(ctx, cx, 199, 88*size, 14*size, gradient(ctx, cx, 187, cx, 213, [p.soft,p.edge,p.ink]));
-  ellipse(ctx, cx, 193, 88*size, 14*size, gradient(ctx, cx, 179, cx, 207, [p.paper,p.soft]));
-  ellipse(ctx, cx, 190, 64*size, 9*size, tint(p.edge,.28));
-
-  ctx.save();
-  ctx.translate(width*.14, 78);
-  ctx.scale(size, size);
-  plane(ctx,p);
-  ctx.restore();
-  ctx.save();
-  ctx.translate(cx, 127);
-  ctx.scale(size*.88, size*.88);
-  clipboard(ctx,p);
-  ctx.restore();
-  floating(ctx, width*.71, 103, t, 2, .08, size, () => clock(ctx,p,t));
-  floating(ctx, width*.82, 139, t, 3, .09, size, () => calendar(ctx,p));
-  ctx.restore();
-}
-function TaskCenterArtwork({ theme }) {
-  const canvasRef = useRef(null);
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    const ctx = canvas?.getContext("2d");
-    if (!canvas || !ctx) return;
-    let sceneWidth = 520;
-    let elapsed = 0;
-    let startedAt = 0;
-    let lastFrame = -100;
-    let frame = 0;
-    let visible = true;
-    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
-
-    function draw(time) {
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      const fit = 0.9;
-      const scale = Math.min(canvas.width * fit / sceneWidth, canvas.height * fit / 230);
-      ctx.setTransform(scale, 0, 0, scale, (canvas.width - sceneWidth * scale) / 2, (canvas.height - 230 * scale) / 2);
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(10, -2, sceneWidth - 20, 240);
-      ctx.clip();
-      drawTaskCenterArtwork(ctx, sceneWidth, time, theme);
-      ctx.restore();
-    }
-
-    function resize() {
-      const bounds = canvas.parentElement.getBoundingClientRect();
-      if (!bounds.width || !bounds.height) return;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const width = Math.max(1, Math.round(bounds.width * dpr));
-      const height = Math.max(1, Math.round(bounds.height * dpr));
-      const nextSceneWidth = Math.max(520, Math.min(1400, Math.round(bounds.width / bounds.height * 230)));
-      if (canvas.width === width && canvas.height === height && sceneWidth === nextSceneWidth) return;
-      canvas.width = width;
-      canvas.height = height;
-      sceneWidth = nextSceneWidth;
-      draw(elapsed);
-    }
-
-    function animate(now) {
-      if (!visible || document.hidden || motion.matches) return;
-      if (!startedAt) startedAt = now;
-      if (now - lastFrame >= 32) {
-        elapsed = (now - startedAt) / 1000;
-        draw(elapsed);
-        lastFrame = now;
-      }
-      frame = requestAnimationFrame(animate);
-    }
-
-    function resume() {
-      cancelAnimationFrame(frame);
-      if (visible && !document.hidden && !motion.matches) {
-        startedAt = 0;
-        lastFrame = -100;
-        frame = requestAnimationFrame(animate);
-      } else if (motion.matches) {
-        draw(0);
-      }
-    }
-
-    const observer = new ResizeObserver(resize);
-    observer.observe(canvas.parentElement);
-    const visibility = new IntersectionObserver(([entry]) => {
-      visible = entry.isIntersecting;
-      resume();
-    });
-    visibility.observe(canvas.parentElement);
-    document.addEventListener("visibilitychange", resume);
-    motion.addEventListener("change", resume);
-    resize();
-    resume();
-    return () => {
-      cancelAnimationFrame(frame);
-      observer.disconnect();
-      visibility.disconnect();
-      document.removeEventListener("visibilitychange", resume);
-      motion.removeEventListener("change", resume);
-    };
-  }, [theme]);
-
-  return <div className="tm-task-hero-art" aria-hidden="true"><canvas ref={canvasRef}/></div>;
-}
-
 function TaskCenterBanner({ theme }) {
+  const mode = theme === "silver" ? "ice" : "midnight";
+  const id = "task-clay-" + mode;
+  const paint = name => "url(#" + id + "-" + name + ")";
+  const connections = [
+    "M96 137 Q75 133 61 111",
+    "M49 88 Q52 70 69 65",
+    "M113 42 Q125 25 140 28",
+    "M201 29 Q218 26 229 43",
+    "M270 72 Q283 72 288 85",
+    "M281 120 Q261 137 239 132"
+  ];
+  const gear = (radius, teeth) => {
+    const points = Array.from({ length: teeth * 4 }, (_, i) => {
+      const angle = i * Math.PI * 2 / (teeth * 4);
+      const r = radius * (i % 4 === 0 || i % 4 === 3 ? .76 : 1);
+      return [Math.cos(angle) * r, Math.sin(angle) * r];
+    });
+    const midpoint = (a, b) => ((a[0]+b[0])/2).toFixed(2) + " " + ((a[1]+b[1])/2).toFixed(2);
+    return "M" + midpoint(points.at(-1), points[0]) + points.map((p, i) =>
+      " Q" + p[0].toFixed(2) + " " + p[1].toFixed(2) + " " + midpoint(p, points[(i+1)%points.length])
+    ).join("") + " Z";
+  };
+
   return (
-    <section className="tm-task-hero">
-      <div className="tm-task-hero-copy">
+    <section className="tm-task-heading">
+      <style>{`
+        .tm-tasks-page .tm-task-heading {
+          display: flex; align-items: center; justify-content: space-between;
+          gap: 16px; margin: 0 0 20px; min-width: 0;
+        }
+        .tm-task-heading-copy { min-width: 0; }
+        .tm-tasks-page .tm-task-heading h1 {
+          margin: 0; color: var(--n-text);
+          font: 600 clamp(29px, 3vw, 48px)/1.08 Georgia, "Times New Roman", serif;
+          letter-spacing: -1.2px;
+        }
+        .tm-tasks-page .tm-task-heading p {
+          margin: 7px 0 0; color: var(--n-muted);
+          font-size: clamp(12px, 1.1vw, 18px); line-height: 1.4;
+        }
+        .tm-tasks-page .tm-task-illustrations {
+          display: block; width: clamp(250px, 32vw, 480px); max-width: 54%;
+          flex: 0 0 auto;
+        }
+        .tm-task-illustrations .bio-midnight {
+          --bio-bg: #100E18; --bio-secondary: #211B30; --bio-plum: #211B30;
+          --bio-purple: #51475C; --bio-lavender: #D2B7FF; --bio-accent: #FF947D;
+          --bio-soft: #D3C9DB; --bio-paper: #F3EDF9; --bio-muted: #B4AABF;
+        }
+        .tm-task-illustrations .bio-ice {
+          --bio-bg: #DDE3E8; --bio-secondary: #DDE3E8; --bio-plum: #3A0F34;
+          --bio-purple: #62465F; --bio-lavender: #DED0DF; --bio-accent: #EAAA00;
+          --bio-soft: #EAAA00; --bio-paper: #FFFFFF; --bio-muted: #62465F;
+        }
+        .tm-task-illustrations svg {
+          display: block; width: 100%; height: auto;
+          pointer-events: none; animation: none; transition: none;
+        }
+        .tm-task-illustrations .task-clay-float {
+          animation: tm-task-clay-bob 4s ease-in-out infinite;
+          animation-delay: var(--float-delay, 0s);
+        }
+        @keyframes tm-task-clay-bob { 0%, 100% { translate: 0 0; } 50% { translate: 0 -4px; } }
+        @media (prefers-reduced-motion: reduce) {
+          .tm-task-illustrations .task-clay-float, .tm-task-illustrations .task-clay-dot { animation: none; }
+          .tm-task-illustrations .task-clay-dot { display: none; }
+        }
+        @media (max-width: 600px) {
+          .tm-tasks-page .tm-task-heading { flex-direction: column; align-items: flex-start; gap: 10px; }
+          .tm-tasks-page .tm-task-illustrations { max-width: 100%; width: min(100%, 320px); align-self: center; }
+        }
+      `}</style>
+      <div className="tm-task-heading-copy">
         <h1>Task Center</h1>
         <p>Your Assigned Work • Deadlines • Submissions</p>
         <span className="tm-task-hero-role"><UsersRound size={18}/> Role: Team Member</span>
       </div>
-      <TaskCenterArtwork theme={theme}/>
+      <div className="tm-task-illustrations" aria-hidden="true">
+            <svg className={"bio-" + mode} viewBox="0 0 340 170">
+              <defs>
+                <radialGradient id={id+"-backdrop"}>
+                  <stop stopColor="var(--bio-bg)"/>
+                  <stop offset=".65" stopColor="var(--bio-secondary)" stopOpacity=".8"/>
+                  <stop offset="1" stopColor="var(--bio-secondary)" stopOpacity="0"/>
+                </radialGradient>
+                <radialGradient id={id+"-clay"} cx="24%" cy="12%" r="95%">
+                  <stop stopColor="var(--bio-lavender)"/>
+                  <stop offset=".4" stopColor="var(--bio-purple)"/>
+                  <stop offset="1" stopColor="var(--bio-plum)"/>
+                </radialGradient>
+                <radialGradient id={id+"-gold"} cx="26%" cy="15%" r="90%">
+                  <stop stopColor="var(--bio-soft)"/>
+                  <stop offset=".48" stopColor="var(--bio-accent)"/>
+                  <stop offset="1" stopColor="var(--bio-purple)"/>
+                </radialGradient>
+                <linearGradient id={id+"-edge"} x1="0" y1="0" x2=".7" y2="1">
+                  <stop stopColor="var(--bio-purple)"/><stop offset="1" stopColor="var(--bio-plum)"/>
+                </linearGradient>
+                <linearGradient id={id+"-paper"} x1="0" y1="0" x2=".75" y2="1">
+                  <stop stopColor="var(--bio-paper)"/><stop offset=".55" stopColor="var(--bio-paper)"/>
+                  <stop offset="1" stopColor="var(--bio-muted)"/>
+                </linearGradient>
+                <radialGradient id={id+"-shadow"}>
+                  <stop stopColor="var(--bio-plum)" stopOpacity=".42"/>
+                  <stop offset="1" stopColor="var(--bio-plum)" stopOpacity="0"/>
+                </radialGradient>
+              </defs>
+              <ellipse cx="170" cy="85" rx="170" ry="82" fill={paint("backdrop")}/>
+              {/* Each link has its own path and a dot. The dots travel in sequence. */}
+              {connections.map((path, index) => {
+                const pathId = id + "-link-" + index;
+                const start = index / connections.length + .008;
+                const end = (index + 1) / connections.length - .008;
+                const middle = (start + end) / 2;
+                return <g key={pathId}>
+                  <path id={pathId} d={path} fill="none" stroke="var(--bio-accent)" strokeWidth="1.1" strokeLinecap="round" opacity=".75"/>
+                  <circle className="task-clay-dot" r="2" fill="var(--bio-soft)" opacity="0">
+                    <animateMotion dur="12s" repeatCount="indefinite" calcMode="linear"
+                      keyTimes={`0;${start};${end};1`} keyPoints="0;0;1;1">
+                      <mpath href={"#"+pathId}/>
+                    </animateMotion>
+                    <animate attributeName="opacity" dur="12s" repeatCount="indefinite"
+                      keyTimes={`0;${start};${start+.02};${middle};${end-.02};${end};1`}
+                      values="0;0;1;.65;1;0;0"/>
+                  </circle>
+                </g>;
+              })}
+              {/* Three sculpted people. */}
+              <g className="task-clay-float" style={{ "--float-delay": "-.4s" }} transform="translate(170 32) scale(1.3)">
+                <ellipse cy="13" rx="23" ry="4" fill={paint("shadow")}/>
+                <g transform="translate(-13 1)">
+                  <path d="M-7 9 Q-8 1 -2 0 Q5 -1 7 8 Q7 11 0 11 Q-6 11 -7 9Z" fill={paint("clay")}/>
+                  <circle cy="-5" r="4.6" fill={paint("clay")}/>
+                </g>
+                <g transform="translate(13 1)">
+                  <path d="M-7 9 Q-8 1 -2 0 Q5 -1 7 8 Q7 11 0 11 Q-6 11 -7 9Z" fill={paint("clay")}/>
+                  <circle cy="-5" r="4.6" fill={paint("clay")}/>
+                </g>
+                <path d="M-9 10 Q-10 1 -4 0 Q0 -3 5 0 Q10 2 9 10 Q1 14 -9 10Z" fill={paint("gold")}/>
+                <circle cy="-7" r="6" fill={paint("gold")}/>
+                <g stroke="var(--bio-accent)" strokeWidth="1.5" strokeLinecap="round">
+                  <path d="M0 -17 V-21 M-8 -15 L-11 -19 M8 -15 L11 -19"/>
+                </g>
+              </g>
+              {/* Checklist with raised rows and a clip. */}
+              <g className="task-clay-float" style={{ "--float-delay": "-1.1s", animationDuration: "4.6s" }} transform="translate(90 57) rotate(-13) scale(1.2)">
+                <ellipse cy="20" rx="15" ry="4" fill={paint("shadow")}/>
+                <rect x="-12" y="-16" width="24" height="34" rx="4" fill={paint("edge")}/>
+                <rect x="-12" y="-18" width="24" height="33" rx="4" fill={paint("gold")}/>
+                <rect x="-9.5" y="-15.5" width="19" height="28" rx="2.5" fill={paint("edge")}/>
+                <rect x="-5" y="-20" width="10" height="5" rx="2" fill={paint("clay")}/>
+                {[-10,-3,4].map(y => <g key={y}>
+                  <rect x="-7.5" y={y} width="5" height="5" rx="1.3" fill={paint("gold")}/>
+                  <path d={"M-6.7 "+(y+2.5)+" l1.1 1.2 2 -2.4"} fill="none" stroke="var(--bio-paper)" strokeWidth=".9" strokeLinecap="round" strokeLinejoin="round"/>
+                  <path d={"M0 "+(y+2.4)+" H7"} stroke="var(--bio-lavender)" strokeWidth="1.6" strokeLinecap="round"/>
+                </g>)}
+              </g>
+              {/* Calendar and attached clock. */}
+              <g className="task-clay-float" style={{ "--float-delay": "-2s", animationDuration: "5s" }} transform="translate(249 57) rotate(12) scale(1.2)">
+                <ellipse cy="19" rx="17" ry="4" fill={paint("shadow")}/>
+                <rect x="-13" y="-15" width="26" height="32" rx="4" fill={paint("edge")}/>
+                <rect x="-13" y="-17" width="26" height="32" rx="4" fill={paint("gold")}/>
+                <rect x="-11.5" y="-15.5" width="23" height="29" rx="3" fill={paint("clay")}/>
+                <rect x="-10.5" y="-10" width="21" height="22" rx="2" fill={paint("paper")}/>
+                {[-7,6].map(x => <rect key={x} x={x} y="-20" width="3" height="7" rx="1.5" fill={paint("gold")}/>)}
+                {[0,1,2].map(row => [0,1,2].map(col =>
+                  <rect key={row+"-"+col} x={-8+col*5.8} y={-7+row*5.7} width="4" height="4" rx="1"
+                    fill={row===1 && col===1 ? paint("gold") : paint("clay")}/>))}
+                <g transform="translate(11 13)">
+                  <circle cy="1.5" r="6.5" fill={paint("edge")}/>
+                  <circle r="6.5" fill={paint("gold")}/>
+                  <circle r="4.6" fill={paint("paper")}/>
+                  <path d="M0 -3 V0 L2.5 1.6" fill="none" stroke="var(--bio-plum)" strokeWidth="1.1" strokeLinecap="round" strokeLinejoin="round"/>
+                </g>
+              </g>
+              {/* Two rounded clay gears. */}
+              {[[49,101,10],[32,120,6]].map(([x,y,r]) =>
+                <g key={x} transform={"translate("+x+" "+y+")"}>
+                  <g className="task-clay-float" style={{ animationDuration: x === 49 ? "4.3s" : "5.2s", "--float-delay": "-1.5s" }}>
+                  <path d={gear(r, 8)} transform="translate(0 1.5)" fill={paint("edge")}/>
+                  <path d={gear(r, 8)} fill={paint("gold")}/>
+                  <circle r={r*.42} fill={paint("edge")}/>
+                  <circle r={r*.24} fill="var(--bio-bg)"/>
+                  </g>
+                </g>)}
+              {/* Open laptop with a single coding screen. */}
+              <g className="task-clay-float" style={{ "--float-delay": "-.8s", animationDuration: "4.8s" }} transform="translate(301 105) rotate(10) scale(1.15)">
+                <ellipse cy="15" rx="18" ry="4" fill={paint("shadow")}/>
+                <rect x="-15" y="-12" width="30" height="22" rx="2.8" fill={paint("edge")}/>
+                <rect x="-15" y="-14" width="30" height="22" rx="2.8" fill={paint("clay")}/>
+                <rect x="-12.5" y="-11.5" width="25" height="17" rx="1.5" fill="var(--bio-plum)"/>
+                <path d="M-4 -5 l-4 3 4 3 M4 -5 l4 3 -4 3 M2 -7 l-4 10"
+                  fill="none" stroke="var(--bio-lavender)" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/>
+                <path d="M-15 7 L15 7 19 12 Q20 14 16 14 H-16 Q-19 14 -19 12Z" fill={paint("clay")}/>
+                <path d="M-17 12 H17" stroke="var(--bio-lavender)" strokeWidth=".8" strokeLinecap="round"/>
+              </g>
+              {/* Curved book covers and layered pages. */}
+              <g className="task-clay-float" style={{ "--float-delay": "-1.8s", animationDuration: "5.1s" }} transform="translate(170 128) scale(1.5)">
+                <ellipse cy="23" rx="48" ry="6" fill={paint("shadow")}/>
+                {[-1,1].map(side => <g key={side} transform={"scale("+side+" 1)"}>
+                  <path d="M0 14 C12 4 29 1 42 7 Q45 8 46 11 L48 16 Q48 18 45 18 C29 13 13 16 0 22Z" fill={paint("gold")}/>
+                  <path d="M0 11 C13 0 29 -2 40 3 Q43 4 44 7 L46 13 C29 9 13 14 0 20Z" fill={paint("paper")}/>
+                  <path d="M2 16 C15 6 30 4 43 9 M3 18 C17 9 31 7 44 12 M5 20 C18 12 33 10 45 15"
+                    fill="none" stroke="var(--bio-muted)" strokeWidth=".65" strokeLinecap="round"/>
+                  <path d="M0 8 C11 -4 28 -8 40 -3 Q43 -2 44 1 L45 5 C30 1 13 8 0 17Z" fill={paint("paper")}/>
+                  <path d="M5 10 C16 1 29 -3 39 0" stroke="var(--bio-paper)" strokeWidth="1" fill="none" strokeLinecap="round"/>
+                </g>)}
+                <path d="M-2 15 Q0 12 2 15 L3 20 Q0 23 -3 20Z" fill={paint("edge")}/>
+              </g>
+            </svg>
+      </div>
     </section>
   );
 }
 
-const initialTasks = [];
+function TaskPageOverrides() {
+  return <style>{`
+    .tm-tasks-page .tm-task-tabs { gap: clamp(24px, 3vw, 42px); }
+    .tm-tasks-page .tm-task-tabs button { padding: 16px 8px; font-size: 18px; line-height: 1.35; }
+    .tm-tasks-page .tm-task-tabs button span { font-size: 15px; }
+    .tm-tasks-page .tm-task-number { display: grid !important; place-items: center !important; flex: 0 0 42px;
+      width: 42px !important; height: 42px !important; padding: 0 !important; border-radius: 12px !important;
+      color: var(--n-text) !important; background: color-mix(in srgb,var(--n-action) 30%,var(--n-surface)) !important;
+      border: 1px solid color-mix(in srgb,var(--n-action) 30%,var(--n-border)) !important; }
+    .tm-tasks-page .tm-task-number svg { display: block; margin: auto; }
+    .tm-tasks-page .tm-task-name-cell strong { font-size: 17px !important; white-space: normal !important;
+      overflow: visible !important; text-overflow: clip !important; line-height: 1.3; }
+    .tm-tasks-page .tm-task-name-cell small { color: var(--n-muted) !important; font-size: 15px !important;
+      line-height: 1.35; white-space: normal; overflow-wrap: anywhere; }
+    .tm-tasks-page[data-theme="silver"] .tm-task-name-cell small {
+      color: color-mix(in srgb,#3A0F34 30%,#62465F) !important;
+    }
+    .tm-tasks-page .tm-task-row-actions { justify-content: center; }
+    .tm-tasks-page .tm-task-row-actions button { display: inline-flex; align-items: center; justify-content: center; }
+    .tm-tasks-page .tm-task-date { color: var(--n-text) !important; font-size: 14px !important; font-weight: 750 !important; }
+    .tm-tasks-page .tm-task-date svg { color: var(--n-action) !important; }
+    .tm-tasks-page .tm-priority-badge, .tm-tasks-page .tm-status-badge {
+      min-height: 26px; padding: 3px 10px !important; border-radius: 999px !important; font-size: 12px !important;
+      font-weight: 700 !important; line-height: 1.4; box-shadow: inset 0 1px 0 #FFFFFF55, 0 2px 5px #211B3018; }
+    .tm-tasks-page .tm-priority-badge.high { color: #9B1531 !important; background: #FFD0D5 !important; border: 1px solid #F4A8B1 !important; }
+    .tm-tasks-page .tm-priority-badge.medium { color: #634000 !important; background: #F8DEA0 !important; border: 1px solid #E8C46E !important; }
+    .tm-tasks-page .tm-priority-badge.low { color: #244B21 !important; background: #C7EFBD !important; border: 1px solid #A5D999 !important; }
+    .tm-tasks-page .tm-status-badge.to-do { color: #634000 !important; background: #F8DEA0 !important; border: 1px solid #E8C46E !important; }
+    .tm-tasks-page .tm-status-badge.in-progress { color: #421263 !important; background: #E0C5FA !important; border: 1px solid #D6B5F1 !important; }
+    .tm-tasks-page .tm-status-badge.review { color: #9B1531 !important; background: #FFD0D5 !important; border: 1px solid #F4A8B1 !important; }
+    .tm-tasks-page .tm-status-badge.completed { color: #244B21 !important; background: #C7EFBD !important; border: 1px solid #A5D999 !important; }
+    .tm-tasks-page[data-theme="dark"] .tm-priority-badge.high,
+    .tm-tasks-page[data-theme="dark"] .tm-status-badge.review { color: #FFB9A8 !important; background: #4D3037 !important; border-color: #965766 !important; }
+    .tm-tasks-page[data-theme="dark"] .tm-priority-badge.medium,
+    .tm-tasks-page[data-theme="dark"] .tm-status-badge.to-do { color: #FFE0A0 !important; background: #483527 !important; border-color: #9E7545 !important; }
+    .tm-tasks-page[data-theme="dark"] .tm-priority-badge.low,
+    .tm-tasks-page[data-theme="dark"] .tm-status-badge.completed { color: #BCECB4 !important; background: #263E32 !important; border-color: #54845F !important; }
+    .tm-tasks-page[data-theme="dark"] .tm-status-badge.in-progress { color: #E8C2FF !important; background: #493058 !important; border-color: #82569A !important; }
+    .tm-tasks-page .tm-submit-task, .tm-tasks-page .tm-checklist-button { border-radius: 999px !important; }
+    .tm-tasks-page:not([data-theme="silver"]) .tm-submit-task {
+      min-height: 34px; padding: 7px 12px; border-radius: 999px !important;
+      color: #211B30 !important; background: var(--n-accent) !important;
+      border: 1px solid var(--n-accent) !important;
+      box-shadow: inset 0 1px 0 #FFFFFF55, 0 3px 10px color-mix(in srgb,var(--n-accent) 24%,transparent) !important; }
+    .tm-tasks-page:not([data-theme="silver"]) .tm-checklist-button {
+      min-height: 34px; padding: 7px 12px; border-radius: 999px !important;
+      color: #F3EDF9 !important; background: linear-gradient(145deg,#8753A5,#704185) !important;
+      border: 1px solid #A477B7 !important; box-shadow: inset 0 1px 0 #FFFFFF30, 0 3px 9px #00000035 !important; }
+    .tm-tasks-page .tm-submission-overlay { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center;
+      padding: 20px; overflow-y: auto; background: #100E18B8; backdrop-filter: blur(7px); }
+    .tm-tasks-page .tm-submission-card { position: relative; width: min(100%,620px); max-height: min(90vh,860px); overflow: auto;
+      padding: clamp(22px,3vw,34px); border-radius: 22px; color: var(--n-text); background: var(--n-surface);
+      border: 1px solid var(--n-border); box-shadow: 0 24px 75px #00000055, inset 0 1px 0 #FFFFFF25; }
+    .tm-tasks-page .tm-submission-card h2 { margin: 6px 42px 8px 0; font-size: clamp(23px,2.5vw,32px); line-height: 1.2; }
+    .tm-tasks-page .tm-submission-project { color: var(--n-action); font-size: 14px; font-weight: 700; }
+    .tm-tasks-page .tm-submission-description { margin: 0 0 20px; color: var(--n-muted); line-height: 1.55; }
+    .tm-tasks-page .tm-submission-close { position: absolute; top: 18px; right: 18px; display: grid; place-items: center;
+      width: 38px; height: 38px; border-radius: 12px; color: var(--n-text); background: var(--n-nav); }
+    .tm-tasks-page .tm-submission-form { display: grid; gap: 14px; }
+    .tm-tasks-page .tm-submission-field { display: grid; gap: 7px; font-weight: 650; }
+    .tm-tasks-page .tm-submission-file { display: grid; justify-items: center; gap: 8px; padding: 20px; border: 1px dashed var(--n-action);
+      border-radius: 15px; color: var(--n-action); background: color-mix(in srgb,var(--n-action) 12%,var(--n-surface)); text-align: center; }
+    .tm-tasks-page .tm-submission-file input { max-width: 100%; color: var(--n-text); font: inherit; font-size: 13px; }
+    .tm-tasks-page .tm-submission-input, .tm-tasks-page .tm-submission-form textarea { width: 100%; padding: 12px 13px;
+      border: 1px solid var(--n-border); border-radius: 11px; color: var(--n-text); background: var(--n-nav); font: inherit; }
+    .tm-tasks-page .tm-submission-form textarea { min-height: 86px; resize: vertical; }
+    .tm-tasks-page .tm-submission-or { display: flex; align-items: center; gap: 12px; color: var(--n-muted); font-size: 12px; font-weight: 700; }
+    .tm-tasks-page .tm-submission-or::before, .tm-tasks-page .tm-submission-or::after { content: ""; height: 1px; flex: 1; background: var(--n-border); }
+    .tm-tasks-page .tm-submission-error { color: #C52D43; font-weight: 650; }
+    .tm-tasks-page[data-theme="dark"] .tm-submission-error { color: #FF947D; }
+    .tm-tasks-page .tm-submission-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 4px; }
+    .tm-tasks-page .tm-submission-actions button { min-height: 42px; padding: 9px 16px; border: 1px solid var(--n-border); border-radius: 12px; font: inherit; font-weight: 700; }
+    .tm-tasks-page .tm-submission-cancel { color: var(--n-text); background: var(--n-nav); }
+    .tm-tasks-page .tm-submission-confirm { color: var(--n-ink); background: color-mix(in srgb,var(--n-accent) 30%,var(--n-surface)); }
+    .tm-tasks-page[data-theme="dark"] .tm-submission-confirm { color: var(--n-text); background: color-mix(in srgb,var(--n-accent) 30%,var(--n-nav)); }
+    @media (max-width:600px) { .tm-tasks-page .tm-task-tabs { gap: 18px; } .tm-tasks-page .tm-task-tabs button { font-size: 16px; }
+      .tm-tasks-page .tm-submission-overlay { padding: 12px; } .tm-tasks-page .tm-submission-card { border-radius: 18px; } }
+  `}</style>;
+}
+
+function taskIconFor(title) {
+  const name = String(title || "").toLowerCase();
+  if (/database|sql|schema|data model/.test(name)) return Database;
+  if (/api|code|integration|develop|program/.test(name)) return Code2;
+  if (/test|dashboard|monitor|ui|frontend/.test(name)) return Laptop;
+  if (/config|deploy|setup|build/.test(name)) return Settings;
+  return FileText;
+}
 
 const tabs = ["All Tasks", "To Do", "In Progress", "Review", "Completed"];
 export default function Tasks({
   theme = "dark",
   onOpenChecklist = () => {},
 }) {
-  const [tasks, setTasks] = useState(initialTasks);
+  const [tasks, setTasks] = useState([]);
   const [activeTab, setActiveTab] = useState("All Tasks");
   const [search, setSearch] = useState("");
   const [priority, setPriority] = useState("All");
@@ -416,7 +360,8 @@ export default function Tasks({
   const [view, setView] = useState("list");
   const [selectedTask, setSelectedTask] = useState(null);
 const [selectedFile, setSelectedFile] = useState(null);
-const [remarks, setRemarks] = useState("");
+const [submissionLink, setSubmissionLink] = useState("");
+const [submissionDescription, setSubmissionDescription] = useState("");
 const [submitError, setSubmitError] = useState("");
 const [saving, setSaving] = useState(false);
 
@@ -454,12 +399,13 @@ const [saving, setSaving] = useState(false);
           COMPLETED: "Completed",
         };
 
-        setTasks((data.tasks || []).map(task => ({
+        const loadedTasks = (data.tasks || []).map(task => ({
           id: task.individualTaskId,
           title: task.title || "",
+          description: task.description || "",
           category:
-            task.phase?.phaseName ||
             task.project?.projectName ||
+            task.phase?.phaseName ||
             "",
           comments: task.comments ?? 0,
           priority: task.priority
@@ -469,7 +415,8 @@ const [saving, setSaving] = useState(false);
           deadline: task.deadline
             ? new Date(task.deadline).toLocaleDateString()
             : "—",
-        })));
+        }));
+        setTasks(loadedTasks);
       } catch (error) {
         if (!controller.signal.aborted) {
           console.error("Unable to load assigned tasks:", error);
@@ -485,9 +432,25 @@ const [saving, setSaving] = useState(false);
   async function submitTask(event) {
     event.preventDefault();
 
-    if (!selectedTask || !selectedFile || saving) return;
+    if (!selectedTask || saving) return;
 
-    if (selectedFile.size > 3 * 1024 * 1024) {
+    const trimmedLink = submissionLink.trim();
+    if (!selectedFile && !trimmedLink) {
+      setSubmitError("Attach a file or add a link before submitting.");
+      return;
+    }
+
+    if (trimmedLink) {
+      try {
+        const parsedLink = new URL(trimmedLink);
+        if (!["http:", "https:"].includes(parsedLink.protocol)) throw new Error();
+      } catch {
+        setSubmitError("Enter a valid link beginning with https:// or http://.");
+        return;
+      }
+    }
+
+    if (selectedFile && selectedFile.size > 3 * 1024 * 1024) {
       setSubmitError("File must be 3 MB or smaller.");
       return;
     }
@@ -505,11 +468,18 @@ const [saving, setSaving] = useState(false);
     setSubmitError("");
 
     try {
+      // The current API accepts file attachments. Represent a link-only
+      // submission as an Internet Shortcut attachment for that API.
+      const attachment = selectedFile || new File(
+        [`[InternetShortcut]\r\nURL=${trimmedLink}\r\n`],
+        `${selectedTask.title.replace(/[^a-z0-9-_]+/gi, "-") || "submission"}.url`,
+        { type: "application/internet-shortcut" }
+      );
       const fileData = await new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = () => resolve(reader.result);
         reader.onerror = reject;
-        reader.readAsDataURL(selectedFile);
+        reader.readAsDataURL(attachment);
       });
 
       const response = await fetch(
@@ -521,10 +491,10 @@ const [saving, setSaving] = useState(false);
             Authorization: `Bearer ${token}`,
           },
           body: JSON.stringify({
-            fileName: selectedFile.name,
-            fileType: selectedFile.type,
+            fileName: attachment.name,
+            fileType: attachment.type || "application/octet-stream",
             fileData,
-            description: remarks,
+            description: [submissionDescription, selectedFile && trimmedLink ? `Reference link: ${trimmedLink}` : ""].filter(Boolean).join("\n\n"),
           }),
         }
       );
@@ -545,7 +515,8 @@ const [saving, setSaving] = useState(false);
 
       setSelectedTask(null);
       setSelectedFile(null);
-      setRemarks("");
+      setSubmissionLink("");
+      setSubmissionDescription("");
     } catch (error) {
       setSubmitError(error.message || "Submission failed.");
     } finally {
@@ -584,7 +555,8 @@ const completionRate = tasks.length
 
   
   return (
-   <div className="tm-tasks-page" data-theme={theme === "star" ? "dark" : theme}> 
+    <div className="tm-tasks-page" data-theme={theme === "star" ? "dark" : theme}>
+      <TaskPageOverrides />
      <TaskCenterBanner theme={theme}/>
       <div className="tm-tasks-toolbar">
         <div className="tm-tasks-title">
@@ -665,11 +637,13 @@ const completionRate = tasks.length
     <p>Your assigned tasks will appear here.</p>
   </div>
 ) : (
-  filteredTasks.map(task => (
+  filteredTasks.map(task => {
+    const TaskIcon = taskIconFor(task.title);
+    return (
     <div className="tm-task-row" key={task.id}>
 
       <div className="tm-task-name-cell">
-        <span className="tm-task-number">{task.id}</span>
+        <span className="tm-task-number"><TaskIcon size={19}/></span>
         <div>
           <strong>{task.title}</strong>
           <small>
@@ -703,7 +677,9 @@ const completionRate = tasks.length
           onClick={() => {
             setSelectedTask(task);
             setSelectedFile(null);
-            setRemarks("");
+            setSubmissionLink("");
+            setSubmissionDescription("");
+            setSubmitError("");
           }}
         >
           <Send size={14} />
@@ -720,7 +696,7 @@ const completionRate = tasks.length
       </div>
 
     </div>
-  ))
+  )})
 )}
         {filteredTasks.length === 0 && (
           <div className="tm-task-empty">
@@ -728,47 +704,53 @@ const completionRate = tasks.length
           </div>
         )}
         {selectedTask && (
-  <div role="dialog" aria-label="Submit task" aria-modal="true">
-    <form onSubmit={submitTask}>
-      <h2>Submit {selectedTask.title}</h2>
-
-      <label>
-        File
-        <input
-          type="file"
-          required
-          onChange={e => setSelectedFile(e.target.files?.[0] || null)}
-        />
-      </label>
-
-      <label>
-        Remarks
-        <textarea
-          value={remarks}
-          onChange={e => setRemarks(e.target.value)}
-          maxLength={2000}
-        />
-      </label>
-
-      {submitError && <p role="alert">{submitError}</p>}
-
-      <button type="submit" disabled={saving}>
-        {saving ? "Submitting..." : "Submit"}
-      </button>
-
-      <button
-        type="button"
-        disabled={saving}
-        onClick={() => {
-          setSelectedTask(null);
-          setSubmitError("");
-        }}
-      >
-        Cancel
-      </button>
-    </form>
-  </div>
-)}
+          <div className="tm-submission-overlay" role="presentation" onMouseDown={event => {
+            if (event.target === event.currentTarget && !saving) {
+              setSelectedTask(null);
+              setSubmitError("");
+            }
+          }}>
+            <section className="tm-submission-card" role="dialog" aria-label="Submit task" aria-modal="true">
+              <button className="tm-submission-close" type="button" aria-label="Close submission"
+                disabled={saving} onClick={() => { setSelectedTask(null); setSubmitError(""); }}>
+                <X size={20}/>
+              </button>
+              <span className="tm-submission-project">{selectedTask.category || "Project submission"}</span>
+              <h2>{selectedTask.title}</h2>
+              <p className="tm-submission-description">{selectedTask.description || "Submit your work for this task."}</p>
+              <form className="tm-submission-form" onSubmit={submitTask}>
+                <label className="tm-submission-field">
+                  Attach a file
+                  <span className="tm-submission-file">
+                    <Upload size={23}/>
+                    <strong>{selectedFile?.name || "Choose a file to attach"}</strong>
+                    <input type="file" onChange={event => setSelectedFile(event.target.files?.[0] || null)}/>
+                  </span>
+                </label>
+                <span className="tm-submission-or">OR ADD A LINK</span>
+                <label className="tm-submission-field">
+                  Submission link
+                  <input className="tm-submission-input" type="url" inputMode="url" placeholder="https://example.com/your-work"
+                    value={submissionLink} onChange={event => setSubmissionLink(event.target.value)}/>
+                </label>
+                <label className="tm-submission-field">
+                  Description
+                  <textarea value={submissionDescription} onChange={event => setSubmissionDescription(event.target.value)} maxLength={2000}
+                    placeholder="Describe the work you are submitting (optional)"/>
+                </label>
+                {submitError && <p className="tm-submission-error" role="alert">{submitError}</p>}
+                <div className="tm-submission-actions">
+                  <button className="tm-submission-cancel" type="button" disabled={saving} onClick={() => {
+                    setSelectedTask(null); setSelectedFile(null); setSubmissionLink(""); setSubmissionDescription(""); setSubmitError("");
+                  }}>Cancel</button>
+                  <button className="tm-submission-confirm" type="submit" disabled={saving}>
+                    {saving ? "Submitting..." : "Submit"}
+                  </button>
+                </div>
+              </form>
+            </section>
+          </div>
+        )}
       </div>
 
       

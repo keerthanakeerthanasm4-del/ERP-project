@@ -3,15 +3,88 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   ArrowLeft, ArrowRight, Bell, ChevronDown, CircleAlert, CircleCheck, ClipboardList,
-  Clock3, FolderOpen, History, House, ListChecks, Menu, Moon, Sun,
+  CalendarDays, Code2, Database, FileText, Monitor, Settings, Clock3, FolderOpen, History, House, ListChecks, Menu, Moon, Sun,
   UserRound, UsersRound,
 } from "lucide-react";
 import "./Home.css";
 import { API_URL } from "../api.js";
 
+// Shared by every Team Member layout, including the standalone Checklist shell.
+const teamMemberNavigationRelief = `
+.tm-dashboard[data-theme] {
+  --tm-nav-highlight: color-mix(in srgb, var(--n-raised) 75%, white);
+  --tm-nav-shadow: color-mix(in srgb, var(--n-muted) 34%, transparent);
+  --tm-nav-edge: color-mix(in srgb, var(--n-muted) 25%, var(--n-nav));
+}
+.tm-dashboard[data-theme="dark"] {
+  --tm-nav-highlight: color-mix(in srgb, var(--n-action) 22%, transparent);
+  --tm-nav-shadow: color-mix(in srgb, var(--n-base) 75%, transparent);
+  --tm-nav-edge: color-mix(in srgb, var(--n-base) 82%, black);
+}
+.tm-dashboard[data-theme] .tm-sidebar {
+  background: linear-gradient(165deg, var(--n-raised), var(--n-nav) 42%, var(--n-base));
+  box-shadow: inset -2px 0 3px var(--tm-nav-edge), 3px 0 12px var(--tm-nav-shadow);
+}
+.tm-dashboard[data-theme="silver"] .tm-sidebar {
+  background: linear-gradient(165deg, var(--n-raised), var(--n-nav) 48%, var(--n-base));
+}
+.tm-dashboard[data-theme] :is(.tm-collapse, .tm-nav button, .tm-header .tm-icon-button, .tm-header .tm-user-button) {
+  border: 1px solid transparent;
+  border-radius: 13px;
+  transition: background .2s ease, box-shadow .2s ease, transform .15s ease;
+}
+.tm-dashboard[data-theme] :is(.tm-collapse, .tm-header .tm-icon-button, .tm-header .tm-user-button, .tm-nav button.tm-active) {
+  border-color: var(--n-border);
+  background: linear-gradient(145deg, var(--n-raised), var(--n-nav));
+  box-shadow: inset 1px 1px 2px var(--tm-nav-highlight), inset -1px -2px 3px var(--tm-nav-edge), 0 3px 6px var(--tm-nav-shadow);
+}
+.tm-dashboard[data-theme] .tm-nav button.tm-active {
+  background: linear-gradient(145deg, color-mix(in srgb, var(--n-accent) 35%, var(--n-raised)), var(--n-nav));
+}
+.tm-dashboard[data-theme="silver"] .tm-nav button.tm-active {
+  background: linear-gradient(145deg, color-mix(in srgb, var(--n-accent) 28%, var(--n-raised)), var(--n-nav));
+}
+.tm-dashboard[data-theme] .tm-nav button.tm-active::before { display: none; }
+.tm-dashboard[data-theme] :is(.tm-collapse, .tm-nav button, .tm-header .tm-icon-button, .tm-header .tm-user-button):hover {
+  border-color: var(--n-border);
+  background: linear-gradient(145deg, var(--n-raised), var(--n-nav));
+  box-shadow: inset 1px 1px 2px var(--tm-nav-highlight), inset -1px -2px 3px var(--tm-nav-edge), 0 4px 8px var(--tm-nav-shadow);
+}
+.tm-dashboard[data-theme] :is(.tm-collapse, .tm-nav button, .tm-header .tm-icon-button, .tm-header .tm-user-button):active {
+  transform: translateY(1px);
+  box-shadow: inset 1px 2px 4px var(--tm-nav-shadow), inset -1px -1px 2px var(--tm-nav-highlight);
+}
+.tm-dashboard[data-theme="silver"] .tm-nav button.tm-active,
+.tm-dashboard[data-theme="silver"] .tm-nav button.tm-active:hover {
+  background: var(--n-ink);
+  color: var(--n-base);
+  border-color: var(--n-ink);
+}
+.tm-dashboard[data-theme="silver"] .tm-nav button.tm-active svg {
+  color: var(--n-base);
+  filter: none;
+}
+.tm-dashboard[data-theme] .tm-header .tm-avatar {
+  background: linear-gradient(145deg, var(--n-raised), var(--n-nav));
+  box-shadow: inset 1px 1px 2px var(--tm-nav-highlight), 0 2px 4px var(--tm-nav-shadow);
+}
+@media (prefers-reduced-motion: reduce) {
+  .tm-dashboard[data-theme] :is(.tm-collapse, .tm-nav button, .tm-header .tm-icon-button, .tm-header .tm-user-button) { transition: none; }
+}
+`;
+
+// The module is imported by the app shell. Keep these rules available during
+// direct navigation and route changes, with selectors limited to Team Member.
+if (typeof document !== "undefined") {
+  const id = "tm-navigation-relief";
+  const style = document.getElementById(id) || document.createElement("style");
+  style.id = id;
+  style.textContent = teamMemberNavigationRelief;
+  if (!style.isConnected) document.head.appendChild(style);
+  if (import.meta.hot) import.meta.hot.dispose(() => style.remove());
+}
+
 // Self-contained Home artwork and colour mode.
-const artColor = hex => hex;
-const artRgba = (r, g, b, a) => `rgba(${r},${g},${b},${a})`;
 function useNexusMode() {
   const [mode, update] = useState(() => {
     let value = "dark";
@@ -43,698 +116,22 @@ const navigation = [
 ];
 
 
-function NexusTree() {
+function NexusTree({ embedded = false }) {
   const nodes = [[659,160,43],[479,230,40],[836,230,40],[338,344,39],
     [977,344,39],[247,498,39],[1068,498,39],[521,425,39],
     [794,425,39],[317,642,39],[997,642,39]];
   const branch = "M350 383 Q362 455 435 500 Q599 574 598 681 V729 Q598 843 488 843 H362 M291 498 H434 M521 464 V550 M350 614 Q424 508 520 550 M490 843 Q438 881 432 923 M659 788 Q651 850 583 890 Q534 923 534 967";
-  return (
-    <svg viewBox="185 95 950 935" className="tm-tree" aria-hidden="true">
+  const mark = (
       <g fill="none" stroke="currentColor" strokeWidth="23" strokeLinecap="round" strokeLinejoin="round">
         <path d="M659 203 V1005 M509 259 L659 410 L805 259"/>
         <path d={branch}/>
         <path d={branch} transform="translate(1316 0) scale(-1 1)"/>
         {nodes.map(([cx,cy,r]) => <circle key={cx + "-" + cy} cx={cx} cy={cy} r={r}/>)}
       </g>
-    </svg>
   );
-}
-
-// Small lit meshes drawn with an orthographic-style perspective camera.
-// Coordinates are in object space, with Y up and Z towards the viewer.
-function face(mesh, points, color) {
-  mesh.push({ points, color });
-}
-
-function box(mesh, x, y, z, w, h, d, colors) {
-  if (w > 15 && d > 10) {
-    const radius = Math.min(4,w/8,d/8);
-    const bevel = Math.min(1.3,h/3);
-    function ring(level, inset) {
-      const points = [];
-      const hw = w/2-inset, hd = d/2-inset, r = Math.max(.5,radius-inset);
-      const corners = [[hw-r,hd-r,0],[-hw+r,hd-r,Math.PI/2],
-        [-hw+r,-hd+r,Math.PI],[hw-r,-hd+r,Math.PI*1.5]];
-      for (const [cx,cz,angle] of corners) {
-        for (let i = 0; i <= 4; i++) {
-          const a = angle+i*Math.PI/8;
-          points.push([x+cx+Math.cos(a)*r,level,z+cz+Math.sin(a)*r]);
-        }
-      }
-      return points;
-    }
-    const rings = [ring(y-h/2,bevel),ring(y-h/2+bevel,0),
-      ring(y+h/2-bevel,0),ring(y+h/2,bevel)];
-    face(mesh,rings[0],colors[2]);
-    for (let j = 0; j < rings.length-1; j++) {
-      for (let i = 0; i < rings[j].length; i++) {
-        const n = (i+1)%rings[j].length;
-        face(mesh,[rings[j][i],rings[j][n],rings[j+1][n],rings[j+1][i]],j === 2 ? colors[0] : colors[2]);
-      }
-    }
-    face(mesh,rings[3],colors[0]);
-    return;
-  }
-  const a = x-w/2, b = x+w/2, c = y-h/2, e = y+h/2, f = z-d/2, g = z+d/2;
-  const p = [[a,c,f],[b,c,f],[b,e,f],[a,e,f],[a,c,g],[b,c,g],[b,e,g],[a,e,g]];
-  const sides = [[0,1,2,3],[4,7,6,5],[0,4,5,1],[3,2,6,7],[0,3,7,4],[1,5,6,2]];
-  sides.forEach((indices, i) => face(mesh, indices.map(n => p[n]), colors[i === 3 ? 0 : i === 1 ? 1 : 2]));
-}
-
-function tube(mesh, y, radius, height, color, segments = 20, endRadius = radius) {
-  const lower = [], upper = [];
-  for (let i = 0; i < segments; i++) {
-    const a = i * Math.PI * 2 / segments;
-    lower.push([Math.cos(a)*radius, y-height/2, Math.sin(a)*radius]);
-    upper.push([Math.cos(a)*endRadius, y+height/2, Math.sin(a)*endRadius]);
-  }
-  face(mesh, lower, color);
-  face(mesh, upper, color);
-  for (let i = 0; i < segments; i++) {
-    const j = (i+1)%segments;
-    face(mesh, [lower[i],lower[j],upper[j],upper[i]], color);
-  }
-}
-
-function makeLaptop() {
-  const m = [];
-  box(m, 0, 0, 0, 100, 5, 65, [artColor("#a9bdf3"),artColor("#8798cf"),artColor("#52638d")]);
-  box(m, 0, -3, 0, 94, 1.5, 61, [artColor("#62749e"),artColor("#435478"),artColor("#354565")]);
-  box(m, 0, 2.8, -7, 83, 1, 33, [artColor("#293a5b"),artColor("#334767"),artColor("#334767")]);
-  for (let r = 0; r < 5; r++) {
-    for (let c = 0; c < 13; c++) {
-      box(m, -37+c*6.15, 3.6, -20+r*6.1, 4.9, .8, 4.5,
-        [artColor("#556889"),artColor("#344462"),artColor("#263653")]);
-    }
-  }
-  box(m, 0, 3, 20, 29, .5, 13, [artColor("#849ac7"),artColor("#758ab7"),artColor("#61759e")]);
-  // The display leans back from the hinge. Its details share the same plane.
-  const screenPoint = (x,y,z = 0) => [x, 3+y, -29-y*.23+z];
-  const screenFace = (coords, color, z = 0) => face(m, coords.map(([x,y]) => screenPoint(x,y,z)), color);
-  const rectangle = (x,y,w,h,color,z) => screenFace([[x,y],[x+w,y],[x+w,y+h],[x,y+h]],color,z);
-  function roundedScreen(x,y,w,h,r) {
-    const points = [];
-    const corners = [[x+w-r,y+h-r,0],[x+r,y+h-r,Math.PI/2],
-      [x+r,y+r,Math.PI],[x+w-r,y+r,Math.PI*1.5]];
-    for (const [cx,cy,a] of corners) {
-      for (let i = 0; i <= 4; i++) {
-        const t = a+i*Math.PI/8;
-        points.push([cx+r*Math.cos(t),cy+r*Math.sin(t)]);
-      }
-    }
-    return points;
-  }
-  const lid = roundedScreen(-49,0,98,59,4);
-  screenFace(lid,artColor("#9aaee1"));
-  lid.forEach(([x,y],i) => {
-    const [xx,yy] = lid[(i+1)%lid.length];
-    face(m,[screenPoint(x,y),screenPoint(xx,yy),screenPoint(xx,yy,-2),screenPoint(x,y,-2)],artColor("#53668e"));
-  });
-  screenFace(roundedScreen(-47,2,94,55,3),artColor("#263655"),.4);
-  screenFace(roundedScreen(-44,5,88,49,2),artColor("#172943"),.8);
-  rectangle(-40,48,77,1,artColor("#6786ac"),1);
-  rectangle(-39,41,25,2,artColor("#8fbbdf"),1);
-  for (let i = 0; i < 5; i++) {
-    rectangle(-39,34-i*5, 13+(i%3)*6, 1.6, i === 2 ? artColor("#f39aab") : artColor("#779dc9"),1);
-  }
-  // Code brackets on the right-hand editor pane.
-  rectangle(1,8,1,36,artColor("#415979"),1);
-  screenFace([[13,25],[20,31],[22,29],[17,25],[22,21],[20,19]],artColor("#92c5eb"),1);
-  screenFace([[34,25],[27,31],[25,29],[30,25],[25,21],[27,19]],artColor("#92c5eb"),1);
-  screenFace([[24,34],[26,34],[22,16],[20,16]],artColor("#f0a0b4"),1);
-  rectangle(9,39,25,1.5,artColor("#779dc9"),1);
-  rectangle(9,12,24,1.5,artColor("#779dc9"),1);
-  return m;
-}
-
-function makeCap() {
-  const m = [];
-  tube(m, 0, 20, 15, artColor("#455f91"), 32, 22);
-  tube(m, -7, 20, 2, artColor("#8299d4"), 32);
-  const top = [[-38,9,0],[0,9,-31],[38,9,0],[0,9,31]];
-  const bottom = top.map(([x,y,z]) => [x,y-3,z]);
-  const peak = [0,10.5,0];
-  top.forEach((p,i) => face(m,[p,top[(i+1)%4],peak],artColor("#849ce4")));
-  face(m, bottom, artColor("#465b94"));
-  top.forEach((p,i) => face(m,[p,top[(i+1)%4],bottom[(i+1)%4],bottom[i]],artColor("#596eb0")));
-  tube(m, 11, 3, 2, artColor("#536897"), 12);
-  // The tassel swings around its attachment point.
-  const tasselStart = m.length;
-  face(m, [[0,12,0],[27,12,9],[28,11,9],[0,11,0]], artColor("#f3a3b0"));
-  face(m, [[27,12,9],[29,12,9],[31,-7,10],[29,-7,10]], artColor("#f4859d"));
-  const fringe = [];
-  tube(fringe, -9, 2, 7, artColor("#f294a7"), 12, 3);
-  fringe.forEach(p => face(m,p.points.map(([x,y,z]) => [x+30,y,z+10]),p.color));
-  m.slice(tasselStart).forEach(p => { p.tassel = true; });
-  return m;
-}
-
-function makeBook(cover) {
-  const m = [];
-  box(m, 0, -2, 0, 66, 2.5, 43, [cover,cover,artColor("#536d9a")]);
-  // Curved leaves rise gently from the spine, with visible page edges.
-  for (const side of [-1,1]) {
-    const height = t => 2 + 5*Math.sin(Math.PI*t) + 2*t;
-    for (let i = 0; i < 8; i++) {
-      const t = i/8, u = (i+1)/8;
-      const x = side*t*31, xx = side*u*31;
-      face(m, [[x,height(t),-20],[xx,height(u),-20],[xx,height(u),20],[x,height(t),20]], artColor("#dce4f7"));
-      face(m, [[x,-.5,20],[xx,-.5,20],[xx,height(u),20],[x,height(t),20]], artColor("#a4b6da"));
-      face(m, [[x,-.5,-20],[xx,-.5,-20],[xx,height(u),-20],[x,height(t),-20]], artColor("#a4b6da"));
-      if (i > 1 && i < 7) {
-        for (let row = 0; row < 5; row++) {
-          const z = -13+row*6;
-          face(m, [[x,height(t)+.12,z],[xx,height(u)+.12,z],[xx,height(u)+.12,z+.6],[x,height(t)+.12,z+.6]], artColor("#9dafd2"));
-        }
-      }
-    }
-  }
-  return m;
-}
-
-function makeTurningPage() {
-  const m = [];
-  for (let i = 0; i < 8; i++) {
-    const x = i*29/8, xx = (i+1)*29/8;
-    face(m, [[x,0,-19],[xx,0,-19],[xx,0,19],[x,0,19]], artColor("#e5e4f4"));
-  }
-  for (let i = 0; i < 6; i++) {
-    const z = -13+i*5;
-    for (let j = 1; j < 7; j++) {
-      const x = j*29/8, xx = (j+1)*29/8;
-      face(m, [[x,.18,z],[xx,.18,z],[xx,.18,z+.55],[x,.18,z+.55]], artColor("#a5b6d5"));
-    }
-  }
-  return m;
-}
-
-function turnPage(mesh, angle) {
-  return mesh.map(({points,color}) => ({
-    color,
-    points: points.map(([x,y,z]) => {
-      const t = x/29;
-      const bend = angle + Math.sin(Math.PI*t)*Math.sin(angle)*.22;
-      const c = Math.cos(bend), s = Math.sin(bend);
-      return [x*c-y*s, 3+x*s+y*c, z];
-    }),
-  }));
-}
-
-function makeScreenGlint(position) {
-  const m = [];
-  const x = -40+position*65;
-  const point = (u,v) => [u,3+v,-29-v*.23+.92];
-  face(m,[point(x,7),point(x+3,7),point(Math.min(42,x+15),51),point(Math.min(39,x+12),51)],artColor("#263b55"));
-  return m;
-}
-
-function makePencil() {
-  const m = [];
-  tube(m, 0, 2.8, 34, artColor("#92a9e4"), 6);
-  tube(m, 17.5, 3, 3, artColor("#b6c5e7"), 12);
-  tube(m, 20.5, 2.8, 3, artColor("#ef96ad"), 12);
-  tube(m, -20, .6, 6, artColor("#e0c5b5"), 6, 2.8);
-  tube(m, -23.4, .1, 2, artColor("#334363"), 6, .7);
-  return m;
-}
-
-function makeChip() {
-  const m = [];
-  box(m,0,0,0,39,4,39,[artColor("#427c91"),artColor("#355e76"),artColor("#29465e")]);
-  for (let i = 0; i < 7; i++) {
-    const p = -12+i*4;
-    box(m,p,1,-21,1.8,1.5,6,[artColor("#e4b2a9"),artColor("#b97e88"),artColor("#986d80")]);
-    box(m,p,1,21,1.8,1.5,6,[artColor("#e4b2a9"),artColor("#b97e88"),artColor("#986d80")]);
-    box(m,-21,1,p,6,1.5,1.8,[artColor("#e4b2a9"),artColor("#b97e88"),artColor("#986d80")]);
-    box(m,21,1,p,6,1.5,1.8,[artColor("#e4b2a9"),artColor("#b97e88"),artColor("#986d80")]);
-  }
-  box(m,0,3.5,0,25,3,25,[artColor("#718ec3"),artColor("#405887"),artColor("#354a72")]);
-  box(m,0,5.5,0,19,1.5,19,[artColor("#263d61"),artColor("#344b70"),artColor("#293e60")]);
-  // Etched circuit traces on the chip surface.
-  for (let i = 0; i < 3; i++) {
-    const z = -5+i*5;
-    face(m,[[-7,6.4,z],[-2,6.4,z],[-2,6.4,z+.7],[-7,6.4,z+.7]],artColor("#92d8dd"));
-    face(m,[[2,6.4,z],[7,6.4,z],[7,6.4,z+.7],[2,6.4,z+.7]],artColor("#92d8dd"));
-  }
-  face(m,[[-1.5,6.5,-6],[1.5,6.5,-6],[1.5,6.5,6],[-1.5,6.5,6]],artColor("#ef9eb6"));
-  return m;
-}
-
-function makeDatabase() {
-  const m = [];
-  // Three stacked disks, with separation grooves and status lights.
-  for (let i = 0; i < 3; i++) {
-    const y = -12+i*11;
-    tube(m,y,14,8,artColor("#7199d4"),32);
-    tube(m,y+3.7,14.4,1.2,artColor("#a1b9ec"),32);
-    tube(m,y-3.5,13.7,1,artColor("#445e91"),32);
-    face(m,[[5,y-1.2,13.3],[8,y-1.2,12.3],[8,y+1.2,12.3],[5,y+1.2,13.3]],artColor("#a1e4d6"));
-  }
-  tube(m,15,10,1,artColor("#526f9e"),32);
-  tube(m,15.6,7,.5,artColor("#91ace0"),32);
-  return m;
-}
-
-function makeDiploma() {
-  const m = [];
-  tube(m, 0, 6, 45, artColor("#d9dff2"), 24);
-  tube(m, -22.6, 4.5, .4, artColor("#a2afd1"), 24);
-  tube(m, -22.9, 2.8, .4, artColor("#687da8"), 24);
-  tube(m, 0, 6.5, 5, artColor("#ed8da7"), 24);
-  face(m, [[-2,2,6],[2,2,6],[8,-10,10],[3,-8,10]], artColor("#f39bae"));
-  face(m, [[-2,2,6],[1,2,6],[-5,-10,10],[-9,-12,10]], artColor("#d86d94"));
-  return m;
-}
-
-function makeCheck() {
-  const m = [];
-  box(m, 0, 0, 0, 23, 23, 3, [artColor("#55719f"),artColor("#425e89"),artColor("#334b72")]);
-  face(m, [[-8,0,1.7],[-5,3,1.7],[1,-3,1.7],[-2,-6,1.7]], artColor("#ff9dae"));
-  face(m, [[-2,-6,1.7],[-5,-3,1.7],[6,9,1.7],[9,6,1.7]], artColor("#ff9dae"));
-  return m;
-}
-
-function rotatePoint([x,y,z], ax, ay, az) {
-  let c = Math.cos(ax), s = Math.sin(ax);
-  [y,z] = [y*c-z*s,y*s+z*c];
-  c = Math.cos(ay); s = Math.sin(ay);
-  [x,z] = [x*c+z*s,-x*s+z*c];
-  c = Math.cos(az); s = Math.sin(az);
-  return [x*c-y*s,x*s+y*c,z];
-}
-
-function createMeshRenderer(sceneWidth = 520) {
-  const surface = document.createElement("canvas");
-  const resolution = 1.5;
-  const width = Math.round(sceneWidth*resolution), height = Math.round(230*resolution);
-  surface.width = width;
-  surface.height = height;
-  const context = surface.getContext("2d");
-  const image = context.createImageData(width,height);
-  const pixels = image.data;
-  const depth = new Float32Array(width*height);
-
-  // Rasterize with a depth buffer so keys, page edges and screen details
-  // correctly hide behind nearer surfaces as the objects turn.
-  function triangle(a,b,c,r,g,blue,centerX,centerY) {
-    const area = (b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
-    if (Math.abs(area) < .001) return;
-    const minX = Math.max(0,Math.floor(Math.min(a[0],b[0],c[0])));
-    const maxX = Math.min(width-1,Math.ceil(Math.max(a[0],b[0],c[0])));
-    const minY = Math.max(0,Math.floor(Math.min(a[1],b[1],c[1])));
-    const maxY = Math.min(height-1,Math.ceil(Math.max(a[1],b[1],c[1])));
-    const inv = 1/area;
-    const uX = (c[1]-a[1])*inv;
-    const vX = -(b[1]-a[1])*inv;
-    for (let y = minY; y <= maxY; y++) {
-      let u = ((minX+.5-a[0])*(c[1]-a[1])-(y+.5-a[1])*(c[0]-a[0]))*inv;
-      let v = ((b[0]-a[0])*(y+.5-a[1])-(b[1]-a[1])*(minX+.5-a[0]))*inv;
-      let index = y*width+minX;
-      for (let x = minX; x <= maxX; x++,index++,u+=uX,v+=vX) {
-        if (u < 0 || v < 0 || u+v > 1) continue;
-        const z = a[2]+u*(b[2]-a[2])+v*(c[2]-a[2]);
-        if (z <= depth[index]) continue;
-        depth[index] = z;
-        const offset = index*4;
-        const dx = (x-centerX)/220, dy = (y-centerY)/180;
-        const sheen = Math.max(0,1-Math.abs(dx+dy*.65+.35)*3)*7;
-        const brightness = Math.max(.8,Math.min(1.15,1.01-dx*.065-dy*.08));
-        pixels[offset] = r*brightness+sheen;
-        pixels[offset+1] = g*brightness+sheen;
-        pixels[offset+2] = blue*brightness+sheen*1.3;
-        pixels[offset+3] = 255;
-      }
-    }
-  }
-  return {
-    resolution, triangle,
-    clear() { pixels.fill(0); depth.fill(0); },
-    paint(ctx) { context.putImageData(image,0,0); ctx.drawImage(surface,0,0,sceneWidth,230); },
-  };
-}
-
-function drawMesh(renderer, mesh, cx, cy, angles, scale = 1, swing = 0, paintColor = color => color, neutralLight = false) {
-  for (const {points,color,tassel} of mesh) {
-    const p = points.map(v => {
-      let [x,y,z] = v;
-      if (tassel && swing) {
-        const dx = x-27, dy = y-12, c = Math.cos(swing), s = Math.sin(swing);
-        x = 27+dx*c-dy*s;
-        y = 12+dx*s+dy*c;
-      }
-      return rotatePoint([x*scale,y*scale,z*scale], ...angles);
-    });
-    const a = p[1].map((n,i) => n-p[0][i]), b = p[2].map((n,i) => n-p[0][i]);
-    const normal = [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
-    const len = Math.hypot(...normal) || 1;
-    const sign = normal[2] < 0 ? -1 : 1;
-    const light = Math.max(0, sign*(-.35*normal[0]+.55*normal[1]+.76*normal[2])/len);
-    const value = parseInt(paintColor(color).slice(1),16);
-    const spec = Math.pow(Math.max(0,sign*(-.2*normal[0]+.3*normal[1]+.93*normal[2])/len),20)*32;
-    const rim = Math.pow(1-Math.abs(normal[2])/len,2)*12;
-    const shade = .53 + .53*light;
-    const rgb = [value>>16, (value>>8)&255, value&255].map((n,i) =>
-      Math.min(255,Math.round(n*shade+spec+rim*(neutralLight ? 1 : [.8,.9,1.5][i]))));
-    const projected = p.map(([x,y,z]) => {
-      const k = 750/(750-z);
-      return [(cx+x*k)*renderer.resolution,(cy-y*k)*renderer.resolution,1/(750-z)];
-    });
-    for (let i = 1; i < projected.length-1; i++) {
-      renderer.triangle(projected[0],projected[i],projected[i+1],...rgb,cx*renderer.resolution,cy*renderer.resolution);
-    }
-  }
-}
-
-function drawCircuitBackdrop(ctx, width, time, paint = color => color) {
-  const spread = width/520;
-  ctx.save();
-  // Perspective grid fades into the banner behind the objects.
-  const grid = ctx.createLinearGradient(0,120,0,230);
-  grid.addColorStop(0,paint(artRgba(144,177,252,0)));
-  grid.addColorStop(.58,paint(artRgba(144,177,252,.13)));
-  grid.addColorStop(1,paint(artRgba(144,177,252,0)));
-  ctx.strokeStyle = grid;
-  ctx.lineWidth = .7;
-  ctx.beginPath();
-  for (let i = -8; i <= 20; i++) {
-    ctx.moveTo(width*.52,113);
-    ctx.lineTo(width*i/12,230);
-  }
-  for (const y of [132,143,156,171,188,208,230]) {
-    ctx.moveTo(0,y);
-    ctx.lineTo(width,y);
-  }
-  ctx.stroke();
-
-  // Fine circuit routes link the chip, editor and database visually.
-  const routes = [
-    [[298,72],[314,72],[326,60],[326,49],[340,35]],
-    [[317,104],[337,104],[348,93],[367,93],[367,104]],
-    [[367,126],[367,140],[384,157],[405,157]],
-    [[148,108],[171,108],[183,120],[200,120]],
-  ];
-  for (let routeIndex = 0; routeIndex < routes.length; routeIndex++) {
-    const points = routes[routeIndex].map(([x,y]) => [x*spread,y]);
-    ctx.beginPath();
-    points.forEach(([x,y],i) => i ? ctx.lineTo(x,y) : ctx.moveTo(x,y));
-    ctx.lineJoin = "round";
-    ctx.lineCap = "round";
-    ctx.strokeStyle = paint(routeIndex%2 ? artRgba(183,155,221,.29) : artRgba(132,183,231,.29));
-    ctx.lineWidth = 1;
-    ctx.stroke();
-    for (const [x,y] of [points[0],points[points.length-1]]) {
-      ctx.beginPath();
-      ctx.arc(x,y,2.2,0,Math.PI*2);
-      ctx.stroke();
-    }
-    const lengths = points.slice(1).map(([x,y],i) => Math.hypot(x-points[i][0],y-points[i][1]));
-    const total = lengths.reduce((sum,n) => sum+n,0);
-    const phase = (time*.16+routeIndex*.23)%1;
-    let distance = phase*total;
-    for (let i = 0; i < lengths.length; i++) {
-      if (distance > lengths[i]) { distance -= lengths[i]; continue; }
-      const f = lengths[i] ? distance/lengths[i] : 0;
-      const x = points[i][0]+(points[i+1][0]-points[i][0])*f;
-      const y = points[i][1]+(points[i+1][1]-points[i][1])*f;
-      const alpha = Math.sin(Math.PI*phase)*.8;
-      const light = ctx.createRadialGradient(x,y,0,x,y,7);
-      light.addColorStop(0,paint(artRgba(164,222,255,alpha)));
-      light.addColorStop(.3,paint(artRgba(144,177,252,(alpha*.4))));
-      light.addColorStop(1,paint(artRgba(144,177,252,0)));
-      ctx.fillStyle = light;
-      ctx.fillRect(x-7,y-7,14,14);
-      break;
-    }
-  }
-  ctx.restore();
-}
-
-function BannerArtwork({ theme }) {
-  const canvasRef = useRef(null);
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    const ctx = canvas?.getContext("2d");
-    if (!ctx) return;
-    const homeLight = theme === "silver";
-    const homeStyles = homeLight ? getComputedStyle(canvas) : null;
-    const homePalette = homeLight ? Object.fromEntries(
-      ["base", "nav", "raised", "text", "muted", "accent", "action", "soft"].map(
-        key => [key, homeStyles.getPropertyValue("--n-" + key).trim()]
-      )
-    ) : null;
-    function homeLightPaint(color) {
-      const rgba = color.match(/^rgba\((\d+),\s*(\d+),\s*(\d+),\s*([\d.]+)\)$/i);
-      const hex = color.match(/^#([\da-f]{6})$/i);
-      if (!homePalette || (!rgba && !hex)) return color;
-      const [r, g, b] = rgba ? rgba.slice(1, 4).map(Number)
-        : hex[1].match(/../g).map(channel => parseInt(channel, 16));
-      const brightness = (r * .2126 + g * .7152 + b * .0722);
-      const warm = r > g * 1.08 && r > b * .95;
-      const role = warm ? (b > g ? "soft" : brightness > 170 ? "accent" : "action")
-        : brightness > 205 ? "raised" : brightness > 175 ? "base" : brightness > 155 ? "nav"
-        : brightness > 105 ? "muted" : "text";
-      const mapped = homePalette[role];
-      if (!mapped) return color;
-      if (!rgba) return mapped;
-      const channels = mapped.match(/[\da-f]{2}/gi)?.map(n => parseInt(n, 16));
-      return channels?.length === 3 ? `rgba(${channels.join(",")},${rgba[4]})` : color;
-    }
-    const scenePaint = homeLight ? homeLightPaint : color => color;
-    let sceneWidth = 520;
-    let renderer = createMeshRenderer(sceneWidth);
-    const meshes = {
-      laptop: makeLaptop(), cap: makeCap(), book: makeBook(artColor("#819de4")),
-      book2: makeBook(artColor("#ed91a9")), page: makeTurningPage(),
-      pencil: makePencil(), diploma: makeDiploma(), check: makeCheck(),
-      chip: makeChip(), database: makeDatabase(),
-    };
-    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    let frame = 0, last = -100, start = 0, elapsed = 0;
-    let pointerX = 0, pointerY = 0, targetX = 0, targetY = 0, visible = true;
-    function onPointer(event) {
-      const rect = canvas.getBoundingClientRect();
-      targetX = ((event.clientX-rect.left)/rect.width-.5)*2;
-      targetY = ((event.clientY-rect.top)/rect.height-.5)*2;
-    }
-    function onLeave() { targetX = 0; targetY = 0; }
-    function resize() {
-      // Measure the banner artwork container. Canvas backing dimensions must
-      // never determine its CSS size, especially on high-DPI displays.
-      const rect = canvas.parentElement.getBoundingClientRect();
-      if (!rect.width || !rect.height) return;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const width = Math.max(1,Math.round(rect.width*dpr));
-      const height = Math.max(1,Math.round(rect.height*dpr));
-      const nextSceneWidth = Math.max(520,Math.min(1400,Math.round(rect.width/rect.height*230)));
-      if (canvas.width === width && canvas.height === height && sceneWidth === nextSceneWidth) return;
-      if (sceneWidth !== nextSceneWidth) {
-        sceneWidth = nextSceneWidth;
-        renderer = createMeshRenderer(sceneWidth);
-      }
-      canvas.width = width;
-      canvas.height = height;
-      draw(elapsed);
-    }
-    function draw(t) {
-      ctx.setTransform(1,0,0,1,0,0);
-      ctx.clearRect(0,0,canvas.width,canvas.height);
-      const k = Math.min(canvas.width/sceneWidth,canvas.height/230);
-      const spread = sceneWidth/520;
-      ctx.setTransform(k,0,0,k,(canvas.width-sceneWidth*k)/2,(canvas.height-230*k)/2);
-      drawCircuitBackdrop(ctx,sceneWidth,t,scenePaint);
-      // Stretch the ribbon and atmospheric lighting across the available
-      // space while keeping the individual 3D objects in proportion.
-      ctx.save();
-      ctx.scale(spread,1);
-      [[270,137,190,"145,157,245",.19],[410,65,100,"244,131,164",.12],
-        [105,161,90,"125,175,246",.12]].forEach(([x,y,r,color,alpha]) => {
-        const glow = ctx.createRadialGradient(x,y,0,x,y,r);
-        glow.addColorStop(0,scenePaint("rgba("+color+","+alpha+")"));
-        glow.addColorStop(1,scenePaint("rgba("+color+",0)"));
-        ctx.fillStyle = glow;
-        ctx.fillRect(x-r,y-r,r*2,r*2);
-      });
-      // Layered highlights give the flowing ribbon a soft, folded surface.
-      const wave = Math.sin(t*.5)*3;
-      for (let band = 0; band < 17; band++) {
-        const offset = (band-8)*.9;
-        const ribbon = ctx.createLinearGradient(0,170,520,70);
-const shine = .13+.22*Math.sin(band/16*Math.PI);
-  ribbon.addColorStop(0,scenePaint("rgba(132,157,226,.04)"));
-  ribbon.addColorStop(.34,scenePaint("rgba(133,170,239,"+shine+")"));
-  ribbon.addColorStop(.57,scenePaint("rgba(188,159,226,"+shine+")"));
-  ribbon.addColorStop(.8,scenePaint("rgba(244,131,164,"+shine+")"));
-  ribbon.addColorStop(1,scenePaint("rgba(132,157,226,.04)"));
-        ctx.beginPath();
-        ctx.moveTo(-15,175+offset);
-        ctx.bezierCurveTo(80,204+offset,110,112+offset+wave,205,148+offset);
-        ctx.bezierCurveTo(314,193+offset+wave,370,172+offset,425,118+offset);
-        ctx.bezierCurveTo(469,76+offset,492,77+offset,535,88+offset);
-        ctx.strokeStyle = ribbon;
-        ctx.lineWidth = 1.25;
-        ctx.stroke();
-      }
-      if (homeLight && homePalette?.accent) {
-        ctx.save();
-        ctx.beginPath();
-        ctx.moveTo(-15,175);
-        ctx.bezierCurveTo(80,204,110,112+wave,205,148);
-        ctx.bezierCurveTo(314,193+wave,370,172,425,118);
-        ctx.bezierCurveTo(469,76,492,77,535,88);
-        ctx.strokeStyle = homePalette.accent;
-        ctx.globalAlpha = .65;
-        ctx.lineWidth = 1;
-        ctx.stroke();
-        ctx.restore();
-      }
-      const sin = Math.sin, cos = Math.cos;
-      const chipLight = .15+.035*sin(t*1.7);
-      const chipGlow = ctx.createRadialGradient(340,30,1,340,30,32);
-      chipGlow.addColorStop(0,scenePaint(artRgba(126,216,223,chipLight)));
-      chipGlow.addColorStop(1,scenePaint(artRgba(126,216,223,0)));
-      ctx.fillStyle = chipGlow;
-      ctx.fillRect(308,0,64,62);
-      // A soft pool of light beneath the focal object.
-      ctx.save();
-      ctx.translate(267,196);
-      ctx.scale(76,10);
-      const pool = ctx.createRadialGradient(0,0,.1,0,0,1);
-      pool.addColorStop(0,scenePaint(artRgba(143,174,255,.28)));
-      pool.addColorStop(.55,scenePaint(artRgba(175,146,232,.12)));
-      pool.addColorStop(1,scenePaint(artRgba(175,146,232,0)));
-      ctx.fillStyle = pool;
-      ctx.fillRect(-1,-1,2,2);
-      ctx.restore();
-      // A small travelling highlight follows the ribbon.
-      const travel = (t*.11)%1;
-      const tx = travel*520;
-      const ty = 155-48*travel+22*sin(travel*Math.PI*3);
-      const glint = ctx.createRadialGradient(tx,ty,0,tx,ty,9);
-      glint.addColorStop(0,scenePaint(artRgba(255,219,232,.85)));
-      glint.addColorStop(.25,scenePaint(artRgba(244,153,186,.35)));
-      glint.addColorStop(1,scenePaint(artRgba(244,153,186,0)));
-      ctx.fillStyle = glint;
-      ctx.fillRect(tx-9,ty-9,18,18);
-      // Soft shadows anchor the objects to the illustrated space.
-      [[100,192,39,6],[267,189,62,8],[143,82,30,5],[432,79,33,5]].forEach(([x,y,rx,ry]) => {
-        ctx.save();
-        ctx.translate(x,y);
-        ctx.scale(rx,ry);
-        const shadow = ctx.createRadialGradient(0,0,0,0,0,1);
-        shadow.addColorStop(0,scenePaint(artRgba(5,10,25,.45)));
-        shadow.addColorStop(1,scenePaint(artRgba(5,10,25,0)));
-        ctx.fillStyle = shadow;
-        ctx.fillRect(-1,-1,2,2);
-        ctx.restore();
-      });
-      ctx.restore();
-      renderer.clear();
-      // Pointer movement adds a restrained change of viewpoint.
-      pointerX += (targetX-pointerX)*.045;
-      pointerY += (targetY-pointerY)*.045;
-      function place(mesh,x,y,angles,scale = 1,swing = 0,depth = 1) {
-        const size = 1+Math.min(.2,(spread-1)*.18);
-        drawMesh(renderer,mesh,x*spread+pointerX*depth*3,y+pointerY*depth*2,
-          [angles[0]+pointerY*depth*.035,angles[1]+pointerX*depth*.055,angles[2]],scale*size,swing,
-          homeLight ? homeLightPaint : undefined, homeLight);
-      }
-      // Each object has its own motion and period.
-      // Separate 3D scenes for Home and Task pages.
-
-  // ORIGINAL HOME ANIMATION — KEEP UNCHANGED
-  const smooth = n => {
-    const v = Math.max(0, Math.min(1, n));
-    return v * v * (3 - 2 * v);
-  };
-
-  place(meshes.check,48,103,[.15,.3,.12+sin(t*.8)*.04],1.18,0,.5);
-  place(meshes.cap,144+3*sin(t*.45),54+2*cos(t*.6),[.48+sin(t*.7)*.07,-.3+sin(t*.45)*.22,-.12],1.3,sin(t*1.4)*.14,.8);
-  place(meshes.chip,340,31,[.6,-.28+sin(t*.65)*.08,.12],.87,0,.7);
-  place(meshes.database,367,111,[.5,-.2+sin(t*.5)*.06,-.1],1.02,0,.9);
-
-  const bookCycle = t % 16;
-  const turn = smooth((bookCycle-2)/2)*(1-smooth((bookCycle-5)/2));
-  const secondTurn = smooth((bookCycle-9)/2)*(1-smooth((bookCycle-12)/2));
-  const secondBookAngles = [.5,-.38+sin(t*.55)*.1,.15+sin(t*.55)*.05];
-
-  place(meshes.book2,432,49,secondBookAngles,1.2,0,.7);
-  place(turnPage(meshes.page,Math.PI*secondTurn),432,49,secondBookAngles,1.2,0,.7);
-
-  const bookAngles = [.55+sin(t*.75)*.045,-.32,-.13+sin(t*.6)*.045];
-  const bookX = 99+cos(t*.6)*1.5;
-
-  place(meshes.book,bookX,169,bookAngles,1.28,0,1.1);
-  place(turnPage(meshes.page,Math.PI*turn),bookX,169,bookAngles,1.28,0,1.1);
-
-  const laptopAngles = [.47,-.32+sin(t*.35)*.065,-.12+sin(t*.5)*.018];
-
-  place(meshes.laptop,267,147,laptopAngles,1.34,0,1);
-  place(makeScreenGlint((1-cos(t*.8))/2),267,147,laptopAngles,1.34,0,1);
-  place(meshes.diploma,395+2*sin(t*.65),186,[.55,-.2,1.06+sin(t*.65)*.1],1.25,0,.85);
-  place(meshes.pencil,474,128,[.15,.2+sin(t*.9)*.4,-.52],1.35,0,.8);
-      renderer.paint(ctx);
-      [[28,49],[202,24],[355,38],[490,64],[456,186],[180,196]].forEach(([x,y],i) => {
-        x *= spread;
-        const r = 3.5+1.4*sin(t*1.5+i*1.7);
-        const sparkle = ctx.createRadialGradient(x,y,0,x,y,r*3);
-        sparkle.addColorStop(0,scenePaint("rgba(255,208,226,.35)"));
-        sparkle.addColorStop(1,scenePaint("rgba(255,208,226,0)"));
-ctx.fillStyle = sparkle;
-        ctx.fillRect(x-r*3,y-r*3,r*6,r*6);
-        ctx.fillStyle = scenePaint("rgba(247,188,211,"+(.55+.2*cos(t*1.5+i))+")");
-        ctx.beginPath();
-        ctx.moveTo(x,y-r*1.7); ctx.lineTo(x+r*.45,y-r*.45);
-        ctx.lineTo(x+r*1.4,y); ctx.lineTo(x+r*.45,y+r*.45);
-        ctx.lineTo(x,y+r*1.7); ctx.lineTo(x-r*.45,y+r*.45);
-        ctx.lineTo(x-r*1.4,y); ctx.lineTo(x-r*.45,y-r*.45);
-        ctx.closePath(); ctx.fill();
-      });
-    }
-    function animate(now) {
-      if (!visible || document.hidden) return;
-      if (!start) start = now;
-      if (now-last >= 32) {
-        elapsed = (now-start)/1000;
-        draw(elapsed);
-        last = now;
-      }
-      frame = requestAnimationFrame(animate);
-    }
-    function updateMotion() {
-      cancelAnimationFrame(frame);
-      if (motion.matches) draw(0);
-      else { start = 0; last = -100; frame = requestAnimationFrame(animate); }
-    }
-    const observer = new ResizeObserver(resize);
-    observer.observe(canvas.parentElement);
-    function resume() {
-      cancelAnimationFrame(frame);
-      if (visible && !document.hidden && !motion.matches) {
-        start = 0; last = -100; frame = requestAnimationFrame(animate);
-      }
-    }
-    const visibility = new IntersectionObserver(([entry]) => {
-      visible = entry.isIntersecting;
-      resume();
-    });
-    visibility.observe(canvas.parentElement);
-    canvas.addEventListener("pointermove",onPointer);
-    canvas.addEventListener("pointerleave",onLeave);
-    document.addEventListener("visibilitychange",resume);
-    resize();
-    updateMotion();
-    motion.addEventListener("change",updateMotion);
-    return () => {
-      cancelAnimationFrame(frame);
-      observer.disconnect();
-      visibility.disconnect();
-      canvas.removeEventListener("pointermove",onPointer);
-      canvas.removeEventListener("pointerleave",onLeave);
-      document.removeEventListener("visibilitychange",resume);
-      motion.removeEventListener("change",updateMotion);
-    };
-  }, [theme]);
-  return <div className="tm-art" aria-hidden="true"><canvas ref={canvasRef}/></div>;
+  return embedded ? mark : (
+    <svg viewBox="185 95 950 935" className="tm-tree" aria-hidden="true">{mark}</svg>
+  );
 }
 
 function TeamBanner({
@@ -815,7 +212,417 @@ function TeamBanner({
 <p>{tagline}</p>
         <span className="tm-role"><UsersRound size={21}/> Role: Team Member</span>
       </div>
-      <BannerArtwork theme={theme}/>
+    <div className="tm-education-art" aria-hidden="true">
+      <style>{`
+.tm-education-art {
+  --edu-hi: color-mix(in srgb, var(--n-action) 62%, var(--n-text));
+  --edu-mid: color-mix(in srgb, var(--n-action) 55%, var(--n-raised));
+  --edu-low: color-mix(in srgb, var(--n-muted) 65%, var(--n-nav));
+  --edu-deep: var(--n-nav);
+  --edu-paper: color-mix(in srgb, var(--n-action) 54%, var(--n-raised));
+  --edu-paper-shade: color-mix(in srgb, var(--n-action) 38%, var(--n-raised));
+  --edu-accent: var(--n-accent);
+  flex: 1 1 0;
+  align-self: stretch;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.tm-dashboard[data-theme="silver"] .tm-education-art {
+  --edu-hi: color-mix(in srgb, var(--n-raised) 75%, var(--n-text));
+  --edu-mid: color-mix(in srgb, var(--n-muted) 65%, var(--n-raised));
+  --edu-low: var(--n-text);
+  --edu-deep: var(--n-text);
+  --edu-paper: var(--n-raised);
+  --edu-paper-shade: var(--n-base);
+}
+.tm-dashboard.tm-home-page[data-theme="dark"] {
+  --tm-relief-top: color-mix(in srgb, var(--n-action) 22%, transparent);
+  --tm-relief-edge: color-mix(in srgb, var(--n-base) 82%, black);
+  --tm-relief-shadow: color-mix(in srgb, var(--n-base) 75%, transparent);
+}
+.tm-dashboard.tm-home-page[data-theme="dark"] .tm-stat,
+.tm-dashboard.tm-home-page[data-theme="dark"] .tm-card {
+  box-shadow: inset 1px 2px 2px var(--tm-relief-top),
+    inset -1px -3px 4px var(--tm-relief-edge),
+    0 3px 0 color-mix(in srgb, var(--n-nav) 70%, var(--n-base)),
+    0 9px 20px var(--tm-relief-shadow);
+}
+.tm-dashboard.tm-home-page[data-theme="dark"] .tm-stat:hover,
+.tm-dashboard.tm-home-page[data-theme="dark"] .tm-card:hover {
+  box-shadow: inset 1px 2px 2px var(--tm-relief-top),
+    inset -1px -3px 4px var(--tm-relief-edge), 0 12px 25px var(--tm-relief-shadow);
+}
+.tm-dashboard.tm-home-page[data-theme="dark"] .tm-stat-icon {
+  padding: 7px;
+  border-radius: 14px;
+  background: linear-gradient(145deg, var(--n-raised), var(--n-nav));
+  box-shadow: inset 1px 1px 2px var(--tm-relief-top),
+    inset -1px -2px 3px var(--tm-relief-edge), 0 3px 5px var(--tm-relief-shadow);
+  filter: none;
+}
+.tm-dashboard.tm-home-page[data-theme="dark"] .tm-stat-icon svg {
+  width: clamp(28px, 2.7vw, 42px);
+  height: clamp(28px, 2.7vw, 42px);
+  filter: drop-shadow(0 1px 1px var(--tm-relief-edge));
+}
+.tm-dashboard.tm-home-page[data-theme="dark"] .tm-empty {
+  border-radius: 15px;
+  background: color-mix(in srgb, var(--n-base) 72%, var(--n-surface));
+  box-shadow: inset 1px 3px 6px var(--tm-relief-shadow), inset -1px -1px 2px var(--tm-relief-top);
+}
+.tm-dashboard.tm-home-page[data-theme="dark"] .tm-role {
+  background: linear-gradient(145deg, var(--n-raised), var(--n-nav));
+  box-shadow: inset 1px 1px 2px var(--tm-relief-top),
+    inset -1px -2px 3px var(--tm-relief-edge), 0 3px 6px var(--tm-relief-shadow);
+}
+.tm-dashboard.tm-home-page[data-theme="silver"] {
+  --tm-relief-top: color-mix(in srgb, var(--n-raised) 85%, white);
+  --tm-relief-edge: color-mix(in srgb, var(--n-muted) 23%, var(--n-nav));
+  --tm-relief-shadow: color-mix(in srgb, var(--n-muted) 27%, transparent);
+}
+.tm-dashboard.tm-home-page[data-theme="silver"] :is(.tm-stat, .tm-card) {
+  border-color: color-mix(in srgb, var(--n-muted) 26%, var(--n-nav));
+  box-shadow: inset 1px 2px 2px var(--tm-relief-top),
+    inset -1px -2px 3px var(--tm-relief-edge),
+    0 3px 0 color-mix(in srgb, var(--n-muted) 20%, var(--n-nav)),
+    0 9px 20px var(--tm-relief-shadow);
+}
+.tm-dashboard.tm-home-page[data-theme="silver"] :is(.tm-stat, .tm-card):hover {
+  box-shadow: inset 1px 2px 2px var(--tm-relief-top),
+    inset -1px -2px 3px var(--tm-relief-edge), 0 12px 25px var(--tm-relief-shadow);
+}
+.tm-dashboard.tm-home-page[data-theme="silver"] .tm-stat-icon {
+  padding: 7px;
+  border-radius: 14px;
+  background: linear-gradient(145deg, var(--n-raised), var(--n-nav));
+  box-shadow: inset 1px 1px 2px var(--tm-relief-top),
+    inset -1px -2px 3px var(--tm-relief-edge), 0 3px 5px var(--tm-relief-shadow);
+  filter: none;
+}
+.tm-dashboard.tm-home-page[data-theme="silver"] .tm-stat-icon svg {
+  width: clamp(28px, 2.7vw, 42px);
+  height: clamp(28px, 2.7vw, 42px);
+  filter: drop-shadow(0 1px 1px var(--tm-relief-edge));
+}
+.tm-dashboard.tm-home-page[data-theme="silver"] .tm-empty {
+  border-radius: 15px;
+  background: color-mix(in srgb, var(--n-nav) 55%, var(--n-surface));
+  box-shadow: inset 1px 3px 6px var(--tm-relief-shadow), inset -1px -1px 2px var(--tm-relief-top);
+}
+.tm-dashboard[data-theme="silver"] .tm-edu-dark-detail { display: none; }
+.tm-dashboard[data-theme="silver"] .tm-edu-document-rays { display: inline; stroke: var(--n-accent); }
+.tm-dashboard[data-theme="dark"] .tm-education-art {
+  --edu-deep: color-mix(in srgb, var(--n-base) 65%, var(--n-nav));
+  --edu-low: color-mix(in srgb, var(--n-nav) 66%, var(--n-action));
+  --edu-mid: color-mix(in srgb, var(--n-action) 50%, var(--n-raised));
+  --edu-hi: color-mix(in srgb, var(--n-action) 72%, var(--n-text));
+}
+.tm-dashboard[data-theme="dark"] .tm-edu-monitor .tm-edu-screen {
+  fill: var(--n-action);
+}
+.tm-dashboard[data-theme="dark"] .tm-edu-checklist-line { fill: var(--n-action); }
+.tm-dashboard[data-theme="dark"] .tm-edu-cap .tm-edu-cap-top {
+  fill: url(#tm-edu-clay-cap);
+}
+.tm-education-art {
+  --edu-book-light: var(--n-raised);
+  --edu-book-edge: color-mix(in srgb, var(--n-muted) 32%, var(--n-raised));
+}
+.tm-dashboard[data-theme="dark"] .tm-education-art {
+  --edu-book-light: var(--n-text);
+  --edu-book-edge: color-mix(in srgb, var(--n-action) 55%, var(--n-raised));
+}
+.tm-education-art svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-height: 230px;
+}
+.tm-education-art .tm-edu-brand-face { color: var(--n-accent); }
+.tm-education-art .tm-edu-brand-edge { color: var(--edu-deep); }
+.tm-education-art .tm-edu-enter,
+.tm-education-art .tm-edu-idle {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.tm-education-art .tm-edu-enter {
+  animation: tm-edu-emerge .95s cubic-bezier(.18,.72,.22,1) var(--enter-delay) both;
+}
+.tm-education-art .tm-edu-document { --enter-delay: .82s; --enter-x: 220px; --enter-y: 91px; --enter-angle: -12deg; }
+.tm-education-art .tm-edu-monitor { --enter-delay: 1.1s; --enter-x: 0px; --enter-y: 95px; --enter-angle: 7deg; }
+.tm-education-art .tm-edu-cap { --enter-delay: 1.38s; --enter-x: -4px; --enter-y: 101px; --enter-angle: -10deg; }
+.tm-education-art .tm-edu-phone { --enter-delay: 1.66s; --enter-x: -170px; --enter-y: 95px; --enter-angle: 10deg; }
+.tm-education-art .tm-edu-holder { --enter-delay: 1.94s; --enter-x: 173px; --enter-y: 32px; --enter-angle: -7deg; }
+.tm-education-art .tm-edu-pencil-one { --enter-delay: 2.18s; --enter-x: 170px; --enter-y: 40px; --enter-angle: -12deg; }
+.tm-education-art .tm-edu-pencil-two { --enter-delay: 2.36s; --enter-x: 160px; --enter-y: 42px; --enter-angle: 12deg; }
+.tm-education-art .tm-edu-stack { --enter-delay: 2.55s; --enter-x: -190px; --enter-y: 12px; --enter-angle: 7deg; }
+.tm-education-art .tm-edu-idle {
+  filter: drop-shadow(1px 3px 2px color-mix(in srgb, var(--n-base) 65%, transparent));
+  animation: tm-edu-float 4.8s ease-in-out 3.55s infinite;
+}
+.tm-edu-cap .tm-edu-idle { animation-duration: 5.8s; }
+.tm-edu-document .tm-edu-idle { animation-duration: 5.4s; }
+.tm-edu-phone .tm-edu-idle { animation-duration: 4.2s; }
+.tm-edu-stack .tm-edu-idle { animation-duration: 6s; }
+.tm-edu-pencils .tm-edu-idle { animation-delay: 3.8s; }
+.tm-edu-book-leaf, .tm-edu-book-right {
+  transform-box: fill-box;
+}
+.tm-edu-book-leaf {
+  transform-origin: right center;
+  animation: tm-edu-open .8s cubic-bezier(.24,.65,.24,1) both,
+    tm-edu-page-idle 5.8s ease-in-out 3.7s infinite;
+}
+.tm-edu-book-right {
+  transform-origin: left center;
+  animation: tm-edu-right-open .8s cubic-bezier(.24,.65,.24,1) both;
+}
+@keyframes tm-edu-right-open {
+  from { transform: perspective(170px) rotateY(-24deg); }
+  to { transform: perspective(170px) rotateY(0); }
+}
+@keyframes tm-edu-page-idle {
+  0%, 100% { transform: perspective(170px) rotateY(0); }
+  50% { transform: perspective(170px) rotateY(2deg); }
+}
+.tm-edu-open-book { transform-box: fill-box; transform-origin: center; }
+.tm-education-art .tm-edu-open-book {
+  animation: tm-edu-book-breathe 5.2s ease-in-out 3.55s infinite;
+}
+@keyframes tm-edu-emerge {
+  0% { opacity: 0; transform: perspective(420px) translate(var(--enter-x), var(--enter-y)) rotateX(18deg) rotateY(var(--enter-angle)) rotate(var(--enter-angle)) scale(.18); }
+  16% { opacity: 1; }
+  82% { opacity: 1; transform: perspective(420px) translate(0,-1px) rotateX(0) rotateY(0) rotate(0) scale(1.01); }
+  100% { opacity: 1; transform: perspective(420px) translate(0,0) rotateX(0) rotateY(0) rotate(0) scale(1); }
+}
+@keyframes tm-edu-open {
+  from { transform: perspective(170px) rotateY(175deg); }
+  to { transform: perspective(170px) rotateY(0deg); }
+}
+@keyframes tm-edu-float {
+  0%, 100% { transform: translateY(0) rotate(0); }
+  50% { transform: translateY(-2.5px) rotate(.6deg); }
+}
+@keyframes tm-edu-book-breathe {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-1.5px); }
+}
+@media (max-width: 560px) {
+  .tm-education-art { flex: none; width: 100%; height: 120px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tm-education-art *, .tm-education-art *::before, .tm-education-art *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+`}</style>
+      <svg viewBox="0 0 620 210" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="tm-edu-body" x2=".8" y2="1">
+            <stop stopColor="var(--edu-hi)"/><stop offset=".5" stopColor="var(--edu-mid)"/><stop offset="1" stopColor="var(--edu-low)"/>
+          </linearGradient>
+          <linearGradient id="tm-edu-paper" x2=".8" y2="1">
+            <stop stopColor="var(--edu-paper)"/><stop offset="1" stopColor="var(--edu-paper-shade)"/>
+          </linearGradient>
+          <linearGradient id="tm-edu-dark" x2=".7" y2="1">
+            <stop stopColor="var(--edu-mid)"/><stop offset="1" stopColor="var(--edu-deep)"/>
+          </linearGradient>
+          <radialGradient id="tm-edu-shadow">
+            <stop stopColor="var(--edu-low)" stopOpacity=".45"/><stop offset="1" stopColor="var(--edu-low)" stopOpacity="0"/>
+          </radialGradient>
+          <radialGradient id="tm-edu-surface" cx="25%" cy="15%" r="95%">
+            <stop stopColor="var(--edu-hi)"/><stop offset=".48" stopColor="var(--edu-mid)"/>
+            <stop offset="1" stopColor="var(--edu-low)"/>
+          </radialGradient>
+          <linearGradient id="tm-edu-clay-screen" x1="0" y1="0" x2=".8" y2="1">
+            <stop stopColor="var(--edu-hi)"/><stop offset=".35" stopColor="var(--edu-mid)"/>
+            <stop offset="1" stopColor="var(--edu-low)"/>
+          </linearGradient>
+          <radialGradient id="tm-edu-clay-cap" cx="23%" cy="10%" r="100%">
+            <stop stopColor="var(--edu-mid)"/><stop offset=".5" stopColor="var(--edu-low)"/>
+            <stop offset="1" stopColor="var(--edu-deep)"/>
+          </radialGradient>
+          <linearGradient id="tm-edu-bevel" x2=".2" y2="1">
+            <stop stopColor="var(--edu-hi)"/><stop offset=".24" stopColor="var(--edu-mid)"/>
+            <stop offset=".77" stopColor="var(--edu-low)"/><stop offset="1" stopColor="var(--edu-deep)"/>
+          </linearGradient>
+          <linearGradient id="tm-book-left-paper" x1="0" y1=".15" x2="1" y2=".7">
+            <stop stopColor="var(--edu-book-edge)"/>
+            <stop offset=".23" stopColor="var(--edu-book-light)"/>
+            <stop offset=".62" stopColor="var(--edu-book-light)"/>
+            <stop offset="1" stopColor="var(--edu-book-edge)"/>
+          </linearGradient>
+          <linearGradient id="tm-book-right-paper" x1="0" y1=".7" x2="1" y2=".1">
+            <stop stopColor="var(--edu-book-edge)"/>
+            <stop offset=".32" stopColor="var(--edu-book-light)"/>
+            <stop offset=".75" stopColor="var(--edu-book-light)"/>
+            <stop offset="1" stopColor="var(--edu-book-edge)"/>
+          </linearGradient>
+          <linearGradient id="tm-book-page-stack" x1="0" y1="0" x2=".15" y2="1">
+            <stop stopColor="var(--edu-book-light)"/>
+            <stop offset=".38" stopColor="var(--edu-book-edge)"/>
+            <stop offset=".52" stopColor="var(--edu-book-light)"/>
+            <stop offset="1" stopColor="var(--edu-low)"/>
+          </linearGradient>
+        </defs>
+        <g className="tm-edu-enter tm-edu-document">
+          <g className="tm-edu-idle">
+            <g className="tm-edu-dark-detail tm-edu-document-rays" fill="none" stroke="var(--edu-accent)" strokeWidth="4" strokeLinecap="round">
+              <path d="M18 60 L9 55 M18 69 L6 70 M20 78 L11 85"/>
+            </g>
+            <g transform="rotate(-9 79 75)">
+              <rect x="35" y="28" width="92" height="111" rx="10" fill="var(--edu-low)"/>
+              <rect x="33" y="23" width="92" height="112" rx="10" fill="url(#tm-edu-bevel)"/>
+              <rect x="37" y="27" width="84" height="103" rx="7" fill="url(#tm-edu-surface)"/>
+              <path d="M43 29 H112" stroke="var(--edu-hi)" strokeWidth="2" strokeLinecap="round" opacity=".7"/>
+              {[47,57,67].map((x,i) => <circle key={x} cx={x} cy="36" r="2.4" fill={i === 0 ? "var(--edu-accent)" : "var(--edu-paper)"}/>)}
+              {[53,70,87,104].map(y => <g key={y}>
+                <rect x="44" y={y+2} width="7" height="7" rx="2" fill="var(--edu-low)"/>
+                <rect x="44" y={y} width="7" height="7" rx="2" fill="var(--edu-accent)"/>
+                <rect x="56" y={y+2} width="54" height="6" rx="3" fill="var(--edu-low)"/>
+                <rect className="tm-edu-checklist-line" x="56" y={y} width="54" height="6" rx="3" fill="url(#tm-edu-paper)"/>
+              </g>)}
+            </g>
+          </g>
+        </g>
+        <g className="tm-edu-enter tm-edu-monitor">
+          <g className="tm-edu-idle">
+            <ellipse cx="310" cy="160" rx="100" ry="10" fill="url(#tm-edu-shadow)"/>
+            <ellipse cx="310" cy="152" rx="40" ry="6" fill="var(--edu-low)"/>
+            <path d="M290 125 L286 148 Q309 155 334 148 L326 125Z" fill="url(#tm-edu-bevel)"/>
+            <rect x="208" y="16" width="206" height="119" rx="14" fill="var(--edu-low)"/>
+            <rect x="207" y="11" width="206" height="119" rx="14" fill="url(#tm-edu-bevel)"/>
+            <rect x="213" y="17" width="194" height="106" rx="10" fill="var(--edu-deep)"/>
+            <rect className="tm-edu-screen" x="217" y="21" width="186" height="98" rx="7" fill="url(#tm-edu-paper)"/>
+            <path d="M224 15 H395" stroke="var(--edu-hi)" strokeWidth="2" strokeLinecap="round" opacity=".7"/>
+            <g className="tm-edu-dark-detail" fill="none" strokeLinecap="round">
+              <path d="M211 111 V28 Q211 15 225 15 H393" stroke="var(--edu-hi)" strokeWidth="2.5" opacity=".65"/>
+              <path d="M220 111 Q223 117 233 117 H395" stroke="var(--edu-low)" strokeWidth="3" opacity=".7"/>
+              <path d="M222 31 Q222 25 230 25 H392" stroke="var(--edu-hi)" strokeWidth="2" opacity=".45"/>
+              <path d="M224 125 H396" stroke="var(--edu-deep)" strokeWidth="2" opacity=".65"/>
+            </g>
+
+          </g>
+        </g>
+        <g className="tm-edu-enter tm-edu-cap">
+          <g className="tm-edu-idle">
+            {/* Reuse the same tree mark rendered in the Team Member navbar. */}
+            <g className="tm-edu-brand-mark" transform="translate(280 30)">
+              <g className="tm-edu-brand-edge" transform="translate(1.5 3) scale(.06316) translate(-185 -95)"><NexusTree embedded/></g>
+              <g className="tm-edu-brand-face" transform="scale(.06316) translate(-185 -95)"><NexusTree embedded/></g>
+            </g>
+            <g className="tm-edu-brand-mark" transform="translate(158 40)">
+              <ellipse cx="17" cy="37" rx="18" ry="4" fill="url(#tm-edu-shadow)"/>
+              <g className="tm-edu-brand-edge" transform="translate(1 2) scale(.03579) translate(-185 -95)"><NexusTree embedded/></g>
+              <g className="tm-edu-brand-face" transform="scale(.03579) translate(-185 -95)"><NexusTree embedded/></g>
+            </g>
+          </g>
+        </g>
+        <g className="tm-edu-enter tm-edu-phone">
+          <g className="tm-edu-idle">
+            <g transform="rotate(10 480 72)">
+              <rect x="451" y="22" width="55" height="99" rx="10" fill="var(--edu-low)"/>
+              <rect x="449" y="19" width="55" height="99" rx="10" fill="url(#tm-edu-bevel)"/>
+              <rect x="453" y="24" width="47" height="85" rx="7" fill="var(--edu-deep)"/>
+              <rect x="456" y="28" width="41" height="77" rx="5" fill="url(#tm-edu-paper)"/>
+              <path className="tm-edu-dark-detail" d="M452 90 V32 Q452 22 462 22 H488"
+                fill="none" stroke="var(--edu-hi)" strokeWidth="2" strokeLinecap="round" opacity=".65"/>
+              <circle cx="476.5" cy="68" r="14" fill="var(--edu-low)"/>
+              <circle cx="476.5" cy="65" r="14" fill="var(--edu-accent)"/>
+              <path d="M473 57 L484 66 473 75Z" fill="var(--edu-paper)" strokeLinejoin="round"/>
+              <path d="M471 112 H482" stroke="var(--edu-deep)" strokeWidth="2" strokeLinecap="round"/>
+            </g>
+          </g>
+        </g>
+        <g className="tm-edu-enter tm-edu-stack">
+          <g className="tm-edu-idle">
+            <ellipse cx="500" cy="196" rx="72" ry="8" fill="url(#tm-edu-shadow)"/>
+            {[2,1,0].map((i) => <g key={i} transform={`translate(${i === 1 ? 5 : i === 2 ? -3 : 0} ${i * 16})`}>
+              <ellipse cx="499" cy="159" rx="63" ry="5" fill="url(#tm-edu-shadow)"/>
+              {/* Back cover, rounded spine, page block and front cover. */}
+              <path d="M445 142 Q437 142 437 149 L437 154 Q438 161 447 161
+                L552 159 Q558 159 562 153 L556 140Z" fill="url(#tm-edu-dark)"/>
+              <path d="M448 145 Q443 145 442 149 Q441 155 448 157
+                Q491 159 552 155 Q556 154 558 150 L553 143Z" fill="url(#tm-book-page-stack)"/>
+              {[0,1,2,3].map(line => <path key={line}
+                d={`M448 ${148+line*2.3} Q493 ${150+line*2.3} 554 ${146+line*2.3}`}
+                fill="none" stroke="var(--edu-low)" strokeWidth=".7" opacity=".65" strokeLinecap="round"/>)}
+              <path d="M445 140 Q437 141 437 149 Q437 157 445 160 L449 157
+                Q442 155 443 150 Q443 145 449 144Z" fill="url(#tm-edu-body)"/>
+              <path d="M441 141 Q441 138 447 138 L547 135 Q553 135 556 138
+                L561 142 Q563 145 557 146 L449 150 Q442 150 441 146Z" fill="url(#tm-edu-bevel)"/>
+              <path d="M448 141 Q491 140 549 137 M449 148 Q494 148 557 144"
+                fill="none" stroke="var(--edu-hi)" strokeWidth="1.1" opacity=".65" strokeLinecap="round"/>
+            </g>)}
+          </g>
+        </g>
+        <g className="tm-edu-enter tm-edu-holder">
+          <g className="tm-edu-idle">
+            <ellipse cx="130.5" cy="124" rx="22.5" ry="6" fill="var(--edu-low)"/>
+          </g>
+        </g>
+        <g className="tm-edu-enter tm-edu-pencil-one">
+          <g className="tm-edu-idle">
+            <g transform="rotate(-12 131 128)">
+              <path d="M119 146 L114 90 118 81 122 90 128 146Z" fill="var(--edu-accent)"/>
+              <path d="M114 90 L118 81 122 90Z" fill="var(--edu-paper-shade)"/>
+            </g>
+          </g>
+        </g>
+        <g className="tm-edu-enter tm-edu-pencil-two">
+          <g className="tm-edu-idle">
+            <g transform="rotate(12 136 128)">
+              <path d="M132 146 L137 86 142 77 145 87 141 146Z" fill="url(#tm-edu-body)"/>
+              <path d="M137 86 L142 77 145 87Z" fill="var(--edu-accent)"/>
+            </g>
+          </g>
+        </g>
+        <g className="tm-edu-enter tm-edu-holder">
+          <g className="tm-edu-idle">
+            <ellipse cx="130" cy="190" rx="30" ry="6" fill="url(#tm-edu-shadow)"/>
+            <path d="M108 124 L113 184 Q130 194 147 184 L153 124Z" fill="url(#tm-edu-body)"/>
+            <path d="M114 132 Q115 164 119 182" stroke="var(--edu-hi)" strokeWidth="3" opacity=".45" strokeLinecap="round" fill="none"/>
+            <path d="M108 125 Q130 137 153 125" fill="none" stroke="var(--edu-hi)" strokeWidth="4"/>
+          </g>
+        </g>
+        <g className="tm-edu-open-book">
+          <ellipse cx="308" cy="199" rx="81" ry="9" fill="url(#tm-edu-shadow)"/>
+          <g transform="translate(308 172)">
+            <g className="tm-edu-book-right">
+              <path d="M0 25 C16 12 43 -1 66 3 Q70 4 71 9 L74 16 Q75 19 70 20 C42 15 19 24 0 32Z"
+                fill="url(#tm-edu-dark)"/>
+              <path d="M1 21 C18 5 34 -14 50 -18 Q54 -19 57 -15 L69 4 71 13 C47 8 22 19 1 28Z"
+                fill="url(#tm-book-page-stack)"/>
+              <path d="M3 23 C19 9 39 -10 55 -13 M4 25 C21 12 43 -5 61 -7 M5 28 C24 16 46 3 68 8 M6 30 C25 20 48 10 70 12"
+                fill="none" stroke="var(--edu-low)" strokeWidth=".9" opacity=".55" strokeLinecap="round"/>
+              <path d="M0 19 C9 6 25 -13 45 -22 Q50 -25 53 -20 C56 -12 61 -6 65 -3 Q68 0 64 2 C44 -1 20 9 0 26Z"
+                fill="url(#tm-book-right-paper)"/>
+              <path d="M7 16 C17 3 31 -12 46 -19" fill="none" stroke="var(--edu-book-light)"
+                strokeWidth="1.5" strokeLinecap="round" opacity=".8"/>
+            </g>
+            <path d="M-4 23 Q0 19 4 23 L5 30 Q0 35 -5 30Z" fill="url(#tm-edu-dark)"/>
+            <path d="M0 20 Q-1 26 0 31" fill="none" stroke="var(--edu-book-edge)" strokeWidth="1.6" strokeLinecap="round"/>
+            <g className="tm-edu-book-leaf">
+              <path d="M0 25 C-16 12 -43 -1 -66 3 Q-70 4 -71 9 L-74 16 Q-75 19 -70 20 C-42 15 -19 24 0 32Z"
+                fill="url(#tm-edu-dark)"/>
+              <path d="M-1 21 C-18 5 -34 -14 -50 -18 Q-54 -19 -57 -15 L-69 4 -71 13 C-47 8 -22 19 -1 28Z"
+                fill="url(#tm-book-page-stack)"/>
+              <path d="M-3 23 C-19 9 -39 -10 -55 -13 M-4 25 C-21 12 -43 -5 -61 -7 M-5 28 C-24 16 -46 3 -68 8 M-6 30 C-25 20 -48 10 -70 12"
+                fill="none" stroke="var(--edu-low)" strokeWidth=".9" opacity=".55" strokeLinecap="round"/>
+              <path d="M0 19 C-9 6 -25 -13 -45 -22 Q-50 -25 -53 -20 C-56 -12 -61 -6 -65 -3 Q-68 0 -64 2 C-44 -1 -20 9 0 26Z"
+                fill="url(#tm-book-left-paper)"/>
+              <path d="M-7 16 C-17 3 -31 -12 -46 -19" fill="none" stroke="var(--edu-book-light)"
+                strokeWidth="1.5" strokeLinecap="round" opacity=".8"/>
+            </g>
+          </g>
+        </g>
+      </svg>
+    </div>
     </section>
   );
 }
@@ -875,7 +682,118 @@ export function TeamMemberSidebar({ active, collapsed, onToggle }) {
   </aside>;
 }
 
+function dashboardDate(value) {
+  if (!value) return "Not set";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "Not set" : date.toLocaleDateString(undefined, {
+    day: "numeric", month: "short", year: "numeric",
+  });
+}
+
+function ProjectDescription({ description }) {
+  const [expanded, setExpanded] = useState(false);
+  const [overflow, setOverflow] = useState(false);
+  const ref = useRef(null);
+  useLayoutEffect(() => {
+    const element = ref.current;
+    if (!element) return;
+    const measure = () => {
+      const lineHeight = parseFloat(getComputedStyle(element).lineHeight);
+      if (lineHeight) setOverflow(element.scrollHeight > lineHeight * 2 + 1);
+    };
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    measure();
+    return () => observer.disconnect();
+  }, [description, expanded]);
+  return <div className="tm-preview-description">
+    <p ref={ref} className={expanded ? "" : "tm-description-clamp"}>{description || "Not available"}</p>
+    {overflow && <button type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+      {expanded ? "Show less" : "Read more"}
+    </button>}
+  </div>;
+}
+
+function taskIconFor(title) {
+  const name = String(title || "").toLowerCase();
+  if (/database|sql|schema|data model/.test(name)) return Database;
+  if (/api|code|integration|develop|program/.test(name)) return Code2;
+  if (/test|dashboard|monitor|ui|frontend/.test(name)) return Monitor;
+  if (/config|deploy|setup|build/.test(name)) return Settings;
+  return FileText;
+}
+
+function PhaseStatus({ status }) {
+  const value = String(status || "").toUpperCase();
+  const tone = value === "COMPLETED" ? "completed" : value === "IN_PROGRESS" ? "progress"
+    : ["PENDING", "INCOMPLETE", "TODO"].includes(value) ? "pending" : null;
+  return tone
+    ? <span className={'tm-phase-status tm-phase-' + tone}>{value.replaceAll("_", " ")}</span>
+    : <span>{value.replaceAll("_", " ") || "Not available"}</span>;
+}
+
+function DashboardCardStyles() {
+  return <style>{`
+    .tm-home-page .tm-panels { align-items: stretch; grid-template-columns: repeat(2,minmax(0,1fr)); }
+    .tm-home-page .tm-panels .tm-project-card { width: 100%; min-width: 0; }
+    .tm-home-page .tm-dashboard-task-list { display: grid; gap: 8px; margin-top: 12px; }
+    .tm-home-page .tm-dashboard-task { display: grid; grid-template-columns: 44px minmax(0,1fr) minmax(92px,27%);
+      align-items: start; gap: 12px; padding: 12px; border: 1px solid var(--tm-border);
+      border-radius: 13px; background: color-mix(in srgb,var(--n-raised) 48%,var(--n-surface)); }
+    .tm-home-page .tm-dashboard-task-icon { display: grid; place-items: center; width: 44px; height: 44px;
+      border-radius: 11px; color: var(--n-text); background: color-mix(in srgb,var(--n-action) 15%,var(--n-surface)); }
+    .tm-home-page .tm-dashboard-task h3 { margin: 0 0 3px; font-size: clamp(18px,1.45vw,24px); line-height: 1.2; overflow-wrap: anywhere; }
+    .tm-home-page .tm-task-meta { display: flex; align-items: flex-start; flex-direction: column; gap: 5px; }
+    .tm-home-page .tm-task-project { font-size: 13px; overflow-wrap: anywhere; margin-bottom: 2px; }
+    .tm-home-page .tm-task-badge { border: 1px solid var(--badge-edge); border-radius: 20px; padding: 2px 9px;
+      font-size: 12px; font-weight: 700; line-height: 1.5; color: var(--badge-ink); background: var(--badge-bg); white-space: nowrap; }
+    .tm-home-page .tm-badge-progress { --badge-bg: #E0C5FA; --badge-ink: #421263; --badge-edge: #D6B5F1; }
+    .tm-home-page .tm-badge-todo, .tm-home-page .tm-badge-medium { --badge-bg: #F8DEA0; --badge-ink: #634000; --badge-edge: #E8C46E; }
+    .tm-home-page .tm-badge-complete, .tm-home-page .tm-badge-low { --badge-bg: #C7EFBD; --badge-ink: #244B21; --badge-edge: #A5D999; }
+    .tm-home-page .tm-badge-high { --badge-bg: #FFD0D5; --badge-ink: #9B1531; --badge-edge: #F4A8B1; }
+    .tm-home-page[data-theme="dark"] .tm-badge-progress { --badge-bg: #493058; --badge-ink: #E8C2FF; --badge-edge: #82569A; }
+    .tm-home-page[data-theme="dark"] .tm-badge-todo, .tm-home-page[data-theme="dark"] .tm-badge-medium {
+      --badge-bg: #483527; --badge-ink: #FFE0A0; --badge-edge: #9E7545; }
+    .tm-home-page[data-theme="dark"] .tm-badge-complete, .tm-home-page[data-theme="dark"] .tm-badge-low {
+      --badge-bg: #263E32; --badge-ink: #BCECB4; --badge-edge: #54845F; }
+    .tm-home-page[data-theme="dark"] .tm-badge-high { --badge-bg: #4D3037; --badge-ink: #FFB9A8; --badge-edge: #965766; }
+    .tm-home-page .tm-task-due { display: flex; align-items: center; gap: 8px; align-self: stretch;
+      padding-left: 12px; border-left: 1px solid var(--tm-border); font-size: 13px; }
+    .tm-home-page .tm-task-due strong { display: block; font-size: clamp(13px,1.1vw,17px); }
+    .tm-home-page .tm-project-info { display: grid; gap: 13px; margin-top: 12px; }
+    .tm-home-page .tm-project-title { font-size: clamp(20px,1.6vw,26px); line-height: 1.2; overflow-wrap: anywhere; }
+    .tm-home-page .tm-project-field { display: grid; gap: 3px; min-width: 0; overflow-wrap: anywhere; }
+    .tm-home-page .tm-project-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px 16px; }
+    .tm-home-page .tm-field-label { font-size: 12px; color: var(--tm-muted); font-weight: 500; }
+    .tm-home-page .tm-preview-description p { line-height: 1.5; overflow-wrap: anywhere; }
+    .tm-home-page .tm-description-clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+    .tm-home-page .tm-preview-description button { color: var(--n-action); font-weight: 650; margin-top: 5px; }
+    .tm-home-page .tm-phase-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; text-align: left;
+      border: 1px solid var(--tm-border); border-radius: 9px; overflow: hidden; }
+    .tm-home-page .tm-phase-table th, .tm-home-page .tm-phase-table td { padding: 8px 9px; overflow-wrap: anywhere; }
+    .tm-home-page .tm-phase-table th { background: #510A40; color: #fff; font-weight: 650; }
+    .tm-home-page[data-theme="dark"] .tm-phase-table th { background: #463652; color: var(--n-text); }
+    .tm-home-page .tm-phase-table td { border-top: 1px solid var(--tm-border); }
+    .tm-home-page[data-theme="dark"] .tm-phase-table td { color: color-mix(in srgb, var(--n-action) 30%, var(--n-text)); }
+    .tm-home-page .tm-phase-status { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px;
+      font-weight: 700; line-height: 1.4; white-space: nowrap; border: 1px solid var(--phase-edge); color: var(--phase-ink); background: var(--phase-bg); }
+    .tm-home-page .tm-phase-completed { --phase-bg: #C7EFBD; --phase-ink: #244B21; --phase-edge: #A5D999; }
+    .tm-home-page .tm-phase-progress { --phase-bg: #F8DEA0; --phase-ink: #634000; --phase-edge: #E8C46E; }
+    .tm-home-page .tm-phase-pending { --phase-bg: #FFD0D5; --phase-ink: #9B1531; --phase-edge: #F4A8B1; }
+    .tm-home-page[data-theme="dark"] .tm-phase-completed { --phase-bg: #263E32; --phase-ink: #BCECB4; --phase-edge: #54845F; }
+    .tm-home-page[data-theme="dark"] .tm-phase-progress { --phase-bg: #483527; --phase-ink: #FFE0A0; --phase-edge: #9E7545; }
+    .tm-home-page[data-theme="dark"] .tm-phase-pending { --phase-bg: #4D3037; --phase-ink: #FFB9A8; --phase-edge: #965766; }
+    @media (max-width: 850px) { .tm-home-page .tm-panels { grid-template-columns: minmax(0,1fr); } }
+    @media (max-width: 480px) {
+      .tm-home-page .tm-dashboard-task { grid-template-columns: 36px minmax(0,1fr); }
+      .tm-home-page .tm-dashboard-task-icon { width: 36px; height: 36px; }
+      .tm-home-page .tm-task-due { grid-column: 2; border-left: 0; padding-left: 0; }
+    }
+  `}</style>;
+}
+
 export default function TeamMemberDashboard() {
+  const navigate = useNavigate();
   const [collapsed, toggleSidebar] = useTeamMemberSidebar();
   const [theme, cycleTheme] = useTeamMemberTheme();
   const [tasks, setTasks] = useState([]);
@@ -885,6 +803,9 @@ export default function TeamMemberDashboard() {
   completedTasks: 0,
   overdueTasks: 0,
 });
+const [project, setProject] = useState(null);
+const [projectLoading, setProjectLoading] = useState(true);
+const [projectError, setProjectError] = useState("");
 
   useEffect(() => {
     const token = localStorage.getItem("token") || sessionStorage.getItem("token");
@@ -916,25 +837,102 @@ export default function TeamMemberDashboard() {
     void loadTasks();
     return () => controller.abort();
   }, []);
+  useEffect(() => {
+  const token =
+    localStorage.getItem("token") ||
+    sessionStorage.getItem("token");
 
-  const project = tasks[0]?.project;
-  const phase = tasks[0]?.phase;
+  const selectedProjectId = sessionStorage.getItem("selectedProjectId");
 
+  if (!token) {
+    setProject(null);
+    setProjectError(
+      "Please log in again."
+    );
+    setProjectLoading(false);
+    return;
+  }
+
+  const controller = new AbortController();
+
+  async function loadProject() {
+    try {
+      setProjectLoading(true);
+      setProjectError("");
+      let projectId = selectedProjectId;
+      if (!projectId) {
+        // The Welcome Page currently lists memberships without passing a selection.
+        const membershipsResponse = await fetch(`${API_URL}/api/student/my-projects`, {
+          headers: { Authorization: `Bearer ${token}` }, signal: controller.signal,
+        });
+        const memberships = await membershipsResponse.json();
+        if (!membershipsResponse.ok) throw new Error(memberships.message || "Unable to load projects.");
+        projectId = memberships.projects?.find(item => item.role === "TEAM_MEMBER")?.project_id;
+        if (!projectId) throw new Error("No team member project assigned.");
+      }
+
+      const response = await fetch(
+        `${API_URL}/api/team-member/projects/${projectId}`,
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+          signal: controller.signal,
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok || !data.success) {
+        throw new Error(data.message || "Unable to load project details.");
+      }
+
+      setProject(data.project);
+    } catch (error) {
+      if (!controller.signal.aborted) {
+        console.error("Unable to load project:", error);
+        setProjectError(error.message);
+        setProject(null);
+      }
+    } finally {
+      if (!controller.signal.aborted) {
+        setProjectLoading(false);
+      }
+    }
+  }
+
+  loadProject();
+
+  return () => controller.abort();
+}, []);
+
+
+  const displayedProject = project;
+  const displayedTasks = [...tasks]
+    .sort((first, second) => {
+      const firstDeadline = new Date(first.deadline).getTime();
+      const secondDeadline = new Date(second.deadline).getTime();
+      return (Number.isNaN(firstDeadline) ? Infinity : firstDeadline)
+        - (Number.isNaN(secondDeadline) ? Infinity : secondDeadline);
+    })
+    .slice(0, 3);
+  const displayedStats = taskStats;
   const stats = [
-  ["Total Tasks", ClipboardList, taskStats.totalTasks],
-  ["Pending Tasks", Clock3, taskStats.incompleteTasks],
-  ["Completed Tasks", CircleCheck, taskStats.completedTasks],
-  ["Overdue Tasks", CircleAlert, taskStats.overdueTasks],
+  ["Total Tasks", ClipboardList, displayedStats.totalTasks],
+  ["Pending Tasks", Clock3, displayedStats.incompleteTasks],
+  ["Completed Tasks", CircleCheck, displayedStats.completedTasks],
+  ["Overdue Tasks", CircleAlert, displayedStats.overdueTasks],
 ];
 
   return (
     <div className={"tm-dashboard tm-home-page" + (collapsed ? " tm-collapsed" : "")} data-theme={theme}>
+      <DashboardCardStyles />
       <TeamMemberSidebar active="Home" collapsed={collapsed} onToggle={toggleSidebar}/>
       <main className="tm-main">
         <TeamMemberHeader theme={theme} onToggleTheme={cycleTheme}/>
 
         <TeamBanner
-          projectName={tasks[0]?.project?.projectName}
+          projectName={displayedProject?.projectName}
           theme={theme}
         />
        <section className="tm-stats" aria-label="Task summary">
@@ -943,9 +941,7 @@ export default function TeamMemberDashboard() {
       className={"tm-stat tm-stat-" + index}
       key={label}
     >
-      <span className="tm-stat-icon">
-        <Icon size={36}/>
-      </span>
+      <span className="tm-stat-icon"><Icon size={36}/></span>
 
       <div>
         <strong>{count}</strong>
@@ -959,54 +955,79 @@ export default function TeamMemberDashboard() {
           <section className="tm-card">
             <div className="tm-card-heading">
               <h2><ClipboardList size={22}/> My Tasks</h2>
-              <button className="tm-link" disabled>View All <ArrowRight size={18}/></button>
+              <button className="tm-link" type="button" onClick={() => navigate("/team-member/task")}>View All <ArrowRight size={18}/></button>
             </div>
-            {tasks.length > 0 ? (
-  <div className="tm-task-list">
-    {tasks.map(task => (
-      <div
-        className="tm-task-item"
-        key={task.individualTaskId}
-      >
-        <h3>{task.title}</h3>
-        <p>Status — {task.status}</p>
-        <p>Priority — {task.priority}</p>
-        <p>
-          Deadline — {
-            task.deadline
-              ? new Date(task.deadline).toLocaleDateString()
-              : "Not set"
-          }
-        </p>
-      </div>
-    ))}
-  </div>
-) : (
-  <div className="tm-empty">
-    <ClipboardList size={30}/>
-    <p>No tasks assigned yet.</p>
-  </div>
-)}
+            {displayedTasks.length > 0 ? (
+              <div className="tm-dashboard-task-list">
+                {displayedTasks.map(task => {
+                  const TaskIcon = taskIconFor(task.title);
+                  const status = String(task.status || "").toUpperCase();
+                  const priority = String(task.priority || "").toUpperCase();
+                  const statusClass = status === "COMPLETED" ? "complete" : status === "TODO" ? "todo" : "progress";
+                  const priorityClass = priority === "HIGH" ? "high" : priority === "LOW" ? "low" : "medium";
+                  return <article className="tm-dashboard-task" key={task.individualTaskId}>
+                    <span className="tm-dashboard-task-icon"><TaskIcon size={26}/></span>
+                    <div>
+                      <h3>{task.title}</h3>
+                      <div className="tm-task-meta">
+                        <span className="tm-task-project">{task.project?.projectName || displayedProject?.projectName || "Project not set"}</span>
+                        <span className={'tm-task-badge tm-badge-' + statusClass}>{status === "TODO" ? "TO DO" : status.replaceAll("_", " ") || "Unknown status"}</span>
+                        <span className={'tm-task-badge tm-badge-' + priorityClass}>Priority: {priority || "Not set"}</span>
+                      </div>
+                    </div>
+                    <div className="tm-task-due"><CalendarDays size={20}/><span>Due<strong>{dashboardDate(task.deadline)}</strong></span></div>
+                  </article>;
+                })}
+              </div>
+            ) : (
+              <div className="tm-empty"><ClipboardList size={30}/><p>No tasks assigned yet.</p></div>
+            )}
           </section>
           <section className="tm-card tm-project-card">
             <div className="tm-card-heading">
               <h2><FolderOpen size={22}/> Project Details</h2>
             </div>
-            {project ? (
-              <div className="tm-project-details">
-                <p><strong>Project Name</strong> � {project.projectName}</p>
-                <p><strong>Project ID</strong> � {project.projectId}</p>
-                <p><strong>Phase Name</strong> � {phase?.phaseName || "�"}</p>
-                <p><strong>Team Lead</strong> � {project.teamLeadName || "�"}</p>
-                <p><strong>Tech Lead</strong> � {project.techLeadName || "�"}</p>
-                <p><strong>Description</strong> � {project.description || "�"}</p>
-              </div>
-            ) : (
-              <div className="tm-empty">
-                <FolderOpen size={30}/>
-                <p>Project details will appear here.</p>
-              </div>
-            )}
+           {projectLoading ? (
+  <div className="tm-empty">
+    <FolderOpen size={30} />
+    <p>Loading project details...</p>
+  </div>
+ ) : projectError ? (
+  <div className="tm-empty">
+    <CircleAlert size={30} />
+    <p>{projectError}</p>
+  </div>
+) : displayedProject ? (
+  <div className="tm-project-info">
+    <div className="tm-project-field">
+      <span className="tm-field-label">Project Name</span>
+      <strong className="tm-project-title">{displayedProject.projectName || "Not set"}</strong>
+    </div>
+    <div className="tm-project-grid">
+      <div className="tm-project-field"><span className="tm-field-label">Project ID</span><strong>{displayedProject.projectId || "Not set"}</strong></div>
+      <div className="tm-project-field"><span className="tm-field-label">Team Lead</span><strong>{displayedProject.teamLeadName || "Not assigned"}</strong></div>
+      <div className="tm-project-field"><span className="tm-field-label">Tech Lead</span><strong>{displayedProject.techLeadName || "Not assigned"}</strong></div>
+      <div className="tm-project-field"><span className="tm-field-label">Project Deadline</span><strong>{dashboardDate(displayedProject.deadline)}</strong></div>
+    </div>
+    <div className="tm-project-field"><span className="tm-field-label">Description</span><ProjectDescription key={displayedProject.projectId} description={displayedProject.description}/></div>
+    <div className="tm-project-field">
+      <strong>Project Phases</strong>
+      {displayedProject.phases?.length ? (
+        <table className="tm-phase-table">
+          <thead><tr><th>Phase ID</th><th>Phase Name</th><th>Deadline</th><th>Status</th></tr></thead>
+          <tbody>{displayedProject.phases.map(phase => (
+            <tr key={phase.phaseId}><td>{phase.phaseId}</td><td>{phase.phaseName}</td><td>{dashboardDate(phase.deadline)}</td><td><PhaseStatus status={phase.status}/></td></tr>
+          ))}</tbody>
+        </table>
+      ) : <p>No phases available.</p>}
+    </div>
+  </div>
+) : (
+  <div className="tm-empty">
+    <FolderOpen size={30} />
+    <p>Project details will appear here.</p>
+  </div>
+)}
           </section>
         </div>
       </main>

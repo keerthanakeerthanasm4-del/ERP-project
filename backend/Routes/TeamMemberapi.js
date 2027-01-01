@@ -4,9 +4,195 @@ export function registerTeamMemberRoutes({
   requireAuth,
   userFromAuth,
 }) {
+  
     // ======================================================
 // TEAM MEMBER APIs
 // ======================================================
+// =========================================================
+// GET SELECTED PROJECT DETAILS FOR TEAM MEMBER
+// =========================================================
+
+app.get(
+  "/api/team-member/projects/:projectId",
+  requireAuth,
+  async (req, res) => {
+    try {
+      const user = await userFromAuth(req.auth);
+
+      // Project ID is a STRING in your Prisma schema.
+      const projectId = req.params.projectId?.trim();
+
+      if (!projectId) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid project ID",
+        });
+      }
+
+      // Verify membership and fetch selected project details.
+
+      const project = await prisma.project.findFirst({
+        where: {
+          projectId: projectId,
+
+          memberships: {
+            some: {
+              userId: user.userId,
+              endedAt: null,
+            },
+          },
+        },
+
+        include: {
+
+          // -----------------------------------------------
+          // TEAM LEAD DETAILS
+          // -----------------------------------------------
+
+          teamLeadAssignments: {
+            where: {
+              membership: {
+                is: {
+                  endedAt: null,
+                },
+              },
+            },
+
+            orderBy: {
+              membershipId: "asc",
+            },
+
+            take: 1,
+
+            include: {
+              membership: {
+                include: {
+                  user: {
+                    select: {
+                      name: true,
+                    },
+                  },
+                },
+              },
+            },
+          },
+
+          // -----------------------------------------------
+          // TECHNICAL LEAD DETAILS
+          // -----------------------------------------------
+
+          techLeadAssignments: {
+            where: {
+              membership: {
+                is: {
+                  endedAt: null,
+                },
+              },
+            },
+
+            orderBy: {
+              membershipId: "asc",
+            },
+
+            take: 1,
+
+            include: {
+              membership: {
+                include: {
+                  user: {
+                    select: {
+                      name: true,
+                    },
+                  },
+                },
+              },
+            },
+          },
+
+          // -----------------------------------------------
+          // PROJECT PHASE DETAILS
+          // -----------------------------------------------
+
+          phases: {
+            orderBy: {
+              phaseOrder: "asc",
+            },
+
+            select: {
+              phaseId: true,
+              phaseName: true,
+              deadline: true,
+              status: true,
+            },
+          },
+        },
+      });
+
+      // -----------------------------------------------
+      // PROJECT NOT FOUND / NOT A MEMBER
+      // -----------------------------------------------
+
+      if (!project) {
+        return res.status(404).json({
+          success: false,
+          message:
+            "Project not found or you are not an active member of this project",
+        });
+      }
+
+      // -----------------------------------------------
+      // EXTRACT LEAD NAMES FROM DATABASE
+      // -----------------------------------------------
+
+      const teamLeadName =
+        project.teamLeadAssignments[0]
+          ?.membership.user.name || null;
+
+      const techLeadName =
+        project.techLeadAssignments[0]
+          ?.membership.user.name || null;
+
+      // -----------------------------------------------
+      // FINAL RESPONSE
+      // -----------------------------------------------
+
+      return res.status(200).json({
+        success: true,
+
+        project: {
+          projectId: project.projectId,
+
+          projectName: project.projectName,
+
+          description: project.description,
+
+          deadline: project.deadline,
+
+          teamLeadName: teamLeadName,
+
+          techLeadName: techLeadName,
+
+          phases: project.phases.map((phase) => ({
+            phaseId: phase.phaseId,
+            phaseName: phase.phaseName,
+            deadline: phase.deadline,
+          })),
+        },
+      });
+
+    } catch (error) {
+      console.error(
+        "Team Member Project Details Error:",
+        error
+      );
+
+      return res.status(500).json({
+        success: false,
+        message: "Failed to fetch project details",
+      });
+    }
+  }
+);
 
 // 1. GET ASSIGNED TASKS
 app.get("/api/team-member/tasks", requireAuth, async (req, res) => {

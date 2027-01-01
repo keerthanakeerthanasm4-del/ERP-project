@@ -1,6 +1,8 @@
 
 
 import HODDashboard from "./HOD/HOD pages/HODDashboard.jsx";
+import TeamLeadDashboard from "./TEAMLEAD/TeamLeadDashboard.jsx";
+import CreateProject from "./PROJECTLEAD/jsx/CreateProject.jsx";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { saveLogin } from "./pages/nexusAuth.js";
 import "./App.css";
@@ -36,6 +38,7 @@ export default function App() {
       <Route path="/team-member/profile" element={<TeamMemberPageLayout active="Profile"><TeamMemberProfile /></TeamMemberPageLayout>} />
       <Route path="/team-member/notifications" element={<TeamMemberPageLayout active="Notifications"><Notifications /></TeamMemberPageLayout>} />
 
+      <Route path="/team-lead" element={<TeamLeadDashboard />} />
       <Route path="/hod" element={<HODDashboard />} />
       <Route path="/tech-lead" element={<TechLeadHome />} />
       <Route path="/tech-lead/profile" element={<TechLeadHome profileMode />} />
@@ -49,7 +52,7 @@ export default function App() {
         <Route path="projects" element={<ProjectLeadProjects />} />
         <Route path="meetings" element={<ProjectLeadMeetings />} />
         <Route path="profile" element={<ProjectLeadProfile />} />
-        <Route path="create-project" element={<Navigate to="/project-lead/projects" replace />} />
+        <Route path="create-project" element={<CreateProject />} />
         <Route path="projects/:projectId" element={<ProjectDetails />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
