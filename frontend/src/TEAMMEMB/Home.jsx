@@ -1,6 +1,6 @@
 import Tasks from "./Tasks.jsx";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import {
   ArrowLeft, ArrowRight, Bell, ChevronDown, CircleAlert, CircleCheck, ClipboardList,
   CalendarDays, Code2, Database, FileText, Monitor, Settings, Clock3, FolderOpen, History, House, ListChecks, Menu, Moon, Sun,
@@ -793,6 +793,7 @@ function DashboardCardStyles() {
 }
 
 export default function TeamMemberDashboard() {
+  const location = useLocation();
   const navigate = useNavigate();
   const [collapsed, toggleSidebar] = useTeamMemberSidebar();
   const [theme, cycleTheme] = useTeamMemberTheme();
@@ -812,17 +813,51 @@ const [projectError, setProjectError] = useState("");
     if (!token) return;
 
     const controller = new AbortController();
+    const selectedProjectId = location.state?.selectedProjectId || sessionStorage.getItem("selectedProjectId");
+    if (location.state?.selectedProjectId) {
+      sessionStorage.setItem("selectedProjectId", String(location.state.selectedProjectId));
+    }
 
     async function loadTasks() {
       try {
+        let assignedProject = null;
+        if (selectedProjectId) {
+          const projectsResponse = await fetch(`${API_URL}/api/student/my-projects`, {
+            headers: { Authorization: `Bearer ${token}` },
+            signal: controller.signal,
+          });
+          const projectsData = await projectsResponse.json();
+          if (!projectsResponse.ok) {
+            setTasks([]);
+            if (projectsResponse.status === 401) navigate("/login", { replace: true });
+            return;
+          }
+          assignedProject = (projectsData.projects || []).find(project =>
+            String(project.project_id) === String(selectedProjectId) && project.role === "TEAM_MEMBER"
+          );
+          if (!assignedProject) {
+            setTasks([]);
+            navigate("/welcome", { replace: true });
+            return;
+          }
+        }
+
         const response = await fetch(`${API_URL}/api/team-member/tasks`, {
           headers: { Authorization: `Bearer ${token}` },
           signal: controller.signal,
         });
         const data = await response.json();
       if (response.ok && data.success) {
-            setTasks(data.tasks || []);
-            setTaskStats(data.stats || {
+            const nextTasks = selectedProjectId
+              ? (data.tasks || []).filter(task => String(task.project?.projectId) === String(selectedProjectId))
+              : (data.tasks || []);
+            setTasks(nextTasks);
+            setTaskStats(selectedProjectId ? {
+              totalTasks: nextTasks.length,
+              incompleteTasks: nextTasks.filter(task => task.status !== "COMPLETED").length,
+              completedTasks: nextTasks.filter(task => task.status === "COMPLETED").length,
+              overdueTasks: nextTasks.filter(task => task.deadline && new Date(task.deadline) < new Date() && task.status !== "COMPLETED").length,
+            } : data.stats || {
             totalTasks: 0,
             incompleteTasks: 0,
             completedTasks: 0,
@@ -836,13 +871,17 @@ const [projectError, setProjectError] = useState("");
 
     void loadTasks();
     return () => controller.abort();
-  }, []);
+  }, [location.state?.selectedProjectId, navigate]);
+
   useEffect(() => {
   const token =
     localStorage.getItem("token") ||
     sessionStorage.getItem("token");
 
-  const selectedProjectId = sessionStorage.getItem("selectedProjectId");
+  const selectedProjectId = location.state?.selectedProjectId || sessionStorage.getItem("selectedProjectId");
+  if (location.state?.selectedProjectId) {
+    sessionStorage.setItem("selectedProjectId", String(location.state.selectedProjectId));
+  }
 
   if (!token) {
     setProject(null);
@@ -904,7 +943,7 @@ const [projectError, setProjectError] = useState("");
   loadProject();
 
   return () => controller.abort();
-}, []);
+}, [location.state?.selectedProjectId]);
 
 
   const displayedProject = project;

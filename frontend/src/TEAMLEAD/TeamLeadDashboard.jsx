@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import {
   Home, FolderKanban, ListChecks, Users, FileCheck2, Ellipsis, Search, Bell,
   ChevronDown, Moon, Sun, Palette, ArrowUpRight, CalendarDays, Layers, Clock3,
@@ -193,11 +194,14 @@ function Editor({kind,project:p,phaseId,parentTaskId,onClose,onSave}) {
 }
 
 export default function TeamLeadDashboard() {
+  const location = useLocation();
+  const routerNavigate = useNavigate();
+  const requestedProjectId = location.state?.selectedProjectId;
   const [theme,setTheme]=useState(readTheme);
   const {data:workspace,loading,error,status,retry}=useTeamLeadProjects();
   const [notice,setNotice]=useState("");
-  const [page,setPage]=useState("Home");
-  const [projectId,setProjectId]=useState("");
+  const [page,setPage]=useState(()=>requestedProjectId ? "Project" : "Home");
+  const [projectId,setProjectId]=useState(()=>requestedProjectId ?? "");
   const [section,setSection]=useState("Overview");
   const [menu,setMenu]=useState("");
   const [query,setQuery]=useState("");
@@ -208,6 +212,11 @@ export default function TeamLeadDashboard() {
   useEffect(()=>{try{localStorage.setItem(key,theme)}catch{}},[theme]);
   useEffect(()=>{if(!notice)return;const timer=setTimeout(()=>setNotice(""),4000);return()=>clearTimeout(timer)},[notice]);
   const projects=list(workspace?.projects);
+  useEffect(()=>{
+    if(requestedProjectId == null || requestedProjectId === "" || loading || error) return;
+    const membership = projects.find(p=>String(p.project_id)===String(requestedProjectId));
+    if(!membership) routerNavigate("/welcome",{replace:true});
+  },[requestedProjectId,loading,error,projects,routerNavigate]);
   const allTasks=projects.flatMap(p=>tasks(p).map(t=>({...t,project:p})));
   const allPhases=projects.flatMap(p=>phases(p));
   const allChecks=allPhases.flatMap(f=>list(f.checklists));
@@ -216,7 +225,7 @@ export default function TeamLeadDashboard() {
   const delegated=allTasks.filter(t=>Number(t.assignedById)===Number(currentUserId));
   const deadlines=allTasks.filter(t=>!complete(t)&&t.deadline).sort((a,b)=>a.deadline.localeCompare(b.deadline));
   const alerts=deadlines.filter(t=>{const d=new Date(t.deadline);return d.getTime()<=Date.now()+7*86400000});
-  const project=projects.find(p=>p.project_id===projectId);
+  const project=projects.find(p=>String(p.project_id)===String(projectId));
   const themeIndex=THEMES.findIndex(t=>t[0]===theme);
   const ThemeIcon=THEMES[themeIndex][2];
   function navigate(next){setPage(next);setMenu("");setQuery("");setPhaseFilter("");window.scrollTo({top:0,behavior:"smooth"})}

@@ -234,7 +234,7 @@ export function saveLogin(data, rememberMe, navigate) {
 } else if (data.user?.role === "TECH_LEAD") {
   navigate("/tech-lead");
 } else if (data.user?.role === "TEAM_MEMBER") {
-  navigate("/team-member/dashboard");
+  navigate("/welcome");
 }else {
   navigate("/dashboard");
 }

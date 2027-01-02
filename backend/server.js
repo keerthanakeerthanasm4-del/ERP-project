@@ -327,7 +327,6 @@ app.post("/api/auth/login", async (req, res) => {
     if (typeof email !== "string" || typeof password !== "string") {
       return res.status(400).json({ message: "Enter email and password" });
     }
-
     const normalizedEmail = email.trim().toLowerCase();
 
     const [lead, user] = await Promise.all([
@@ -360,20 +359,21 @@ app.post("/api/auth/login", async (req, res) => {
       return res.status(401).json({ message: "Invalid email or password" });
     }
 
-    // Check whether this user has an active Tech Lead assignment.
-    const techLeadAssignment = await prisma.projectMember.findFirst({
-      where: {
-        userId: user.userId,
-        endedAt: null,
-        techLead: { isNot: null },
-      },
-    });
-
+    const activeMemberships = user.hodAppointment
+      ? []
+      : await prisma.projectMember.findMany({
+          where: { userId: user.userId, endedAt: null },
+          include: { teamLead: true, techLead: true, teamMember: true },
+        });
     const role = user.hodAppointment
       ? "HOD"
-      : techLeadAssignment
+      : activeMemberships.some((membership) => membership.techLead)
         ? "TECH_LEAD"
-        : "STUDENT";
+        : activeMemberships.some((membership) => membership.teamLead)
+          ? "TEAM_LEAD"
+          : activeMemberships.some((membership) => membership.teamMember)
+            ? "TEAM_MEMBER"
+            : "STUDENT";
 
     res.json({
       message: "Login successful",
@@ -457,19 +457,21 @@ app.post("/api/auth/google", async (req, res) => {
       });
     }
 
-    const techLeadAssignment = await prisma.projectMember.findFirst({
-      where: {
-        userId: user.userId,
-        endedAt: null,
-        techLead: { isNot: null },
-      },
-    });
-
+    const activeMemberships = user.hodAppointment
+      ? []
+      : await prisma.projectMember.findMany({
+          where: { userId: user.userId, endedAt: null },
+          include: { teamLead: true, techLead: true, teamMember: true },
+        });
     const role = user.hodAppointment
       ? "HOD"
-      : techLeadAssignment
+      : activeMemberships.some((membership) => membership.techLead)
         ? "TECH_LEAD"
-        : "STUDENT";
+        : activeMemberships.some((membership) => membership.teamLead)
+          ? "TEAM_LEAD"
+          : activeMemberships.some((membership) => membership.teamMember)
+            ? "TEAM_MEMBER"
+            : "STUDENT";
 
     res.json({
       message: "Google login successful",
@@ -2882,6 +2884,7 @@ app.get("/api/team-lead/my-projects", requireAuth, async (req, res) => {
   try {
     const user = await teamLeadUserFromAuth(req.auth);
     if (!user) return res.status(401).json({ message: "User account not found." });
+    // Load all active Team Lead projects with the records used by the Team Lead workspace.
     const projects = await prisma.project.findMany({
       where: { memberships: { some: { userId: user.userId, endedAt: null, teamLead: { isNot: null } } } },
       orderBy: { createdAt: "desc" },

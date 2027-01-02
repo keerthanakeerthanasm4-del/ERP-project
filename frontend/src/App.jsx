@@ -37,7 +37,6 @@ export default function App() {
       <Route path="/team-member/submissionhistory" element={<TeamMemberSubmissionHistory />} />
       <Route path="/team-member/profile" element={<TeamMemberPageLayout active="Profile"><TeamMemberProfile /></TeamMemberPageLayout>} />
       <Route path="/team-member/notifications" element={<TeamMemberPageLayout active="Notifications"><Notifications /></TeamMemberPageLayout>} />
-
       <Route path="/team-lead" element={<TeamLeadDashboard />} />
       <Route path="/hod" element={<HODDashboard />} />
       <Route path="/tech-lead" element={<TechLeadHome />} />
