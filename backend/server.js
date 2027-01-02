@@ -45,27 +45,21 @@ app.use(express.json({ limit: "5mb" }));
 const pool = new Pool({ connectionString: process.env.DATABASE_URL });
 const prisma = new PrismaClient({ adapter: new PrismaPg(pool) });
 
-const draftStringField = { type: "string" };
 async function generateTeamLeadDraft({ kind, projectName, category = "", context = "", phaseName = "" }) {
   const key = process.env.OPENAI_API_KEY;
   if (!key) throw Object.assign(new Error("Set OPENAI_API_KEY in backend/.env and restart the backend."), { status: 503 });
-  if (!["phases", "checklist"].includes(kind) || typeof projectName !== "string" || !projectName.trim() || projectName.length > 200 ||
-      [category, context, phaseName].some(value => typeof value !== "string" || value.length > 4000) || (kind === "checklist" && !phaseName.trim())) {
-    throw Object.assign(new Error("Provide a project name and, for checklists, a phase name."), { status: 400 });
+  if (kind !== "checklist" || typeof projectName !== "string" || !projectName.trim() || projectName.length > 200 ||
+      [category, context, phaseName].some(value => typeof value !== "string" || value.length > 4000) || !phaseName.trim()) {
+    throw Object.assign(new Error("Provide a project name and phase name to generate checklist suggestions."), { status: 400 });
   }
-  const schema = kind === "phases" ? {
-    type: "object", properties: { items: { type: "array", items: { type: "object", properties: {
-      name: draftStringField, description: draftStringField,
-    }, required: ["name", "description"], additionalProperties: false } } },
-    required: ["items"], additionalProperties: false,
-  } : { type: "object", properties: { items: { type: "array", items: draftStringField } }, required: ["items"], additionalProperties: false };
+  const schema = { type: "object", properties: { items: { type: "array", items: { type: "string" } } }, required: ["items"], additionalProperties: false };
   try {
     const response = await fetch("https://api.openai.com/v1/responses", {
       method: "POST", signal: AbortSignal.timeout(60000),
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
       body: JSON.stringify({ model: process.env.OPENAI_MODEL || "gpt-4.1-mini", store: false,
-        instructions: kind === "phases" ? "Draft 4 to 7 ordered, practical project phases. Give each a concise name and description. Use the supplied project details and revision instructions. Do not invent dates or people." : "Draft 3 to 7 concise, actionable checklist titles for the specified project phase. Follow the supplied context. Do not invent dates or people.",
-        input: JSON.stringify({ projectName, category, phaseName, context }),
+        instructions: "Draft 3 to 7 concise, actionable checklist titles for the specified project phase. Follow the supplied project and phase context. Do not invent dates or people.",
+        input: JSON.stringify({ projectName, phaseName, context }),
         text: { format: { type: "json_schema", name: "team_lead_draft", strict: true, schema } },
       }),
     });
@@ -73,8 +67,7 @@ async function generateTeamLeadDraft({ kind, projectName, category = "", context
     const result = await response.json();
     const output = result.output?.flatMap(item => item.content ?? []).find(item => item.type === "output_text")?.text;
     const items = JSON.parse(output).items;
-    if (!Array.isArray(items) || !items.length || items.length > 10 || !items.every(item => kind === "phases" ?
-      typeof item.name === "string" && item.name.trim() && typeof item.description === "string" : typeof item === "string" && item.trim())) throw new Error("Invalid draft");
+    if (!Array.isArray(items) || !items.length || items.length > 10 || !items.every(item => typeof item === "string" && item.trim())) throw new Error("Invalid draft");
     return items;
   } catch {
     throw Object.assign(new Error("OpenAI could not generate suggestions. Check the backend configuration and try again."), { status: 502 });
@@ -2290,6 +2283,11 @@ app.post("/api/tech-lead/task-studio", requireAuth, async (req, res) => {
         },
       });
 
+      await tx.notification.create({ data: {
+        type: "TASK", message: `Technical task received: ${title.trim()}`,
+        recipientId: parsedTeamLeadId, projectId,
+      } });
+
       return individualTask;
     });
 
@@ -2855,12 +2853,14 @@ app.get("/api/team-lead/my-projects", requireAuth, async (req, res) => {
     const user = await teamLeadUserFromAuth(req.auth);
     if (!user) return res.status(401).json({ message: "User account not found." });
     // Load all active Team Lead projects with the records used by the Team Lead workspace.
+    const userPublicFields = { userId: true, name: true, usn: true, email: true, profileImage: true };
     const projects = await prisma.project.findMany({
       where: { memberships: { some: { userId: user.userId, endedAt: null, teamLead: { isNot: null } } } },
       orderBy: { createdAt: "desc" },
       include: {
         projectLeadAccount: { select: { accountId: true, name: true, email: true } },
-        memberships: { where: { endedAt: null }, include: { user: true, teamLead: true, techLead: true, teamMember: true } },
+        meetings: { orderBy: { startAt: "asc" } },
+        memberships: { where: { endedAt: null }, include: { user: { select: userPublicFields }, teamLead: true, techLead: true, teamMember: true } },
         phases: {
           orderBy: { phaseOrder: "asc" },
           include: {
@@ -2871,12 +2871,12 @@ app.get("/api/team-lead/my-projects", requireAuth, async (req, res) => {
                 individualTasks: {
                   orderBy: { individualTaskId: "asc" },
                   include: {
-                    assignedTo: true,
-                    assignedBy: true,
+                    assignedTo: { select: userPublicFields },
+                    assignedBy: { select: userPublicFields },
                     checklistItems: { orderBy: { itemOrder: "asc" } },
                     submissions: {
                       orderBy: { submittedAt: "desc" },
-                      include: { submittedBy: true, files: true, reviews: { orderBy: { reviewedAt: "desc" }, include: { reviewerUser: true, reviewerPL: true } } },
+                      include: { submittedBy: { select: userPublicFields }, files: true, reviews: { orderBy: { reviewedAt: "desc" }, include: { reviewerUser: { select: userPublicFields }, reviewerPL: { select: { accountId: true, name: true, email: true } } } } },
                     },
                   },
                 },
@@ -2891,11 +2891,85 @@ app.get("/api/team-lead/my-projects", requireAuth, async (req, res) => {
       isTeamLead: projects.length > 0,
       me: { userId: user.userId, user_id: user.userId, name: user.name, usn: user.usn, email: user.email, profileImage: user.profileImage },
       notifications,
-      projects: projects.map((project) => ({ ...publicProject(project), projectLead: project.projectLeadAccount, memberships: project.memberships, phases: project.phases })),
+      projects: projects.map((project) => ({ ...publicProject(project), projectLead: project.projectLeadAccount, memberships: project.memberships, phases: project.phases, meetings: project.meetings.map(meetingView) })),
     });
   } catch (error) {
     console.error("Load Team Lead projects:", error);
     res.status(500).json({ message: "Unable to load Team Lead projects." });
+  }
+});
+
+app.post("/api/team-lead/projects/:projectId/meetings", requireAuth, async (req, res) => {
+  try {
+    const user = await teamLeadUserFromAuth(req.auth);
+    const { projectId } = req.params;
+    if (!user || !await legacyProjectRole(user.userId, projectId, "TEAM_LEAD")) {
+      return res.status(403).json({ message: "Team Lead assignment required for this project." });
+    }
+    const { title, date, startTime, endTime, venue } = req.body;
+    if (![title, date, startTime, endTime, venue].every(v => typeof v === "string" && v.trim()) ||
+        title.trim().length > 160 || venue.trim().length > 200 ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(startTime) ||
+        !/^([01]\d|2[0-3]):[0-5]\d$/.test(endTime) || endTime <= startTime) {
+      return res.status(400).json({ message: "Enter a title, venue and valid meeting date and time range." });
+    }
+    const startAt = new Date(`${date}T${startTime}:00+05:30`);
+    const endAt = new Date(`${date}T${endTime}:00+05:30`);
+    if (Number.isNaN(startAt.getTime()) || Number.isNaN(endAt.getTime()) || startAt <= new Date()) {
+      return res.status(400).json({ message: "Choose a valid future meeting time." });
+    }
+    const project = await prisma.project.findUnique({ where: { projectId } });
+    if (!project) return res.status(404).json({ message: "Project not found." });
+    const meeting = await prisma.$transaction(async tx => {
+      const created = await tx.meeting.create({ data: {
+        title: title.trim(), startAt, endAt, venue: venue.trim(), projectId,
+        departmentId: project.departmentId, requestedByUserId: user.userId,
+      } });
+      await tx.notification.create({ data: {
+        type: "MEETING", message: `${user.name} requested a meeting: ${created.title}.`,
+        recipientPLId: project.projectLeadAccountId, projectId,
+      } });
+      return created;
+    });
+    res.status(201).json({ meeting: meetingView(meeting) });
+  } catch (error) {
+    console.error("Request Team Lead meeting:", error);
+    res.status(500).json({ message: "Unable to request meeting." });
+  }
+});
+
+app.put("/api/team-lead/profile", requireAuth, async (req, res) => {
+  try {
+    const user = await teamLeadUserFromAuth(req.auth);
+    if (!user) return res.status(404).json({ message: "Profile not found." });
+    const { name, username, email, profileImage } = req.body;
+    const data = {};
+    if (name !== undefined) {
+      if (typeof name !== "string" || !name.trim() || name.trim().length > 120) return res.status(400).json({ message: "Enter a valid name." });
+      data.name = name.trim();
+    }
+    if (username !== undefined) {
+      if (typeof username !== "string" || username.length > 80) return res.status(400).json({ message: "Enter a valid username." });
+      data.usn = username.trim() || null;
+    }
+    if (email !== undefined) {
+      if (typeof email !== "string" || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return res.status(400).json({ message: "Enter a valid email." });
+      data.email = email.trim();
+    }
+    if (profileImage !== undefined) {
+      if (profileImage !== null && (typeof profileImage !== "string" || profileImage.length > 2800000 ||
+          !/^data:image\/(png|jpeg|webp);base64,/.test(profileImage))) {
+        return res.status(400).json({ message: "Choose a PNG, JPEG or WebP image under 2 MB." });
+      }
+      data.profileImage = profileImage;
+    }
+    if (!Object.keys(data).length) return res.status(400).json({ message: "No profile changes supplied." });
+    await prisma.user.update({ where: { userId: user.userId }, data });
+    res.json({ message: "Profile updated." });
+  } catch (error) {
+    if (error.code === "P2002") return res.status(409).json({ message: "That email or username is already in use." });
+    console.error("Update Team Lead profile:", error);
+    res.status(500).json({ message: "Unable to update profile." });
   }
 });
 
@@ -2974,6 +3048,8 @@ app.post("/api/team-lead/projects/:projectId/tasks", requireAuth, async (req, re
     const description = typeof req.body.description === "string" ? req.body.description.trim() : "";
     const deadline = req.body.deadline ? new Date(`${req.body.deadline}T00:00:00.000Z`) : null;
     const priority = typeof req.body.priority === "string" ? req.body.priority.toUpperCase() : "MEDIUM";
+    const parentTaskId = req.body.parentTaskId == null ? null : Number(req.body.parentTaskId);
+    if (parentTaskId !== null && (!Number.isSafeInteger(parentTaskId) || parentTaskId < 1)) return res.status(400).json({ message: "Invalid source task." });
     if (!Number.isSafeInteger(phaseId) || phaseId < 1 || !title || title.length > 160 || description.length > 2000 || !deadline || Number.isNaN(deadline.getTime()) || !["LOW", "MEDIUM", "HIGH", "URGENT"].includes(priority) || !memberIds.length || memberIds.length > 30 || memberIds.some((id) => !Number.isSafeInteger(id) || id < 1)) return res.status(400).json({ message: "Enter a phase, task title, deadline, priority, and at least one assigned team member." });
     if (!await legacyProjectRole(user.userId, projectId, "TEAM_LEAD")) return res.status(403).json({ message: "Team Lead access is required for this project." });
     const phase = await prisma.projectPhase.findFirst({ where: { phaseId, projectId } });
@@ -2981,13 +3057,21 @@ app.post("/api/team-lead/projects/:projectId/tasks", requireAuth, async (req, re
     const memberRows = await prisma.projectMember.findMany({ where: { projectId, userId: { in: memberIds }, endedAt: null }, include: { teamMember: true } });
     const assignedIds = new Set(memberRows.filter((member) => member.teamMember).map((member) => member.userId));
     if (assignedIds.size !== memberIds.length) return res.status(400).json({ message: "Every selected person must be a Team Member on this project." });
+    const sourceTask = parentTaskId === null ? null : await prisma.task.findFirst({
+      where: { taskId: parentTaskId, phaseId, phase: { projectId }, individualTasks: { some: { assignedToId: user.userId } } },
+    });
+    if (parentTaskId !== null && !sourceTask) return res.status(404).json({ message: "The source task is not assigned to you in this project phase." });
     const assignments = await prisma.$transaction(async (tx) => {
-      const order = await tx.task.aggregate({ where: { phaseId }, _max: { taskOrder: true } });
-      const task = await tx.task.create({ data: { title, description: description || null, taskOrder: (order._max.taskOrder || 0) + 1, deadline, priority, phaseId, createdById: user.userId } });
+      let task = sourceTask;
+      if (!task) {
+        const order = await tx.task.aggregate({ where: { phaseId }, _max: { taskOrder: true } });
+        task = await tx.task.create({ data: { title, description: description || null, taskOrder: (order._max.taskOrder || 0) + 1, deadline, priority, phaseId, createdById: user.userId } });
+      }
       const individualTasks = [];
       for (const memberId of memberIds) {
         const individualTask = await tx.individualTask.create({ data: { title, description: description || null, deadline, priority, taskId: task.taskId, assignedToId: memberId, assignedById: user.userId } });
         const item = await tx.taskChecklistItem.create({ data: { title, itemOrder: 1, individualTaskId: individualTask.individualTaskId, createdById: user.userId } });
+        await tx.notification.create({ data: { type: "TASK", message: `A task was assigned to you: ${title}`, recipientId: memberId, projectId } });
         individualTasks.push({ individualTaskId: individualTask.individualTaskId, checklistItemId: item.itemId, assignedToId: memberId });
       }
       return { taskId: task.taskId, individualTasks };

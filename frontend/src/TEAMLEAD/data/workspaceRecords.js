@@ -15,13 +15,17 @@ const emptyRecords = user => ({
 // Convert an already-loaded project graph into the dashboard's display shape.
 // Missing relations remain empty. This function does not load or save data.
 export function teamLeadWorkspaceRecords(project, me, notifications = []) {
-  const user = { ...me, user_id: me?.user_id ?? me?.userId, name: me?.name || "Team Lead" };
+  const user = { ...me, user_id: me?.user_id ?? me?.userId, username: me?.username ?? me?.usn,
+    name: me?.name || "Team Lead" };
   const notificationRows = list(notifications).map(n => ({ ...n,
     id: textId(n.notificationId), projectId: n.projectId == null ? undefined : textId(n.projectId),
     title: n.message, read: Boolean(n.readAt),
   }));
   if (!project) return { ...emptyRecords(user), notifications: notificationRows };
   const projectId = textId(project.project_id ?? project.projectId);
+  const meetings = list(project.meetings).map(m => ({ ...m,
+    id: textId(m.meetingId ?? m.meeting_id), projectId, time: m.startTime ?? m.time,
+  }));
   const sourcePhases = list(project.phases);
   const modern = project.projectId != null || project.memberships != null ||
     sourcePhases.some(phase => phase.phaseId != null);
@@ -44,7 +48,7 @@ export function teamLeadWorkspaceRecords(project, me, notifications = []) {
     return {
       ...emptyRecords(user), projects: [{ ...project, id: projectId, name: project.project_name,
         memberIds: people.map(m => m.id) }],
-      members: people, phases, checklist, tasks,
+      members: people, phases, checklist, tasks, meetings,
     };
   }
 
@@ -66,11 +70,14 @@ export function teamLeadWorkspaceRecords(project, me, notifications = []) {
   for (const phase of sourcePhases) {
     const phaseId = textId(phase.phaseId);
     for (const task of list(phase.tasks)) {
-      tasks.push({ ...task, id: "task:" + task.taskId, projectId, phaseId,
-        title: task.title, status: statusLabel(task.status), delegated: false });
+      // Show assignments to this lead, rather than a second copy of each task.
+      if (!list(task.individualTasks).length && task.createdById === user.user_id) {
+        tasks.push({ ...task, id: "task:" + task.taskId, projectId, phaseId,
+          title: task.title, status: statusLabel(task.status), delegated: true });
+      }
       for (const individual of list(task.individualTasks)) {
         const memberId = textId(individual.assignedToId);
-        tasks.push({ ...individual, id: "individual:" + individual.individualTaskId, projectId, phaseId,
+        if (individual.assignedToId === user.user_id || individual.assignedById === user.user_id) tasks.push({ ...individual, taskId: task.taskId, id: "individual:" + individual.individualTaskId, projectId, phaseId,
           memberId, memberIds: memberId ? [memberId] : [], title: individual.title ?? task.title,
           instructions: individual.description ?? task.description, assignedBy: individual.assignedBy?.name,
           status: statusLabel(individual.status), delegated: individual.assignedById === user.user_id });
@@ -104,6 +111,6 @@ export function teamLeadWorkspaceRecords(project, me, notifications = []) {
       startDate: project.startDate ?? project.start_date,
       technicalLead: people.filter(p => p.role === "TECH_LEAD").map(p => p.name).join(", "),
       memberIds: people.map(m => m.id) }],
-    members: people, phases, checklist, tasks, submissions,
+    members: people, phases, checklist, tasks, submissions, meetings,
   };
 }

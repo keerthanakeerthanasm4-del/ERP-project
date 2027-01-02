@@ -1,0 +1,69 @@
+{
+  "width": 1268,
+  "height": 1241,
+  "layers": {
+    "scene": {
+      "file": "task-cinematic-scene.png",
+      "x": 16,
+      "y": 123,
+      "width": 1176,
+      "height": 973
+    },
+    "desk": {
+      "file": "task-cinematic-desk.png",
+      "x": 231,
+      "y": 764,
+      "width": 1037,
+      "height": 441
+    },
+    "plant": {
+      "file": "task-cinematic-plant.png",
+      "x": 14,
+      "y": 662,
+      "width": 318,
+      "height": 411
+    },
+    "cup": {
+      "file": "task-cinematic-cup.png",
+      "x": 220,
+      "y": 938,
+      "width": 150,
+      "height": 142
+    },
+    "progress": {
+      "file": "task-cinematic-progress.png",
+      "x": 160,
+      "y": 161,
+      "width": 306,
+      "height": 293
+    },
+    "chart": {
+      "file": "task-cinematic-chart.png",
+      "x": 877,
+      "y": 188,
+      "width": 271,
+      "height": 244
+    },
+    "checklist": {
+      "file": "task-cinematic-checklist.png",
+      "x": 127,
+      "y": 500,
+      "width": 111,
+      "height": 109
+    },
+    "bell": {
+      "file": "task-cinematic-bell.png",
+      "x": 1100,
+      "y": 439,
+      "width": 116,
+      "height": 117
+    },
+    "profile": {
+      "file": "task-cinematic-profile.png",
+      "x": 1020,
+      "y": 572,
+      "width": 212,
+      "height": 168
+    }
+  }
+}

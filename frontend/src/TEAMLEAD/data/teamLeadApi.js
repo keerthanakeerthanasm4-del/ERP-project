@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { API_URL } from "../../api.js";
 
+// The local Vite proxy forwards /api to the shared ERP backend.
+export const TEAM_LEAD_API_URL = import.meta.env.DEV ? "" : API_URL;
+
 export function getToken() {
   return localStorage.getItem("token") || sessionStorage.getItem("token");
 }
@@ -22,7 +25,7 @@ export function useTeamLeadProjects() {
       if (inFlight || controller.signal.aborted) return;
       inFlight = true;
       try {
-        const response = await fetch(`${API_URL}/api/team-lead/my-projects`, {
+        const response = await fetch(`${TEAM_LEAD_API_URL}/api/team-lead/my-projects`, {
           headers: { Authorization: `Bearer ${token}` },
           signal: controller.signal,
         });
@@ -58,7 +61,7 @@ export function useTeamLeadProjects() {
 }
 
 export async function saveTeamLeadPhase(project, phaseName, deadline, editingId = null) {
-  const response = await fetch(`${API_URL}/api/team-lead/projects/${encodeURIComponent(project.project_id)}/phases${editingId ? `/${editingId}` : ""}`, {
+  const response = await fetch(`${TEAM_LEAD_API_URL}/api/team-lead/projects/${encodeURIComponent(project.project_id)}/phases${editingId ? `/${editingId}` : ""}`, {
     method: editingId ? "PUT" : "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${getToken()}` },
     body: JSON.stringify({ phaseName, deadline }),
@@ -69,7 +72,7 @@ export async function saveTeamLeadPhase(project, phaseName, deadline, editingId 
 }
 
 export async function generateTeamLeadSuggestions(input) {
-  const response = await fetch(`${API_URL}/api/team-lead/ai-drafts`, {
+  const response = await fetch(`${TEAM_LEAD_API_URL}/api/team-lead/ai-drafts`, {
     method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${getToken()}` },
     body: JSON.stringify(input),
   });
@@ -79,7 +82,7 @@ export async function generateTeamLeadSuggestions(input) {
 }
 
 async function teamLeadMutation(path, method, body) {
-  const response = await fetch(`${API_URL}${path}`, {
+  const response = await fetch(`${TEAM_LEAD_API_URL}${path}`, {
     method,
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${getToken()}` },
     body: JSON.stringify(body),
@@ -91,6 +94,18 @@ async function teamLeadMutation(path, method, body) {
 
 export function assignTeamLeadTasks(projectId, input) {
   return teamLeadMutation(`/api/team-lead/projects/${encodeURIComponent(projectId)}/tasks`, "POST", input);
+}
+
+export function saveTeamLeadChecklist(projectId, phaseId, input) {
+  return teamLeadMutation(`/api/team-lead/projects/${encodeURIComponent(projectId)}/phases/${encodeURIComponent(phaseId)}/checklist-items`, "POST", input);
+}
+
+export function requestTeamLeadMeeting(projectId, input) {
+  return teamLeadMutation(`/api/team-lead/projects/${encodeURIComponent(projectId)}/meetings`, "POST", input);
+}
+
+export function updateTeamLeadProfile(input) {
+  return teamLeadMutation("/api/team-lead/profile", "PUT", input);
 }
 
 export function reviewTeamLeadSubmission(projectId, submissionId, decision, feedback = "") {

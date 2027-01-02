@@ -1,0 +1,138 @@
+/* Template animation art fills the existing Team Lead banner artwork area. */
+.tl .section-banner.phase-banner {
+  background:transparent;
+  border-color:transparent;
+  box-shadow:none;
+}
+.tl .phase-banner .illustrated-composition h1 {
+  font-size:clamp(40px,5vw,72px);
+  line-height:1.08;
+}
+.tl .section-banner .stage .nx-fit {
+  position:absolute;
+  inset:0;
+  container-type:size;
+  display:grid;
+  place-items:center;
+  grid-template:minmax(0,1fr) / minmax(0,1fr);
+}
+.tl .section-banner .stage .nx-fit picture { display:contents; }
+.tl .section-banner .stage .nx-fit img {
+  position:static;
+  display:block;
+  width:100%;
+  height:100%;
+  max-width:none;
+  min-height:0;
+  object-fit:contain;
+  translate:none;
+  transform:none;
+  filter:none;
+  animation:none;
+}
+.tl .section-banner.phase-banner .phase-stage {
+  width:clamp(190px,32%,340px);
+  height:auto;
+  aspect-ratio:610 / 660;
+  flex:none;
+  margin:0;
+  position:relative;
+}
+.tl .section-banner.team-meeting-banner .team-meeting-stage {
+  width:clamp(180px,33%,350px);
+  height:auto;
+  aspect-ratio:541 / 625;
+  margin:0;
+  flex:none;
+}
+.nx-phases {
+  width:min(100cqw,71.6cqh);
+  container-type:inline-size;
+  position:relative;
+  padding-top:30%;
+}
+.tl .section-banner .stage .nx-fit .nx-phases img {
+  height:auto;
+}
+.nx-cube {
+  --s:17cqw;
+  position:absolute;
+  width:var(--s);
+  height:var(--s);
+  perspective:600px;
+  animation:nx-pop .6s ease-out both,nx-float 4s ease-in-out infinite;
+}
+.nx-cube:nth-of-type(1) { left:2%; top:20%; animation-delay:0s,0s; }
+.nx-cube:nth-of-type(2) { left:28%; top:3%; animation-delay:.15s,-1s; }
+.nx-cube:nth-of-type(3) { left:55%; top:3%; animation-delay:.3s,-2s; }
+.nx-cube:nth-of-type(4) { left:81%; top:20%; animation-delay:.45s,-3s; }
+.nx-spin {
+  position:relative;
+  width:100%;
+  height:100%;
+  transform-style:preserve-3d;
+  animation:nx-turn 6s ease-in-out infinite alternate;
+}
+.nx-spin span {
+  position:absolute;
+  inset:0;
+  display:grid;
+  place-items:center;
+  box-sizing:border-box;
+  border-radius:12%;
+  backface-visibility:hidden;
+  box-shadow:inset 0 0 0 2px rgba(255,255,255,.35),inset 0 -8px 16px rgba(40,10,90,.35);
+}
+.nx-spin .f {
+  background:linear-gradient(145deg,#a78bfa,#6d3fd1);
+  transform:translateZ(calc(var(--s)/2));
+  color:#fff;
+  font:700 3.6cqw/1 Inter,system-ui,sans-serif;
+  white-space:nowrap;
+  text-shadow:0 2px 3px rgba(0,0,0,.35);
+}
+.nx-spin .r { background:#5529a8; transform:rotateY(90deg) translateZ(calc(var(--s)/2)); }
+.nx-spin .l { background:#6a3cc4; transform:rotateY(-90deg) translateZ(calc(var(--s)/2)); }
+.nx-spin .t { background:#c4b0fb; transform:rotateX(90deg) translateZ(calc(var(--s)/2)); }
+.tl .team-meeting-toggle {
+  position:absolute;
+  z-index:3;
+  right:2px;
+  bottom:2px;
+  display:grid;
+  place-items:center;
+  width:28px;
+  height:28px;
+  padding:5px;
+  color:var(--text);
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:50%;
+  cursor:pointer;
+}
+.tl .team-meeting-toggle svg { width:14px; height:14px; fill:currentColor; }
+.tl .team-meeting-toggle:focus-visible { outline:2px solid var(--action); outline-offset:2px; }
+@keyframes nx-pop { from { opacity:0; scale:.6; } to { opacity:1; scale:1; } }
+@keyframes nx-float { 50% { translate:0 -10%; } }
+@keyframes nx-turn { from { transform:rotateX(-20deg) rotateY(-24deg); } to { transform:rotateX(-20deg) rotateY(24deg); } }
+@media (max-width:700px) {
+  .tl .section-banner.phase-banner {
+    flex-direction:row;
+    flex-wrap:nowrap;
+    gap:8px;
+    padding:10px;
+  }
+  .tl .phase-banner .illustrated-composition h1 { font-size:clamp(27px,6vw,40px); }
+  .tl .section-banner.team-meeting-banner {
+    flex-direction:row;
+    flex-wrap:nowrap;
+    gap:8px;
+    padding:10px;
+  }
+  .tl .section-banner.phase-banner .phase-stage { width:43%; min-width:100px; }
+  .tl .section-banner.team-meeting-banner .team-meeting-stage { width:43%; min-width:100px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .nx-cube,.nx-spin { animation:none; }
+  .nx-spin { transform:rotateX(-20deg) rotateY(-20deg); }
+}

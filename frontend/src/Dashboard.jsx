@@ -4,7 +4,8 @@ import { ContactShadows, Environment, RoundedBox, useGLTF, useProgress } from "@
 import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
 import { CanvasTexture, SRGBColorSpace } from "three";
 import gsap from "gsap";
-import { useNavigate } from "react-router-dom";
+import { Navigate, useNavigate } from "react-router-dom";
+import HODDashboard from "./HOD/HOD pages/HODDashboard.jsx";
 import { API_URL } from "./api.js";
 import "./Dashboard.css";
 

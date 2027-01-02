@@ -4,6 +4,18 @@ import { teamLeadWorkspaceRecords } from "./workspaceRecords.js";
 import { derive, selectProjectData } from "../dashboard/derive.js";
 import { isChecklistTicked, latestChecklistSubmission } from "../dashboard/checklistState.js";
 
+test("maps Team Lead meetings and profile from the shared project response", () => {
+  const records = teamLeadWorkspaceRecords({
+    project_id: "P9", project_name: "Project", memberships: [], phases: [],
+    meetings: [{ meetingId: 12, title: "Review", startTime: "10:00", date: "2027-01-04" }],
+  }, { userId: 1, name: "Lead", usn: "lead01" });
+  assert.equal(records.user.username, "lead01");
+  assert.equal(records.meetings[0].id, "12");
+  assert.equal(records.meetings[0].projectId, "P9");
+  assert.equal(records.meetings[0].time, "10:00");
+  assert.equal(selectProjectData(records, "P9").meetings.length, 1);
+});
+
 test("maps the VP schema's nested work and proof records", () => {
   const records = teamLeadWorkspaceRecords({
     projectId: "P1", projectName: "Project",
@@ -26,8 +38,23 @@ test("maps the VP schema's nested work and proof records", () => {
   assert.equal(records.members[0].id, "2");
   assert.equal(records.checklist[0].completedInWorkspace, true);
   assert.equal(records.checklist[0].phaseId, "3");
-  assert.equal(records.tasks[1].delegated, true);
+  assert.equal(records.tasks.length, 1);
+  assert.equal(records.tasks[0].delegated, true);
   assert.equal(records.submissions[0].files[0].url, "/proof.pdf");
+});
+
+test("shows a received technical task and its delegated member work without duplicates", () => {
+  const records = teamLeadWorkspaceRecords({ projectId: "P4", memberships: [], phases: [{ phaseId: 3,
+    tasks: [{ taskId: 4, title: "Build API", createdById: 9, individualTasks: [
+      { individualTaskId: 5, assignedToId: 1, assignedById: 9, status: "TODO" },
+      { individualTaskId: 6, assignedToId: 2, assignedById: 1, status: "TODO" },
+      { individualTaskId: 7, assignedToId: 8, assignedById: 9, status: "TODO" },
+    ] }],
+  }] }, { userId: 1, name: "Lead" });
+  assert.equal(records.tasks.length, 2);
+  assert.equal(records.tasks[0].delegated, false);
+  assert.equal(records.tasks[1].delegated, true);
+  assert.equal(records.tasks[0].taskId, records.tasks[1].taskId);
 });
 
 test("keeps the existing schema and empty relations usable", () => {
